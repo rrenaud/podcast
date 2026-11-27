@@ -3,3 +3,15 @@ tagline: Research papers, explained — then quizzed
 description: AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.
 author: rrenaud
 base_url: https://rrenaud.github.io/podcast/
+channels:
+  calibration:
+    title: Efficient LLM Calibration
+    tagline: Teaching models to know what they know, and to say it cheaply.
+    description: >-
+      A focused series on calibrating language models: reinforcement
+      learning on stated confidence, proper scoring rules, why sampled
+      gradients starve rare confidence values and when to sum instead,
+      and confidence that a downstream decision system can use. Each
+      episode explains ideas rather than reciting benchmark numbers, and
+      ends with a quiz you can grade with an AI tutor.
+    tags: [calibration]

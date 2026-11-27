@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Efficient LLM Calibration</title>
+<meta name="description" content="A focused series on calibrating language models: reinforcement learning on stated confidence, proper scoring rules, why sampled gradients starve rare confidence values and when to sum instead, and confidence that a downstream decision system can use. Each episode explains ideas rather than reciting benchmark numbers, and ends with a quiz you can grade with an AI tutor.">
+<style>
+:root{--bg:#f7f7f5;--fg:#1b1d22;--muted:#5d6470;--card:#fff;--line:#e3e4e8;
+--accent:#2f6fe4;--accent-fg:#fff;--good:#1d7a46;--bad:#b3261e;--soft:#eef3fd}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121419;
+--fg:#e8eaee;--muted:#9aa3b2;--card:#1b1e25;--line:#2c313b;--accent:#6ea2ff;
+--accent-fg:#0d1118;--good:#5cc98a;--bad:#ff8a80;--soft:#1e2738}}
+:root[data-theme=dark]{--bg:#121419;--fg:#e8eaee;--muted:#9aa3b2;--card:#1b1e25;
+--line:#2c313b;--accent:#6ea2ff;--accent-fg:#0d1118;--good:#5cc98a;--bad:#ff8a80;--soft:#1e2738}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,
+-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--accent)}
+h1{font-size:1.9rem;line-height:1.2;margin:.2em 0 .4em}
+h2{font-size:1.25rem;margin:2em 0 .6em}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+padding:18px 18px 16px;margin:14px 0}
+audio{width:100%;margin:10px 0}
+code{background:var(--soft);padding:2px 6px;border-radius:6px;word-break:break-all}
+button{font:inherit;font-size:.92rem;border:1px solid var(--line);background:var(--card);
+color:var(--fg);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{width:100%;min-height:96px;font:inherit;padding:10px;border-radius:8px;
+border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.levels{display:flex;gap:6px;margin:8px 0 10px}
+.level{font-size:.8rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);
+color:var(--muted)}
+.level.on{background:var(--soft);color:var(--fg);border-color:var(--accent)}
+.idea{font-weight:600}
+.q{font-size:1.08rem;margin:6px 0 10px}
+.check label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.score{font-weight:600;margin-top:8px}
+.hidden{display:none}
+.ep h3{margin:.1em 0 .2em;font-size:1.15rem}
+</style></head>
+<body><main><p><a href="../">&larr; Paper Trail</a></p><h1>Efficient LLM Calibration</h1>
+<p>A focused series on calibrating language models: reinforcement learning on stated confidence, proper scoring rules, why sampled gradients starve rare confidence values and when to sum instead, and confidence that a downstream decision system can use. Each episode explains ideas rather than reciting benchmark numbers, and ends with a quiz you can grade with an AI tutor.</p>
+<div class="card"><b>Subscribe.</b> In Podcast Addict: <i>+</i> &rarr; <i>RSS feed</i>,
+then paste <code>https://rrenaud.github.io/podcast/calibration/feed.xml</code>
+<div class="row"><button onclick="navigator.clipboard.writeText('https://rrenaud.github.io/podcast/calibration/feed.xml');this.textContent='Copied'">Copy feed URL</button></div></div>
+
+<h2>Episodes</h2><div class="card ep"><h3><a href="../episodes/2026-11-27-beyond-the-mode/">Teaching Language Models to Report Several Answers With Calibrated Confidence</a></h3>
+<div class="muted">2026-11-27 &middot; 22 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-beyond-the-mode/audio.mp3"></audio></div><div class="card ep"><h3><a href="../episodes/2026-11-27-numbers-digit-by-digit/">Decoding-Based Regression: Training Language Models to Write Numbers</a></h3>
+<div class="muted">2026-11-27 &middot; 22 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-numbers-digit-by-digit/audio.mp3"></audio></div><div class="card ep"><h3><a href="../episodes/2026-11-27-confidence-for-decisions/">Calibration-Aware RL for Trustworthy LLM Confidence in Decisions</a></h3>
+<div class="muted">2026-11-27 &middot; 22 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-confidence-for-decisions/audio.mp3"></audio></div><div class="card ep"><h3><a href="../episodes/2026-11-27-which-reward/">Reward Functions for Calibrating LLM Confidence with Reinforcement Learning</a></h3>
+<div class="muted">2026-11-27 &middot; 20 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-which-reward/audio.mp3"></audio></div><div class="card ep"><h3><a href="../episodes/2026-11-27-does-it-already-know/">Do Language Models Know What They Know? Calibration and Confidence</a></h3>
+<div class="muted">2026-11-27 &middot; 22 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-does-it-already-know/audio.mp3"></audio></div><div class="card ep"><h3><a href="../episodes/2026-11-27-confidence-prior-trap/">Can RL Teach Models What They Rarely Do?</a></h3>
+<div class="muted">2026-11-27 &middot; 23 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-confidence-prior-trap/audio.mp3"></audio></div><div class="card ep"><h3><a href="../episodes/2026-11-27-sum-dont-sample/">Summing Over Actions: Expected Policy Gradients and Variance Reduction in LLMs</a></h3>
+<div class="muted">2026-11-27 &middot; 21 min &middot; quiz</div>
+<audio controls preload="none" src="../episodes/2026-11-27-sum-dont-sample/audio.mp3"></audio></div></main></body></html>

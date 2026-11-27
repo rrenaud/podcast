@@ -8,5 +8,8 @@
  "sources": [
   "https://arxiv.org/pdf/2609.32470",
   "https://arxiv.org/pdf/2507.14843"
+ ],
+ "tags": [
+  "calibration"
  ]
 }
