@@ -1,0 +1,345 @@
+[
+ {
+  "speaker": "A",
+  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's a scenario. A guard model reads a user message and says \"safe\" with near-total confidence. The system trusts that number and lets the message through. If the model is wrong, nobody ever looks at it. So the question for today is this. When an LLM's answer feeds a system that decides whether to trust, defer or route, where does usable confidence come from? And how do you train a model to produce it without losing accuracy? We're looking at two papers. The first is \"Balancing Classification and Calibration Performance in Decision-Making LLMs via Calibration Aware Reinforcement Learning,\" by Duygu Nur Yaldiz and colleagues at the University of Southern California and AWS AI Labs, from early 2026. The second is \"Calibrating LLMs with Semantic-level Reward,\" or CSR, by Fengfei Yu, Ruijia Niu and colleagues at UC San Diego and Mohamed bin Zayed University of AI, at NeurIPS."
+ },
+ {
+  "speaker": "B",
+  "text": "They make a good pair because they fix different places. Yaldiz and colleagues work on the single probability the model assigns to its final answer token. CSR works on agreement across several sampled answers to the same question. There's also a close relative we'll keep mentioning, RLCR, from Mehul Damani and colleagues in 2025, \"Beyond Binary Rewards: Training LMs to Reason About Their Uncertainty.\" It adds a Brier-score term to the reward and trains the model to state its own confidence in words."
+ },
+ {
+  "speaker": "A",
+  "text": "Before any of that, I want to pin down what \"good confidence\" means. If the model says 80 percent on a thousand questions and gets about 800 right, isn't that the whole game?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's calibration, and it's one of two properties. Calibrated means that among answers given 80 percent, about 80 percent are right. The other property is discrimination, or ranking. Do correct answers get higher scores than wrong ones? The usual measure is AUROC, the chance that a randomly chosen correct answer outscores a randomly chosen wrong one. A router needs the second property most. Think of a triage nurse who tells every patient \"I'm 99 percent sure you're fine.\" Averaged over the clinic she could be roughly right. But she's given the clinic nothing to route on, because the score doesn't separate the cases to hand off from the cases to keep."
+ },
+ {
+  "speaker": "A",
+  "text": "So average honesty isn't enough. The score has to sort."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. This is selective prediction, or deferral. You answer only when confidence clears a threshold and hand the rest to a bigger model or a human. How well that works depends only on how confidence orders the questions."
+ },
+ {
+  "speaker": "A",
+  "text": "Then how do people measure calibration? I keep seeing ECE."
+ },
+ {
+  "speaker": "B",
+  "text": "Expected Calibration Error. You sort predictions into confidence bins. In each bin you compare the average confidence to the actual accuracy, then average those gaps, weighted by how many predictions fell in each bin. A reliability diagram draws the same thing: confidence on one axis, accuracy on the other, and a well-calibrated model sits on the diagonal. One detail matters later. Bins can be equal-width, say zero to ten percent, ten to twenty, and so on. Or they can be equal-mass, where each bin holds the same number of predictions. Nixon and colleagues in 2019 showed these can rank methods differently, and Yaldiz and colleagues use the equal-mass kind."
+ },
+ {
+  "speaker": "A",
+  "text": "And a confidence histogram piled up near 1 is bad because...?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because almost everything lands in the top bin, and the score can't tell good answers from bad ones. Calibration can look fine there if the model happens to be accurate, but the ranking information is gone."
+ },
+ {
+  "speaker": "A",
+  "text": "Where does the confidence number come from in the first place? I count a few options."
+ },
+ {
+  "speaker": "B",
+  "text": "Three matter here. Token-probability confidence takes the model's probability on the answer token itself. For a safe or unsafe decision, that single token after the reasoning is the decision token. It costs nothing extra, which is why guard models like Llama Guard let operators threshold it. Verbalized confidence has the model write \"I'm 70 percent sure.\" Sampling-based confidence asks the same question several times and measures how much the answers agree. Semantic entropy, from Farquhar and colleagues in 2024, does this and groups answers by meaning first, so two phrasings of one answer count once. It's good, but you pay for many generations."
+ },
+ {
+  "speaker": "A",
+  "text": "So cheap but maybe blind, versus expensive but maybe informative. Where does training come in?"
+ },
+ {
+  "speaker": "B",
+  "text": "There are two post-training recipes. Supervised fine-tuning, SFT, trains the model with cross-entropy to imitate labeled outputs. That loss is a proper scoring rule, so on a label token it pushes probabilities toward the real label distribution. Noisy or ambiguous labels teach the model to spread its probability. Reinforcement learning with verifiable rewards, RLVR, works differently. The model samples several full answers, a programmatic check gives full reward for correct and none for wrong, and the model is pushed toward the better samples. GRPO, from the DeepSeekMath work, is the common version. It compares samples within a group of rollouts for the same prompt, so it needs no separate value network. DeepSeek-R1 made that recipe central to reasoning models."
+ },
+ {
+  "speaker": "A",
+  "text": "And the reward says nothing about confidence."
+ },
+ {
+  "speaker": "B",
+  "text": "Nothing. It sees right or wrong. Every correct rollout is reinforced the same amount, however sure the model was. That sharpens the policy toward one mode, and it doesn't teach the model to hedge when it should."
+ },
+ {
+  "speaker": "A",
+  "text": "I'd have guessed RL would be the better-behaved one. It's the newer, fancier method."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the surprise. Guo and colleagues in 2017, \"On Calibration of Modern Neural Networks,\" showed that bigger, more accurate networks can be more overconfident, and that dividing the logits by one learned temperature fixes much of it. The GPT-4 technical report in 2023 showed the pretrained model was well calibrated and post-training made it worse. Yaldiz and colleagues find the same pattern in reasoning models. RLVR buys more accuracy than SFT, but the decision token comes out extremely overconfident. SFT gains less accuracy but stays calibrated."
+ },
+ {
+  "speaker": "A",
+  "text": "So you can have the accurate model or the honest one, but not both. That seems like a bad choice for a guard model."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, and both papers try to get out of it. They disagree about where the signal should live, and about what you pay to read it. We should also be careful about what \"better calibrated\" proves, because ECE can flatter a method. But first the mechanism. Why would RL leave a confidence number so saturated?"
+ },
+ {
+  "speaker": "B",
+  "text": "Two things stack on top of each other. First, the base model is already saturated. Yaldiz and colleagues sampled many reasoning traces per question and looked at the probability on the final decision token. In every setting they tested, nearly every trace ended at near-certainty. That holds whether the answer was right or wrong."
+ },
+ {
+  "speaker": "A",
+  "text": "So RLVR is choosing among samples that all sound equally sure."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. RLVR can only upweight what it samples, and it only looks at right or wrong. There's no sample with a calibrated, hesitant decision for it to prefer. Even if there were, the reward never mentions confidence. So accuracy goes up and the histogram stays piled against 1."
+ },
+ {
+  "speaker": "A",
+  "text": "That explains why the samples have no spread. It doesn't explain why the token is so sure. A model reasoning toward a coin-flip answer should hesitate at the end."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the second piece, and it's the more interesting one. They argue the decision token isn't judging anything. It's extracting the conclusion the reasoning already reached. The test is a reasoning swap. Take a question where the model answers one way, then paste in reasoning from a different example that ends at the opposite label. If the token were an independent check, it should hesitate when the reasoning contradicts the question."
+ },
+ {
+  "speaker": "A",
+  "text": "And it doesn't."
+ },
+ {
+  "speaker": "B",
+  "text": "No. When they swap in a different final answer in the trace, the 8B model almost always follows the swap, and the new answer is still near-certain. It behaves like someone copying the last line of the working. The token's probability tells you how firmly the trace points at an answer. It doesn't tell you whether the answer is true."
+ },
+ {
+  "speaker": "A",
+  "text": "So where does the uncertainty live, if not there?"
+ },
+ {
+  "speaker": "B",
+  "text": "The paper doesn't say. Plausibly in the trace itself, or in how much different traces disagree. They flag a finer analysis of that as future work. And the swap is a hand-built intervention with greedy decoding, so I'd call the evidence suggestive, not proof."
+ },
+ {
+  "speaker": "A",
+  "text": "Then why does plain SFT stay calibrated? It's the same token."
+ },
+ {
+  "speaker": "B",
+  "text": "SFT trains that token directly with cross-entropy, so the token has to be uncertain where the data is ambiguous. But there's no gold reasoning in these datasets, so SFT teaches no reasoning. It's more calibrated and less accurate, and that's the trade-off in the title."
+ },
+ {
+  "speaker": "A",
+  "text": "So the fix is to borrow SFT's pressure on that one token while keeping GRPO for the reasoning."
+ },
+ {
+  "speaker": "B",
+  "text": "Exactly that. The GRPO loss applies to every token except the decision token, so the RL signal shapes the reasoning and leaves that token alone. Then a small-weight cross-entropy term goes only on the decision token. If the rollout was right, the target is one-hot. If it was wrong, the target is uniform over the options."
+ },
+ {
+  "speaker": "A",
+  "text": "Uniform over the options sounds drastic. Doesn't that make a wrong answer flip?"
+ },
+ {
+  "speaker": "B",
+  "text": "They constrain it so it can't. The probability is kept above one over the number of options. Below that, the greedy answer could change to a different label. Then the reasoning says one thing, the token says another, and the reward calculation gets inconsistent. So wrong rollouts get pulled toward less confident, but not past the point of contradicting their own reasoning."
+ },
+ {
+  "speaker": "A",
+  "text": "What do they get for it?"
+ },
+ {
+  "speaker": "B",
+  "text": "Accuracy roughly matches GRPO, and ECE is lower. SFT still beats it on calibration in several settings, so it's a partial win on the trade-off. I'd hold the harder questions about what that ECE means for later."
+ },
+ {
+  "speaker": "A",
+  "text": "Fine. Now the other paper. CSR starts from a different diagnosis."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Yu and colleagues distrust verbalized confidence. Their complaint is that the same answer in different wording gets different stated confidence, so a number attached to wording is a fragile signal. They leave the output format alone and work in semantic space. If the model really knows something, repeated samples should agree in meaning. If it's guessing, they scatter."
+ },
+ {
+  "speaker": "A",
+  "text": "That's semantic entropy, grouping paraphrases as one answer."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. But an untrained model's agreement doesn't reliably track correctness, so CSR trains it to. GRPO already samples a group of rollouts per question. CSR rewards a correct rollout for agreeing with its siblings, and a wrong one for disagreeing. Correct answers become the consensus, and wrong ones become scattered outliers. Then at deployment you measure agreement and read confidence from it."
+ },
+ {
+  "speaker": "A",
+  "text": "What stops the model from agreeing with itself on a wrong answer?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's why the agreement reward isn't used alone. They mix it with the plain correctness reward on a rising schedule. In their ablation, agreement alone makes accuracy collapse, because agreement doesn't teach truth. So correctness anchors it, and agreement shapes how consistent the model is."
+ },
+ {
+  "speaker": "A",
+  "text": "Does it work, in terms a router would care about?"
+ },
+ {
+  "speaker": "B",
+  "text": "This is where the paper is stronger on evidence. They report calibration error alongside AUROC and selective-prediction curves. On Llama, in-distribution, calibration error falls to roughly a third of where it started. And across three model families, CSR is the only method that lowers calibration error and raises AUROC on all of them."
+ },
+ {
+  "speaker": "A",
+  "text": "And RLCR, the verbalized competitor?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the telling comparison. In CSR's tests, RLCR lowers average ECE versus the base model but ranks correct above incorrect worse than base on every backbone. A lower calibration error and a worse ranking, together."
+ },
+ {
+  "speaker": "A",
+  "text": "Which is the triage nurse point. Fine on average, useless for sorting."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Two caveats belong next to it. The tasks are short open-ended QA where accuracy is low. And CSR's base, RLVR and CSR models are scored on many sampled answers, while the verbalized baselines get a single greedy answer. So the comparison isn't equal in compute, and part of what CSR buys is test-time sampling."
+ },
+ {
+  "speaker": "A",
+  "text": "So the contrast is concrete. One token read after the answer, versus sampling and comparing many answers."
+ },
+ {
+  "speaker": "B",
+  "text": "And verbalized sits between them. It's one generation, but you pay for extra output and a number that can move when you reword. Yaldiz and colleagues are cheapest at inference, though they need access to logits. CSR has the more trustworthy signal in their tests, but you pay for it at every query."
+ },
+ {
+  "speaker": "A",
+  "text": "For a router, that's the bill that matters. What does CSR cost at the moment of deciding?"
+ },
+ {
+  "speaker": "B",
+  "text": "At evaluation, it needs on the order of a hundred judge calls per question, most of them pairwise checks of whether two sampled answers mean the same thing. The token read costs nothing beyond the answer itself. CSR does have a cheaper variant that swaps the judge for lexical overlap. It keeps calibration error about the same, but ranking quality drops, most on free-form questions."
+ },
+ {
+  "speaker": "A",
+  "text": "Neither paper reports wall-clock time or dollars, so we can't say what that gap means in practice."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Now let's turn the skepticism on Yaldiz and colleagues. I said ECE can flatter a method, and here's where."
+ },
+ {
+  "speaker": "A",
+  "text": "Go on."
+ },
+ {
+  "speaker": "B",
+  "text": "On OpenBookQA with the 8B model, GRPO is right almost all the time, and its calibration error is about the same as its error rate. That's not a coincidence. If everything is stamped as near-certain, calibration error is just the error rate, so getting more answers right lowers it automatically. The authors admit this about GRPO versus the base model. The new method cuts calibration error further. That says confidence moved. It doesn't say whether wrong answers now sit below right ones."
+ },
+ {
+  "speaker": "A",
+  "text": "Because a uniform downward shift would also lower ECE."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. And the main text I read has no AUROC, no Brier score, no accuracy-versus-coverage curve. The deferral story motivates the paper, but there's no deferral experiment."
+ },
+ {
+  "speaker": "A",
+  "text": "What would the right control be?"
+ },
+ {
+  "speaker": "B",
+  "text": "Temperature scaling, Guo's fix. One scalar fitted on held-out data shifts confidence without changing the ranking. So take the GRPO model, fit a temperature, and see whether it matches the new method on ECE. If it does, the training change bought you a shift. If the new method beats it on AUROC, that's real signal. That control isn't in what I read, though I haven't checked the whole appendix."
+ },
+ {
+  "speaker": "A",
+  "text": "Does that same worry apply to CSR?"
+ },
+ {
+  "speaker": "B",
+  "text": "Much less. CSR reports AUROC and selective-prediction curves, and a monotone rescaling can't change those. It also shows RLCR lowering ECE while ranking worse than the base model, which is direct evidence of the ECE trap."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the bins? You mentioned equal-mass binning earlier."
+ },
+ {
+  "speaker": "B",
+  "text": "Nixon's paper, \"Measuring Calibration in Deep Learning,\" warns that adaptive bins behave differently from equal-width ones, and that ECE can be biased on small test sets. The bin count isn't in the portion I read. The check is cheap. Report several bin counts and see whether the ordering of methods holds. I also saw no seeds or intervals, so a gap of a point or two between methods is hard to read. And SFT still has the lower ECE in several settings."
+ },
+ {
+  "speaker": "A",
+  "text": "That cuts against the framing that the new method gets the best of both. Accuracy like RL, calibration like SFT."
+ },
+ {
+  "speaker": "B",
+  "text": "Partly. It keeps RL's accuracy and closes some of the calibration gap. But a claim of a much stronger trade-off than SFT is overstated on their own numbers. And the SFT-versus-GRPO comparison may be confounded. SFT trains on the final label and is presumably evaluated as a direct classifier, while GRPO reasons first. So \"SFT calibrates, RL doesn't\" could really be \"a single-token classifier calibrates, a token after reasoning doesn't.\" You'd want SFT on the model's own correct rationales, or GRPO without reasoning."
+ },
+ {
+  "speaker": "A",
+  "text": "The reasoning-swap test worries me too. They put in a trace from a different question, and the model follows it."
+ },
+ {
+  "speaker": "B",
+  "text": "Which is arguably sensible behavior. A model handed a coherent argument states its conclusion. That doesn't prove the token is only extracting. A better test would use counter-reasoning on the same question, at varying strength, and ask whether confidence moves at all. So I'd call the diagnosis plausible, not established."
+ },
+ {
+  "speaker": "A",
+  "text": "And the claim that RL can't reach calibration?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's untested against a calibration-shaped reward. Yue and colleagues, 2025, asking whether RL really adds reasoning capacity beyond the base model, and Cui and colleagues, 2025, on entropy collapse, both describe RLVR narrowing the sampling distribution. That fits the saturation story with a different mechanism. Leng and colleagues, 2025, in \"Taming Overconfidence in LLMs,\" find overconfidence from RLHF reward models and PPO too. So the problem isn't specific to verifiable rewards. And RLCR shows a proper scoring rule can improve calibration in some settings, though CSR found its ranking weak in theirs."
+ },
+ {
+  "speaker": "A",
+  "text": "There's also the loss itself. Pushing toward uniform on wrong answers teaches \"be unsure when you're wrong,\" but at test time the model doesn't know it's wrong."
+ },
+ {
+  "speaker": "B",
+  "text": "That's why I'd expect a blanket lowering in regions where training errors fall, rather than clean discrimination. It's a conditional form of label smoothing, so it should be compared against label smoothing too. And there's a cheap baseline that should be easy to run. They already draw many samples per question, so agreement across those samples, the semantic-uncertainty idea from Kuhn, Gal and Farquhar in 2023, might be well calibrated even when the token is not. That's a comparison I didn't see."
+ },
+ {
+  "speaker": "A",
+  "text": "So what should a team building a deferral system actually do?"
+ },
+ {
+  "speaker": "B",
+  "text": "Measure ranking before calibration. AUROC, then accuracy at fixed coverage, and for a guard model, miss rate on the unsafe class at your operating threshold. Always include a temperature-scaled version of your current model. Then test under shift: new datasets, reworded prompts, reordered options. And price the confidence signal per query, because sampling-based confidence is an architecture decision, not a free upgrade."
+ },
+ {
+  "speaker": "A",
+  "text": "Where does this go next?"
+ },
+ {
+  "speaker": "A",
+  "text": "So here's where I land. RLVR leaving the decision token saturated is a real obstacle, and both papers show training can change confidence. CSR has better evidence that its confidence ranks well, while for the other paper we know ECE improved but not whether ranking did."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "B",
+  "text": "First question. Why does a router depend more on how confidence ranks answers than on average calibration?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Next. Why does the final decision token stay piled up near one after RLVR training?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "And last. How does CSR make agreement among sampled answers a trustworthy confidence signal?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right."
+ },
+ {
+  "speaker": "A",
+  "text": "Thanks for listening, everyone."
+ },
+ {
+  "speaker": "B",
+  "text": "Thanks, all. Goodbye."
+ }
+]

@@ -1,0 +1,219 @@
+{
+ "title": "Confidence You Can Route On: Calibration, Ranking and Decision Tokens",
+ "ideas": [
+  {
+   "idea": "A confidence score is only useful for deferral if it ranks correct answers above wrong ones, and low calibration error alone does not guarantee that.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between a model being calibrated and a model's confidence having good ranking (discrimination)?",
+     "reference_answer": "Calibrated means that among answers given, say, 80 percent confidence, about 80 percent are right. Ranking, or discrimination, means correct answers tend to get higher confidence than wrong ones, which AUROC measures. They are separate properties.",
+     "key_points": [
+      "Calibration: stated confidence matches actual accuracy on average",
+      "Ranking: correct answers score higher than wrong ones",
+      "They are different properties"
+     ],
+     "misconceptions": [
+      "They are the same thing measured two ways. Wrong: a model can be right on average yet give every answer the same score.",
+      "Ranking means the model is accurate. Wrong: ranking is about how confidence orders answers, not how many are right."
+     ],
+     "hint": "Think about averaged honesty versus being able to sort individual cases."
+    },
+    {
+     "level": "core",
+     "question": "Why does a router or deferral system depend more on ranking than on average calibration?",
+     "reference_answer": "Deferral answers only when confidence clears a threshold and hands the rest off, so its quality depends only on how confidence orders the questions. The triage nurse who says 99 percent to everyone may be right on average but gives the clinic nothing to separate cases to keep from cases to hand off.",
+     "key_points": [
+      "Deferral thresholds the score",
+      "Performance depends on the ordering of questions",
+      "A uniform score can be calibrated on average yet useless for sorting"
+     ],
+     "misconceptions": [
+      "If average confidence matches accuracy, deferral will work. Wrong: the score must separate good from bad cases.",
+      "Higher confidence always means better routing. Wrong: it is the ordering that matters, not the level."
+     ],
+     "hint": "Recall the triage nurse who is 99 percent sure of everyone."
+    },
+    {
+     "level": "stretch",
+     "question": "A team reports that a new training method cut its calibration error. What further evidence would you ask for before trusting it for deferral, and why?",
+     "reference_answer": "Ask for ranking measures such as AUROC or accuracy at fixed coverage, since lowering ECE can come from a uniform shift in confidence. The episode's example is a verbalized method that lowered ECE yet ranked correct above wrong worse than the base model. A temperature-scaled baseline would show whether the gain is just a shift.",
+     "key_points": [
+      "Request AUROC or accuracy-versus-coverage",
+      "ECE can improve through a uniform shift",
+      "Compare with a temperature-scaled version of the baseline"
+     ],
+     "misconceptions": [
+      "Lower ECE is sufficient proof. Wrong: the episode shows ECE can drop while ranking gets worse.",
+      "Just run more bins. Wrong: bin choices affect ECE but do not measure ranking."
+     ],
+     "hint": "What measure would a monotone rescaling of confidence not change?"
+    }
+   ]
+  },
+  {
+   "idea": "RLVR leaves the final decision token saturated near certainty because samples are already saturated and the token mostly reads out the conclusion of the reasoning, so a targeted loss on that token can change it.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is RLVR, and what does its reward say about confidence?",
+     "reference_answer": "RLVR samples several answers, gives full reward for those a programmatic check marks correct and none for wrong ones, and pushes the model toward the better samples. The reward sees only right or wrong, so it says nothing about how confident the model was.",
+     "key_points": [
+      "Samples several answers and checks them programmatically",
+      "Reward is correct versus wrong",
+      "No confidence term in the reward"
+     ],
+     "misconceptions": [
+      "RLVR rewards the model for being sure. Wrong: it only rewards correctness.",
+      "RLVR needs a separate value network. Wrong: GRPO compares samples within a group."
+     ],
+     "hint": "Consider what information the check gives back for each rollout."
+    },
+    {
+     "level": "core",
+     "question": "Why does the probability on the final decision token stay piled up near 1 after RLVR training?",
+     "reference_answer": "The base model's samples are already saturated, so RLVR picks among traces that all sound equally sure and has no hesitant sample to prefer. Also, the reward never mentions confidence. The authors further argue the token mostly extracts the conclusion the reasoning reached, which the reasoning-swap test suggests, so it does not independently judge truth.",
+     "key_points": [
+      "Samples are already saturated, so there is nothing hesitant to upweight",
+      "Reward ignores confidence",
+      "The token seems to extract the reasoning's conclusion"
+     ],
+     "misconceptions": [
+      "RL actively pushes confidence up. Wrong: the saturation is already there and RL just does not fix it.",
+      "The token is an independent check that happens to be sure. Wrong: swapping in contradicting reasoning flips it and it stays sure."
+     ],
+     "hint": "Think about two stacked causes: what the samples look like, and what the token is actually doing."
+    },
+    {
+     "level": "stretch",
+     "question": "The fix applies GRPO to every token except the decision token and puts a small cross-entropy loss on that token alone. What could still go wrong with this, or what would you compare it against?",
+     "reference_answer": "Pushing toward uniform on wrong answers teaches the model to be unsure when it was wrong, but at test time it does not know it is wrong, so it may lower confidence broadly instead of discriminating. It should be compared with label smoothing, temperature scaling, and agreement across sampled answers, with ranking measured, not just ECE.",
+     "key_points": [
+      "The model cannot tell at test time which answers are wrong",
+      "May lower confidence broadly rather than sort",
+      "Needs baselines such as temperature scaling or label smoothing, and ranking metrics"
+     ],
+     "misconceptions": [
+      "Because it targets the right token, it must improve ranking. Wrong: the episode says that is unmeasured.",
+      "The probability floor is for accuracy only. Wrong: it keeps the token from contradicting its own reasoning."
+     ],
+     "hint": "What does the model know about whether it is wrong when it answers a new question?"
+    }
+   ]
+  },
+  {
+   "idea": "CSR trains the model so that correct answers agree with sibling samples and wrong ones scatter, so confidence can be read from semantic agreement, at the cost of many generations per query.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is sampling-based or semantic-level confidence, and what problem with verbalized confidence does it avoid?",
+     "reference_answer": "It asks the same question several times and measures how much the answers agree in meaning, grouping paraphrases together. This avoids verbalized confidence, where the same answer in different wording can get a different stated number.",
+     "key_points": [
+      "Sample several answers and measure agreement",
+      "Group answers by meaning",
+      "Verbalized numbers are fragile to wording"
+     ],
+     "misconceptions": [
+      "It means the model writes a confidence number. Wrong: that is verbalized confidence.",
+      "Agreement is measured by exact string match. Wrong: it groups by meaning."
+     ],
+     "hint": "Think of confidence as how much repeated answers say the same thing."
+    },
+    {
+     "level": "core",
+     "question": "How does CSR make agreement among samples a trustworthy confidence signal, and why isn't the agreement reward used alone?",
+     "reference_answer": "Within the group of GRPO rollouts, CSR rewards a correct answer for agreeing with its siblings and a wrong one for disagreeing, so correct answers become the consensus and wrong ones outliers. Alone, agreement does not teach truth and accuracy collapses, so it is mixed with the correctness reward.",
+     "key_points": [
+      "Reward correct answers for agreeing, wrong ones for disagreeing",
+      "Agreement is then read as confidence at deployment",
+      "Agreement alone collapses accuracy, so correctness anchors it"
+     ],
+     "misconceptions": [
+      "Agreement alone is enough. Wrong: a model can agree with itself on a wrong answer.",
+      "CSR changes the output format to include a number. Wrong: it leaves the format alone."
+     ],
+     "hint": "What stops a model from consistently agreeing on a wrong answer?"
+    },
+    {
+     "level": "stretch",
+     "question": "You must pick between reading the decision token's probability and CSR-style agreement for a high-volume router. What trade-offs decide it, and what caveat applies to CSR's reported advantage?",
+     "reference_answer": "The token read costs nothing beyond the answer and needs logit access, while CSR needs many generations and judgments per query, so sampling confidence is an architecture decision. CSR showed better ranking evidence, but its models were scored on many samples while verbalized baselines got one greedy answer, so part of the gain is test-time sampling.",
+     "key_points": [
+      "Token read is nearly free; CSR costs many judgments per query",
+      "CSR has better ranking evidence in its tests",
+      "Comparison is not equal in compute"
+     ],
+     "misconceptions": [
+      "CSR is strictly better because it ranks better. Wrong: it costs more per query and the comparison favors sampling.",
+      "The cheaper lexical-overlap variant keeps everything. Wrong: ranking quality drops."
+     ],
+     "hint": "Weigh what each signal costs at the moment of deciding against how well it sorts."
+    }
+   ]
+  },
+  {
+   "idea": "ECE can flatter a method, so claims about better confidence need controls such as temperature scaling and ranking metrics.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does Expected Calibration Error measure, in plain terms?",
+     "reference_answer": "It sorts predictions into confidence bins, compares each bin's average confidence to its actual accuracy, and averages those gaps weighted by bin size. A well-calibrated model sits on the diagonal of a reliability diagram.",
+     "key_points": [
+      "Bin predictions by confidence",
+      "Compare confidence with accuracy per bin",
+      "Weighted average of gaps"
+     ],
+     "misconceptions": [
+      "ECE measures whether correct answers outrank wrong ones. Wrong: that is AUROC.",
+      "ECE measures accuracy. Wrong: it measures the gap between confidence and accuracy."
+     ],
+     "hint": "It checks whether stated confidence matches observed accuracy, bin by bin."
+    },
+    {
+     "level": "core",
+     "question": "Why can ECE improve for a model that stamps everything as near-certain simply because it gets more answers right?",
+     "reference_answer": "If everything is near-certain, the gap between confidence and accuracy is roughly the error rate, so ECE is about the error rate. Raising accuracy lowers ECE automatically without any change in how confidence separates right from wrong.",
+     "key_points": [
+      "Near-certain everywhere makes ECE roughly the error rate",
+      "More accuracy lowers ECE automatically",
+      "No ranking improvement is implied"
+     ],
+     "misconceptions": [
+      "Lower ECE means the model learned to hedge on hard questions. Wrong: it may just be more accurate.",
+      "ECE depends only on bins. Wrong: here accuracy drives it."
+     ],
+     "hint": "What is the gap between 100 percent confidence and 94 percent accuracy?"
+    },
+    {
+     "level": "stretch",
+     "question": "Design a control to test whether a training method truly improved confidence or only shifted it.",
+     "reference_answer": "Fit a single temperature on held-out data for the baseline model, which shifts confidence without changing ranking, and compare to the new method. If the new method matches it on ECE, the training bought only a shift. If it beats it on AUROC, that is real signal. Also report several bin counts and seeds.",
+     "key_points": [
+      "Temperature-scale the baseline",
+      "Compare ECE and AUROC",
+      "Check bins and variability"
+     ],
+     "misconceptions": [
+      "Compare against a larger model. Wrong: that confounds the comparison.",
+      "Temperature scaling changes ranking. Wrong: it is monotone and leaves ranking unchanged."
+     ],
+     "hint": "Use a method that changes confidence levels but cannot change the order."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 27 Nov 2026 11:29:34 +0000</lastBuildDate>
+  <lastBuildDate>Fri, 27 Nov 2026 18:59:47 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover.png"/>
@@ -14,6 +14,61 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Calibration-Aware RL for Trustworthy LLM Confidence in Decisions</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-confidence-for-decisions</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/</link>
+    <pubDate>Fri, 27 Nov 2026 13:05:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at where usable confidence comes from when an LLM&#x27;s answer feeds a system that decides whether to trust, defer or route. It centers on two papers: one that trains the probability on a model&#x27;s final decision token with calibration-aware reinforcement learning, and one that rewards agreement across several sampled answers using semantic-level rewards. It separates calibration (stated confidence matches accuracy) from discrimination (correct answers score higher than wrong ones, measured by AUROC). It argues that discrimination matters most for selective prediction and deferral, and it explains why a guard model that says &quot;safe&quot; with near-total confidence gives a router nothing to sort on. Along the way it covers ECE and the difference between equal-width and equal-mass binning. It also compares token-probability, verbalized and sampling-based confidence, and explains why standard RL with verifiable rewards can leave models overconfident.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2601.13284">https://arxiv.org/pdf/2601.13284</a><br>- <a href="https://arxiv.org/pdf/2605.15588">https://arxiv.org/pdf/2605.15588</a></p>]]></description>
+    <itunes:summary>This episode looks at where usable confidence comes from when an LLM's answer feeds a system that decides whether to trust, defer or route. It centers on two papers: one that trains the probability on a model's final decision token with calibration-aware reinforcement learning, and one that rewards agreement across several sampled answers using semantic-level rewards. It separates calibration (stated confidence matches accuracy) from discrimination (correct answers score higher than wrong ones, measured by AUROC). It argues that discrimination matters most for selective prediction and deferral, and it explains why a guard model that says "safe" with near-total confidence gives a router nothing to sort on. Along the way it covers ECE and the difference between equal-width and equal-mass binning. It also compares token-probability, verbalized and sampling-based confidence, and explains why standard RL with verifiable rewards can leave models overconfident.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2601.13284
+- https://arxiv.org/pdf/2605.15588</itunes:summary>
+    <itunes:duration>0:22:24</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/audio.mp3" length="17625177" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Can RL Teach Models What They Rarely Do?</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-confidence-prior-trap</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/</link>
+    <pubDate>Fri, 27 Nov 2026 13:02:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode asks whether reinforcement learning can teach a model behaviors it almost never produces on its own. It pairs two papers: one on verbalized confidence in reasoning models, and one on whether RL with verifiable rewards (RLVR) can escape the base model&#x27;s existing abilities. The first part defines verbalized confidence, which is a model stating its own chance of being right. It separates calibration (ECE, Brier score) from discrimination (AUROC), and shows how a model can be perfectly calibrated yet useless for abstaining or routing. It then covers why GRPO-style on-policy training struggles when off-the-shelf models cluster their stated confidence on a few high values. In the measurements discussed, fewer than one response in twenty falls below 50%. The second paper brings in pass@k and &quot;empirical support&quot; to ask whether RLVR only sharpens what a model can already solve. The hosts note that tying the two papers together is their own synthesis. Listeners get a clear look at the limits of on-policy RL and why a reward whose optimum is honest may still be out of the optimizer&#x27;s reach.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2609.32470">https://arxiv.org/pdf/2609.32470</a><br>- <a href="https://arxiv.org/pdf/2507.14843">https://arxiv.org/pdf/2507.14843</a></p>]]></description>
+    <itunes:summary>This episode asks whether reinforcement learning can teach a model behaviors it almost never produces on its own. It pairs two papers: one on verbalized confidence in reasoning models, and one on whether RL with verifiable rewards (RLVR) can escape the base model's existing abilities. The first part defines verbalized confidence, which is a model stating its own chance of being right. It separates calibration (ECE, Brier score) from discrimination (AUROC), and shows how a model can be perfectly calibrated yet useless for abstaining or routing. It then covers why GRPO-style on-policy training struggles when off-the-shelf models cluster their stated confidence on a few high values. In the measurements discussed, fewer than one response in twenty falls below 50%. The second paper brings in pass@k and "empirical support" to ask whether RLVR only sharpens what a model can already solve. The hosts note that tying the two papers together is their own synthesis. Listeners get a clear look at the limits of on-policy RL and why a reward whose optimum is honest may still be out of the optimizer's reach.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2609.32470
+- https://arxiv.org/pdf/2507.14843</itunes:summary>
+    <itunes:duration>0:22:44</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/audio.mp3" length="17817317" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Summing Over Actions: Expected Policy Gradients and Variance Reduction in LLMs</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-sum-dont-sample</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/</link>
+    <pubDate>Fri, 27 Nov 2026 13:01:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at why reinforcement learning for language models samples a single action, such as a low, medium or high confidence label, when the policy already knows every option&#x27;s probability. It follows Expected Policy Gradients, The Weakest Link and The Optimal Token Baseline. These papers sum over actions exactly, then deal with the noise that remains. The hosts cover policy gradient basics, critics, advantages and baselines. They tie the idea to Expected SARSA and to Rao-Blackwellization, which keeps the gradient&#x27;s average the same while lowering its variance. A main point is that sampling acts like a lottery for rare actions: they get no signal in most batches and a large, abrupt one when drawn. An exact sum gives them a steady, probability-weighted share on every step. The discussion also reaches continuous actions, where the sum becomes an integral and ties to deterministic policy gradients.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/1801.03326">https://arxiv.org/pdf/1801.03326</a><br>- <a href="https://arxiv.org/pdf/2610.00332">https://arxiv.org/pdf/2610.00332</a><br>- <a href="https://arxiv.org/pdf/2602.07078">https://arxiv.org/pdf/2602.07078</a></p>]]></description>
+    <itunes:summary>This episode looks at why reinforcement learning for language models samples a single action, such as a low, medium or high confidence label, when the policy already knows every option's probability. It follows Expected Policy Gradients, The Weakest Link and The Optimal Token Baseline. These papers sum over actions exactly, then deal with the noise that remains. The hosts cover policy gradient basics, critics, advantages and baselines. They tie the idea to Expected SARSA and to Rao-Blackwellization, which keeps the gradient's average the same while lowering its variance. A main point is that sampling acts like a lottery for rare actions: they get no signal in most batches and a large, abrupt one when drawn. An exact sum gives them a steady, probability-weighted share on every step. The discussion also reaches continuous actions, where the sum becomes an integral and ties to deterministic policy gradients.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/#quiz
+
+Sources:
+- https://arxiv.org/pdf/1801.03326
+- https://arxiv.org/pdf/2610.00332
+- https://arxiv.org/pdf/2602.07078</itunes:summary>
+    <itunes:duration>0:21:27</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/audio.mp3" length="17583881" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Turning arXiv Papers into Animated Explainer Videos with Code</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-paper-to-video-agents</guid>
