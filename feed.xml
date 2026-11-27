@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Paper Trail</title>
+  <link>https://rrenaud.github.io/podcast/</link>
+  <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
+  <language>en-us</language>
+  <lastBuildDate>Fri, 27 Nov 2026 11:28:35 +0000</lastBuildDate>
+  <itunes:author>rrenaud</itunes:author>
+  <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
+  <itunes:image href="https://rrenaud.github.io/podcast/cover.png"/>
+  <image><url>https://rrenaud.github.io/podcast/cover.png</url><title>Paper Trail</title><link>https://rrenaud.github.io/podcast/</link></image>
+  <itunes:category text="Technology"/>
+  <itunes:explicit>false</itunes:explicit>
+  <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Turning arXiv Papers into Animated Explainer Videos with Code</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-paper-to-video-agents</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/</link>
+    <pubDate>Fri, 27 Nov 2026 12:00:00 +0000</pubDate>
+    <description><![CDATA[<p>This episode explores how systems turn arXiv papers into short 3Blue1Brown-style animated explainers, using alphaXiv&#x27;s recent announcement as a starting point. It focuses on three research papers: Code2Video, TheoremExplainAgent, and ManimAgent. The central idea is that the model writes Manim animation code and a deterministic renderer produces the frames, instead of a pixel-based video model like Sora or Veo generating them. That keeps equations typeset and objects editable. Code that runs can still look bad, with overlapping labels or empty screen space, so these systems add a render, look, revise loop in which a vision-language model critiques the frames. The discussion covers Code2Video&#x27;s Planner, Coder and Critic roles, which are the same kind of model prompted differently and wired together without end-to-end training. It also covers TeachQuiz, which measures whether a video teaches by checking how much a model&#x27;s quiz score improves after watching it. The episode flags caveats along the way: LLM judges can be biased and share the generator&#x27;s blind spots, and the structure may add cost without adding value.</p><p>Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/#quiz</p><p>Sources:<br>- https://arxiv.org/pdf/2510.01174<br>- https://arxiv.org/pdf/2606.30296<br>- https://arxiv.org/pdf/2502.19400</p>]]></description>
+    <itunes:summary>This episode explores how systems turn arXiv papers into short 3Blue1Brown-style animated explainers, using alphaXiv's recent announcement as a starting point. It focuses on three research papers: Code2Video, TheoremExplainAgent, and ManimAgent. The central idea is that the model writes Manim animation code and a deterministic renderer produces the frames, instead of a pixel-based video model like Sora or Veo generating them. That keeps equations typeset and objects editable. Code that runs can still look bad, with overlapping labels or empty screen space, so these systems add a render, look, revise loop in which a vision-language model critiques the frames. The discussion covers Code2Video's Planner, Coder and Critic roles, which are the same kind of model prompted differently and wired together without end-to-end training. It also covers TeachQuiz, which measures whether a video teaches by checking how much a model's quiz score improves after watching it. The episode flags caveats along the way: LLM judges can be biased and share the generator's blind spots, and the structure may add cost without adding value.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2510.01174
+- https://arxiv.org/pdf/2606.30296
+- https://arxiv.org/pdf/2502.19400</itunes:summary>
+    <itunes:duration>0:21:13</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/audio.mp3" length="10490613" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/transcript.srt" type="application/srt" language="en"/>
+  </item>
+</channel>
+</rss>

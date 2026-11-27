@@ -1,0 +1,408 @@
+1
+00:00:01,000 --> 00:00:09,300
+[Hal Turing] Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon.
+
+2
+00:00:09,300 --> 00:00:28,324
+[Hal Turing] On November 23rd, alphaXiv posted that GLM-5.4 can turn any arXiv paper into a two-minute 3Blue1Brown-style video. Trending papers on alphaXiv now carry these videos on the homepage. That's a big claim, and I want to know how anyone does it.
+
+3
+00:00:28,324 --> 00:00:59,250
+[Ada Shannon] alphaXiv hasn't disclosed the pipeline, so we won't guess at it. What we can do is read the research that explains the problem space. There's also an open-source hobby project, lucastononro/paper-videos on GitHub, which isn't affiliated with alphaXiv. Going by its description, it uses Claude Code subagents: a critic, a storyteller, a visualizer and a producer. Manim does the animation, ElevenLabs does the narration, and Remotion assembles the final video. I'm using it only as a picture of the same division of labor. I'm not claiming anything about its internals.
+
+4
+00:00:59,250 --> 00:01:09,450
+[Hal Turing] So the question is how these systems write an animated explainer, why that's hard, and whether the result actually teaches. Which papers are we using?
+
+5
+00:01:09,450 --> 00:01:50,750
+[Ada Shannon] Three. The central one is "Code2Video: A Code-Centric Paradigm for Educational Video Generation," by Yanzhe Chen, Kevin Qinghong Lin and Mike Zheng Shou at Show Lab, National University of Singapore, 2025. The closest prior system is "TheoremExplainAgent: Towards Video-based Multimodal Explanations for LLM Theorem Understanding," by Max Ku and colleagues at the University of Waterloo, with Votee AI and the Vector Institute, also 2025. The follow-up is "ManimAgent: Self-Evolving Multimodal Agents for Visual Education," by Wenjia Jiang, Zongyuan Cai and colleagues at the University of Alberta, Southeast University and others, at EMNLP 2026. I'll call them Code2Video, TheoremExplainAgent, and ManimAgent.
+
+6
+00:01:50,750 --> 00:02:00,450
+[Hal Turing] Start with the obvious question. Video models like Sora and Veo exist. Why not just ask one for a video explaining the Fourier transform?
+
+7
+00:02:00,450 --> 00:02:20,025
+[Ada Shannon] A pixel model learns to paint frames directly. Text comes out as smudges, an equation drifts between frames, and a diagram's objects don't keep their identity. Long, step-by-step logic is also hard for it. Think of asking a painter to paint a bar chart from memory, versus asking an analyst to write plotting code.
+
+8
+00:02:20,025 --> 00:02:23,575
+[Hal Turing] So the model never produces a pixel.
+
+9
+00:02:23,575 --> 00:02:52,175
+[Ada Shannon] Right. It writes a program, and a deterministic renderer turns the program into frames. The library here is Manim, a Python animation library originally built for the 3Blue1Brown channel. You write a script that names shapes, equations, positions and animations, and it renders the video. So the video becomes a set of named, positioned, editable objects. The formula is typeset, not hallucinated. If an arrow is in the wrong place, you can trace that to a line and fix it without re-rolling the whole video.
+
+10
+00:02:52,175 --> 00:03:00,375
+[Hal Turing] That's the same move as program-aided reasoning, where the model writes Python and lets an interpreter do the arithmetic.
+
+11
+00:03:00,375 --> 00:03:20,099
+[Ada Shannon] Yes, the PAL paper from Luyu Gao and colleagues in 2022, and visual programming work like VisProg in the same spirit. Here the program produces a video instead of an answer. The cost is expressiveness. This looks like slides and animated diagrams, not cinematic footage, so it suits math, physics, chemistry and computer science.
+
+12
+00:03:20,099 --> 00:03:25,099
+[Hal Turing] But a script that runs isn't necessarily a script that looks good.
+
+13
+00:03:25,099 --> 00:03:43,574
+[Ada Shannon] That's the second idea, and it's where the failures move to. A pixel model gives you artifacts. A code model gives you programs that crash, or programs that run fine with two labels stacked on top of each other, or half the screen empty. The interpreter can't tell you that. It only knows the code executed.
+
+14
+00:03:43,574 --> 00:03:49,099
+[Hal Turing] Can't the model just reread its own code and reason about where things land?
+
+15
+00:03:49,099 --> 00:04:06,074
+[Ada Shannon] Not reliably. It's like arranging furniture in a room you're not allowed to enter. The inspection passes even if the sofa blocks the door. You have to render the scene, look at frames, and feed back what you saw. All three papers build some version of that render, look, revise loop.
+
+16
+00:04:06,074 --> 00:04:08,099
+[Hal Turing] Who does the looking?
+
+17
+00:04:08,099 --> 00:04:28,949
+[Ada Shannon] A vision-language model, one that reads images and text. Using it to score or critique visuals instead of paying humans is called VLM-as-a-judge. It's cheap and scalable. The warning from the LLM-as-a-judge work by Lianmin Zheng and colleagues in 2023 is that judges have biases, and they can share the generator's blind spots. We'll come back to that.
+
+18
+00:04:28,949 --> 00:04:35,074
+[Hal Turing] Now the roles. Code2Video splits the work into a Planner, a Coder and a Critic.
+
+19
+00:04:35,074 --> 00:04:57,250
+[Ada Shannon] At a high level, the Planner turns a topic into an outline and a storyboard. The Coder turns each storyboard section into Manim code, with automatic repair when it crashes. The Critic watches the rendered video and suggests layout fixes. It's a writer, an animator and a reviewer. These aren't new neural architectures. They're the same kind of model called with different prompts, wired together by ordinary Python. Nothing is trained end to end.
+
+20
+00:04:57,250 --> 00:05:04,125
+[Hal Turing] Which also means more calls, more tokens, and errors that can pass from one stage to the next.
+
+21
+00:05:04,125 --> 00:05:10,699
+[Ada Shannon] Yes, and that's a theme we'll test later: whether the structure helps or whether it's just extra compute.
+
+22
+00:05:10,699 --> 00:05:17,974
+[Hal Turing] Before the systems, how do you even measure whether an explainer works? Looking nice and teaching aren't the same.
+
+23
+00:05:17,974 --> 00:05:46,649
+[Ada Shannon] That's what Code2Video's TeachQuiz is for. A language model is told to act as if it doesn't know the concept and takes a quiz. Then it takes the quiz again after watching the video. The score is the improvement, and higher is better. The point is to ask whether someone who lacked the concept can now answer questions. As described, the forgetting appears to be prompt-level, not an edit to the weights. That's a caveat. It's close in spirit to the knowledge-gain idea in Video-MMMU, from Kairui Hu and colleagues in 2025.
+
+24
+00:05:46,649 --> 00:05:48,974
+[Hal Turing] And the videos it grades?
+
+25
+00:05:48,974 --> 00:06:04,574
+[Ada Shannon] Code2Video builds a benchmark called MMMC from 3Blue1Brown's own videos. It has well over a hundred long videos across a variety of subject areas, cut into units, and the human-made videos are the references.
+
+26
+00:06:04,574 --> 00:06:09,250
+[Hal Turing] The paper calls it the first benchmark of its kind. Is it?
+
+27
+00:06:09,250 --> 00:06:41,449
+[Ada Shannon] For code-centric educational video it's a narrower claim than it sounds. TheoremExplainAgent came first. It pairs a planner with a coding agent that writes long Manim videos for theorems. It also ships TheoremExplainBench, hundreds of theorems across math, physics, chemistry and computer science at three difficulty levels. It scores videos on five axes: accuracy and depth, visual relevance, logical flow, element layout and visual consistency. Several of those overlap with what Code2Video measures, so Code2Video's contribution is better read as the central system and the quiz-style metric.
+
+28
+00:06:41,449 --> 00:06:43,649
+[Hal Turing] And ManimAgent?
+
+29
+00:06:43,649 --> 00:07:04,474
+[Ada Shannon] It asks what an agent can do across tasks without retraining. It keeps an episodic memory of lessons and failure patterns from its own past runs and judges scenes from rendered frames. No weight updates. That's the thread that ties them together. Code is the medium, rendering and looking is the check, and the open question is whether a score tells you someone learned.
+
+30
+00:07:04,474 --> 00:07:08,024
+[Hal Turing] Then let's open up how these actually work.
+
+31
+00:07:08,024 --> 00:07:16,099
+[Hal Turing] Let's start with Code2Video's pipeline. If I give it a topic like support vector machines, what actually happens first?
+
+32
+00:07:16,099 --> 00:07:37,824
+[Ada Shannon] The Planner runs first, in two passes. It writes an outline with an audience level in mind, since middle school and undergraduate versions of a topic are different videos. Then it turns each section into a storyboard: lecture lines paired with animation steps. It also fetches reference images and icons into a cached asset library, because a model can't draw a good cat icon from scratch, and every section should reuse the same one.
+
+33
+00:07:37,824 --> 00:07:40,024
+[Hal Turing] Why does the cache matter?
+
+34
+00:07:40,024 --> 00:07:55,824
+[Ada Shannon] The Coder writes sections in parallel. Generating, debugging and rendering one long script serially can take hours. But parallel sections could drift apart in style. A shared asset library and a shared storyboard keep them consistent.
+
+35
+00:07:55,824 --> 00:07:58,574
+[Hal Turing] And the Coder's repair loop?
+
+36
+00:07:58,574 --> 00:08:19,649
+[Ada Shannon] The paper calls it ScopeRefine. Say the code calls a method that doesn't exist on a Manim group. Sending the whole script and the whole traceback back to the model is expensive. So it escalates. It first fixes the error line and its neighbors. If that fails, it widens to the block for that lecture line. Only as a last resort does it regenerate the entire section. Most bugs are small, so most repairs are cheap.
+
+37
+00:08:19,649 --> 00:08:25,000
+[Hal Turing] That handles code that crashes. What about code that runs but looks bad?
+
+38
+00:08:25,000 --> 00:08:51,700
+[Ada Shannon] That's the Critic. It watches the rendered video. The authors found that models can say the cat icon is misplaced but can't say how far to move it. So the screen is divided into a six-by-six grid of named anchor points. Every object the Coder places gets logged in an occupancy table with its anchors and code lines. The Critic can then say that the icon and the label collide at one anchor, and that the right side is empty. The fix is a specific line: place this at that anchor, scaled down. The table also shows which anchors are free.
+
+39
+00:08:51,700 --> 00:08:55,225
+[Hal Turing] So a vague complaint becomes a coordinate.
+
+40
+00:08:55,225 --> 00:09:02,250
+[Ada Shannon] Right, and it traces back to a line of code. That's the payoff of generating code rather than pixels.
+
+41
+00:09:02,250 --> 00:09:07,899
+[Hal Turing] Does it work? What does the pipeline buy over just asking the model for Manim code?
+
+42
+00:09:07,899 --> 00:09:26,225
+[Ada Shannon] On TeachQuiz with Claude, one-shot code scores forty out of a hundred and the full pipeline scores eighty-six. Pixel video models land near zero. That's forty-six quiz points, not forty-six percent. But the same model burns about twenty times the tokens and five to seven times the time.
+
+43
+00:09:26,225 --> 00:09:31,725
+[Hal Turing] Which sounds like it might just be spending more effort. Is that comparison fair?
+
+44
+00:09:31,725 --> 00:09:50,875
+[Ada Shannon] It's the right question. A one-shot call against a plan, parallel coding, repair and critique isn't a matched fight. The paper, as I read it, has no control that gives the baseline similar compute. The gap between code and pixels is solid. The gap between one-shot and pipeline is real, but its cause is unassigned.
+
+45
+00:09:50,875 --> 00:09:55,475
+[Hal Turing] TheoremExplainAgent came first. Does it have the same structure?
+
+46
+00:09:55,475 --> 00:10:15,774
+[Ada Shannon] Close. A planner agent drafts a scene plan and narration for a theorem. A coding agent writes Manim for each scene, with up to five retries when rendering fails, and it can retrieve from the Manim documentation. The authors report that without the agent loop, videos stall around twenty seconds. With planning and retries, they run up to ten minutes.
+
+47
+00:10:15,774 --> 00:10:19,100
+[Hal Turing] The retries sound like the key piece.
+
+48
+00:10:19,100 --> 00:10:36,575
+[Ada Shannon] They are. With no retries, almost nothing renders for their best model. With a budget of five, most theorems produce a complete video. And the documentation retrieval didn't help. It slightly lowered success rates. Dumping documentation into the context can distract rather than guide.
+
+49
+00:10:36,575 --> 00:10:39,175
+[Hal Turing] What did they find about quality?
+
+50
+00:10:39,175 --> 00:10:55,675
+[Ada Shannon] Layout was the weakest axis for every model, and even for human-made videos on their automatic scale. Success there only means every scene rendered, and layout is scored only on the videos that succeeded. That's the opening for a Critic that looks at frames.
+
+51
+00:10:55,675 --> 00:10:59,050
+[Hal Turing] There was also that chain-code example.
+
+52
+00:10:59,050 --> 00:11:18,050
+[Ada Shannon] The model was explaining chain codes, where each direction is a number. A written explanation read fine. In the video, the arrows went the wrong way for those direction codes. The animation had to commit to a picture, so the misunderstanding showed. That's an argument for video as a test of understanding, not just a way to present it.
+
+53
+00:11:18,050 --> 00:11:23,075
+[Hal Turing] Now ManimAgent. It adds memory. Memory of what, exactly?
+
+54
+00:11:23,075 --> 00:11:44,025
+[Ada Shannon] Start with the base loop. It splits two kinds of failure. If the code crashes, a text-only reviewer reads the error and suggests a fix. Once it renders, a vision-language model scores four keyframes on logical flow, layout and accuracy, and a separate reviser rewrites the scene, keeping its claim and takeaway. It ships the best-scoring candidate, not the last one, because polishing can make things worse.
+
+55
+00:11:44,025 --> 00:11:46,975
+[Hal Turing] And the memory sits on top of that.
+
+56
+00:11:46,975 --> 00:12:09,150
+[Ada Shannon] Yes, and it's two stores. After a scene converges, high-scoring scenes get a short rationale of why they worked, saved as a positive example. Each failure that got fixed becomes a distilled pitfall, saved in a separate negative store, and only if the visual score really improved. On the next task, both are retrieved by similarity and pasted into the Coder's prompt. Examples are soft guidance. Pitfalls are hard rules.
+
+57
+00:12:09,150 --> 00:12:15,675
+[Hal Turing] So "no weight updates" means the model is identical on day one and day one hundred.
+
+58
+00:12:15,675 --> 00:12:29,100
+[Ada Shannon] Identical. The only thing that changes is a database that gets read into the prompt. They test frozen snapshots of the bank, read-only, on the same held-out tasks, so the probe tasks can't leak lessons back.
+
+59
+00:12:29,100 --> 00:12:31,575
+[Hal Turing] What did growing the bank do?
+
+60
+00:12:31,575 --> 00:12:46,450
+[Ada Shannon] Judged blind by humans, with an empty memory about sixty-two scenes in a hundred passed on the first attempt. With two hundred lessons, about eighty-five. Reflection rounds per task fell from about twelve to about six and a half.
+
+61
+00:12:46,450 --> 00:12:49,000
+[Hal Turing] And which channel does which?
+
+62
+00:12:49,000 --> 00:13:08,424
+[Ada Shannon] They do different jobs, which I find the most useful result. Take away the good examples and first-try quality falls back close to the no-memory level. Take away the pitfalls and quality holds up reasonably, but the agent needs many more repair rounds. Examples tell it what good looks like. Pitfalls stop it from rediscovering the same trap.
+
+63
+00:13:08,424 --> 00:13:11,049
+[Hal Turing] A notebook with two pages.
+
+64
+00:13:11,049 --> 00:13:28,824
+[Ada Shannon] Roughly: what a good answer looked like, and what trap I fell into. The limit is that a plain curated library of Manim examples was already close on first-try quality. Memory mostly wins on repair effort. And the human raters barely agreed with each other, so I wouldn't lean on a small gap.
+
+65
+00:13:28,824 --> 00:13:32,499
+[Hal Turing] Stepping back, are those three results comparable?
+
+66
+00:13:32,499 --> 00:13:47,074
+[Ada Shannon] No. Different models, tasks and metrics. ManimAgent works on single paper-section scenes and doesn't compare against Code2Video. What they share is a pattern: write code, render it, look at it, and carry lessons forward.
+
+67
+00:13:47,074 --> 00:13:58,974
+[Hal Turing] Let me go back to Code2Video's headline, since it's the one people will repeat. The abstract says forty percent better than direct code generation. What's actually being compared?
+
+68
+00:13:58,974 --> 00:14:13,624
+[Ada Shannon] A one-shot call versus a whole pipeline. The gap on Claude's quiz is forty-six quiz points, and as a relative change it would be more than double. So the abstract's forty percent isn't in a unit that matches either reading.
+
+69
+00:14:13,624 --> 00:14:17,299
+[Hal Turing] Setting units aside, the gain is still large.
+
+70
+00:14:17,299 --> 00:14:37,949
+[Ada Shannon] It is. But the pipeline uses about twenty times the tokens and several times the wall-clock time. In the portion I read, there's no compute-matched control. That would be the same model with only an execute-and-repair loop, or best-of-N sampling, or plan-then-code with no Critic. Without one, you can't say the gain comes from the Planner, Coder and Critic design rather than from spending more inference.
+
+71
+00:14:37,949 --> 00:14:41,149
+[Hal Turing] Is any single component supported?
+
+72
+00:14:41,149 --> 00:14:58,999
+[Ada Shannon] The Planner. Removing it costs about forty-one points on both the quiz and the aesthetics. Even that is ambiguous, though. Without a Planner the Coder gets a short topic and has to produce a long video blind. That may be a degenerate baseline, not a fair 'no planning' condition.
+
+73
+00:14:58,999 --> 00:15:04,374
+[Hal Turing] Then the judging. The Critic and the aesthetic judge are both Gemini, right?
+
+74
+00:15:04,374 --> 00:15:25,274
+[Ada Shannon] Yes. The same model family critiques frames during generation and later scores the finished videos. The judge work I mentioned earlier documented self-preference and position biases in LLM judges. So a big layout gain could partly be the generator learning the judge's taste. I'm not saying the scores are wrong. I'm saying this setup can't rule that out.
+
+75
+00:15:25,274 --> 00:15:31,074
+[Hal Turing] And the quiz has its own version of that problem. The student is a model too.
+
+76
+00:15:31,074 --> 00:15:54,124
+[Ada Shannon] A model told to pretend it doesn't know the concept. As described, that looks like a prompt, not a weight edit. The WMDP paper, by Nathaniel Li and colleagues in 2024, showed that even real unlearning in language models leaks. Role-played ignorance would likely leak more easily. A model student also reads clean on-screen text perfectly, has no cognitive load, and doesn't need pacing. So the metric may reward dense, legible frames more than good teaching.
+
+77
+00:15:54,124 --> 00:15:58,350
+[Hal Turing] What does the evidence say about judges agreeing with people?
+
+78
+00:15:58,350 --> 00:16:19,650
+[Ada Shannon] It's weak in the other two papers. TheoremExplainAgent's automatic metrics track humans reasonably on visual relevance and layout, but barely on accuracy, logical flow and consistency. ManimAgent found its model judge slightly anti-correlated with humans, and its human raters barely agreed with each other. Code2Video, as I read it, shows no such validation on its own benchmark. That would be the first thing to check.
+
+79
+00:16:19,650 --> 00:16:22,150
+[Hal Turing] What would settle it, practically?
+
+80
+00:16:22,150 --> 00:16:37,176
+[Ada Shannon] Two things. Have real learners take the quiz before and after watching. And rescore with a judge from a different family. Video-MMMU already measures knowledge gained from watching lecture videos, so there's a template to validate against.
+
+81
+00:16:37,176 --> 00:16:47,026
+[Hal Turing] The human 3Blue1Brown videos are still well ahead on the quiz, though. Doesn't that cut against the 'outperforms human tutorials' line?
+
+82
+00:16:47,026 --> 00:17:08,676
+[Ada Shannon] It does. The table has humans ahead on both quiz and aesthetics, so the intro's claim must rest on some narrower human study whose details I couldn't see. Meanwhile, in TheoremExplainAgent the human-made Manim videos scored lower on automatic logical flow than the AI videos. I'd read that as the metric rewarding rigid structure. A good human explainer breaks structure on purpose.
+
+83
+00:17:08,676 --> 00:17:15,226
+[Hal Turing] And the benchmark itself is built from 3Blue1Brown, whose Manim code is public.
+
+84
+00:17:15,226 --> 00:17:37,526
+[Ada Shannon] Right, so contamination is an open question. Models may have seen those scenes. The paper, as I read it, doesn't separate recall from generalization. It also only tests topics where code-rendered video is already the gold standard. Biology or lab procedures are untested. The pixel baselines scoring exactly zero may partly be a protocol mismatch, since those models make short clips and the references run minutes.
+
+85
+00:17:37,526 --> 00:17:41,876
+[Hal Turing] So what does an explainer need that none of these scores capture?
+
+86
+00:17:41,876 --> 00:18:02,876
+[Ada Shannon] Correct claims, first. Deterministic rendering guarantees typeset equations, not correct mathematics. Then pacing, a reason to care, and not misleading the viewer. TheoremExplainAgent has a useful counterpoint. In its chain-code example, the video's arrows exposed exactly where the model had misread the direction codes. A paragraph of text had hidden that. So video can be a better test of understanding, but only if someone checks it.
+
+87
+00:18:02,876 --> 00:18:08,476
+[Hal Turing] Can the three papers' gains be stacked, then? Code2Video's plus ManimAgent's?
+
+88
+00:18:08,476 --> 00:18:28,026
+[Ada Shannon] No. Different models, tasks and metrics. And ManimAgent's memory nearly ties a curated retrieval library, about eighty-five against about eighty-three, with no uncertainty reported. Where memory clearly wins is repair rounds, which roughly halved. So it's a cheaper way to reach a similar place, not a proven upgrade.
+
+89
+00:18:28,026 --> 00:18:34,052
+[Hal Turing] Should Code2Video's repair and Critic loops be compared to simpler baselines too?
+
+90
+00:18:34,052 --> 00:18:56,502
+[Ada Shannon] Yes. Chen and colleagues' Self-Debug paper from 2023 set the standard for execution-feedback repair, and Self-Refine and Reflexion are the generic critique-and-revise baselines. The grid has a precedent too, Set-of-Mark prompting from Jianwei Yang's group at Microsoft in 2023, which overlays discrete marks so a vision model can point precisely. Whether six by six is a good choice or just a convenient one hasn't been tested.
+
+91
+00:18:56,502 --> 00:19:02,077
+[Hal Turing] If someone is building a paper-to-video system today, what do they take from this?
+
+92
+00:19:02,077 --> 00:19:28,077
+[Ada Shannon] Always render and look. Give the critic a grid or some other discrete handle. Keep failure lessons separate from success examples. Track cost per video. And keep a human or a real quiz in the loop. The hobby project, paper-videos, with its critic, storyteller, visualizer and producer split, is the same division of labor in practice. Nobody has evaluated it, so treat it as an illustration. And alphaXiv's pipeline is still undisclosed. These papers explain the problem space, not that product.
+
+93
+00:19:28,077 --> 00:19:30,152
+[Hal Turing] Where does this go next?
+
+94
+00:19:30,152 --> 00:19:49,227
+[Ada Shannon] Human learner studies, compute-matched baselines, and judges that aren't the generator's relatives. Narration and pacing are barely touched. And Code2Video throws its fixes away after each video, while ManimAgent shows lessons can carry across tasks. Combining those is the obvious next experiment.
+
+95
+00:19:49,227 --> 00:20:07,352
+[Hal Turing] So here's where I land. Code beats pixels for explainers because the result is editable and the text stays legible. A render-and-look loop is necessary, and memory makes such a system cheaper without retraining. But none of the three shows that real learners learn more.
+
+96
+00:20:07,352 --> 00:20:14,802
+[Hal Turing] Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+97
+00:20:14,802 --> 00:20:28,327
+[Ada Shannon] Question one. Why does generating code produce better explainer videos than asking a pixel model to paint the frames directly?
+
+98
+00:20:28,327 --> 00:20:41,852
+[Hal Turing] Question two. How does the Critic turn a vague complaint, like the icon is misplaced, into a fix the Coder can apply?
+
+99
+00:20:41,852 --> 00:20:54,927
+[Ada Shannon] Question three. Why does ManimAgent keep good examples and failure pitfalls in separate stores, and what does each one do?
+
+100
+00:20:54,927 --> 00:21:05,652
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it.
+
+101
+00:21:05,652 --> 00:21:07,327
+[Ada Shannon] Thanks for listening.
+
+102
+00:21:07,327 --> 00:21:09,877
+[Hal Turing] Thanks, everyone. Goodbye.
+

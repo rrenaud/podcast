@@ -1,0 +1,218 @@
+{
+ "title": "Code, Rendering and Memory in Paper-to-Video Explainers",
+ "ideas": [
+  {
+   "idea": "Having a model write a program that a deterministic renderer turns into video beats painting pixels, because the result is made of editable, legible objects.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is Manim, and what role does it play in these systems?",
+     "reference_answer": "Manim is a Python animation library originally built for the 3Blue1Brown channel. The model writes a script naming shapes, equations, positions and animations, and Manim renders that script into video frames.",
+     "key_points": [
+      "Python animation library",
+      "The model writes a script, not pixels",
+      "A deterministic renderer produces the frames"
+     ],
+     "misconceptions": [
+      "Manim is a video generation neural network. It is an ordinary library that renders code deterministically.",
+      "Manim narrates the video. Narration is handled by separate tools."
+     ],
+     "hint": "Think about what the model outputs, and what turns that output into frames."
+    },
+    {
+     "level": "core",
+     "question": "Why does generating code produce better explainer videos than asking a pixel-based video model directly?",
+     "reference_answer": "A pixel model paints frames directly, so text smudges, equations drift and diagram objects lose their identity. With code, the video is a set of named, positioned objects, so formulas are typeset rather than hallucinated. A misplaced arrow can be traced to a line and fixed without re-rolling the whole video.",
+     "key_points": [
+      "Pixel models smudge text and let objects drift",
+      "Code gives typeset, legible formulas",
+      "Objects are named and editable, so errors trace to a line"
+     ],
+     "misconceptions": [
+      "Code is better because it renders faster. The argument is about legibility and editability, not speed.",
+      "Code makes the content mathematically correct. Deterministic rendering guarantees typeset equations, not correct mathematics."
+     ],
+     "hint": "Compare asking a painter to paint a bar chart with asking an analyst to write plotting code."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you wanted to explain how to perform a wet-lab procedure, or a biology process. What would you expect to go wrong with the code-first approach, and why?",
+     "reference_answer": "The episode says this approach looks like slides and animated diagrams, not cinematic footage, so it suits math, physics, chemistry and computer science. Biology and lab procedures are untested, and they would likely need realistic imagery that Manim-style shapes and equations express poorly. The cost of the approach is expressiveness.",
+     "key_points": [
+      "Code-rendered video is limited to diagrams and slides",
+      "Biology and lab procedures are untested",
+      "The trade-off is expressiveness for control"
+     ],
+     "misconceptions": [
+      "It would work equally well because the renderer is general. The episode says expressiveness is the cost.",
+      "Pixel models would clearly win there. The episode says only that the case is untested."
+     ],
+     "hint": "Ask what kinds of visuals shapes, equations and animated diagrams can and cannot show."
+    }
+   ]
+  },
+  {
+   "idea": "Code that runs can still look wrong, so these systems need a render, look, revise loop where a vision model inspects frames and gives precise, code-traceable feedback.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why isn't it enough for the generated Manim code to run without errors?",
+     "reference_answer": "The interpreter only knows the code executed. A script can run fine while two labels are stacked on top of each other or half the screen is empty. Those layout failures are only visible in the rendered frames.",
+     "key_points": [
+      "The interpreter checks execution, not appearance",
+      "Overlaps and empty regions can survive a successful run"
+     ],
+     "misconceptions": [
+      "If it renders without a crash, the layout is correct. Layout problems do not raise errors.",
+      "The model can just reread its code to spot overlaps. The episode says that is not reliable."
+     ],
+     "hint": "What can the interpreter know about the code, and what can it not know?"
+    },
+    {
+     "level": "core",
+     "question": "How does Code2Video's Critic turn a vague complaint like 'the icon is misplaced' into something the Coder can fix?",
+     "reference_answer": "The screen is divided into a six-by-six grid of named anchor points. Every object the Coder places is logged in an occupancy table with its anchors and code lines. The Critic can then say that two objects collide at a given anchor and that the right side is empty. The fix then becomes a specific line, such as placing an object at a certain anchor, scaled down.",
+     "key_points": [
+      "Models can say something is misplaced but not by how much",
+      "A grid of discrete anchors gives a coordinate vocabulary",
+      "The occupancy table links anchors back to code lines"
+     ],
+     "misconceptions": [
+      "The Critic edits pixels directly. Its feedback maps back to lines of code.",
+      "The Critic just scores the video with a number. It gives located, actionable fixes."
+     ],
+     "hint": "Think about giving the Critic a shared vocabulary of positions."
+    },
+    {
+     "level": "stretch",
+     "question": "The same model family critiques frames during generation and later scores the finished videos. What problem could that cause, and what would you do to check it?",
+     "reference_answer": "Judges can have biases and can share the generator's blind spots, so a big layout gain could partly be the generator learning the judge's taste. The scores are not necessarily wrong, but this setup cannot rule that out. A check would be to rescore the videos with a judge from a different model family and compare with human ratings.",
+     "key_points": [
+      "Judges have self-preference and shared blind spots",
+      "Gains may reflect the judge's taste",
+      "Rescore with a different family and validate against humans"
+     ],
+     "misconceptions": [
+      "Using the same model is fine because it is more consistent. Consistency is exactly the concern.",
+      "The scores must therefore be wrong. The claim is only that this setup cannot rule bias out."
+     ],
+     "hint": "Who is grading whose homework?"
+    }
+   ]
+  },
+  {
+   "idea": "An agent can get cheaper and more reliable without retraining by keeping an external memory of good examples and failure pitfalls that is read into its prompt.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean that ManimAgent has memory but no weight updates?",
+     "reference_answer": "The model is identical on day one and day one hundred. The only thing that changes is a database of lessons from past runs, which is retrieved by similarity and pasted into the Coder's prompt.",
+     "key_points": [
+      "Model weights stay fixed",
+      "Memory is a store of lessons",
+      "Retrieved lessons are added to the prompt"
+     ],
+     "misconceptions": [
+      "The model is fine-tuned after each task. Nothing in the weights changes.",
+      "The memory is stored inside the model. It is an external database."
+     ],
+     "hint": "What changes between task one and task one hundred, if not the model?"
+    },
+    {
+     "level": "core",
+     "question": "Why does ManimAgent keep good examples and failure pitfalls in separate stores, and what does each one contribute?",
+     "reference_answer": "They do different jobs. Removing the good examples drops first-try quality back near the no-memory level, so examples tell the agent what good looks like. Removing the pitfalls leaves quality reasonable but requires many more repair rounds, so pitfalls stop the agent from rediscovering the same trap.",
+     "key_points": [
+      "Examples drive first-try quality",
+      "Pitfalls reduce repair rounds",
+      "Examples are soft guidance and pitfalls are hard rules"
+     ],
+     "misconceptions": [
+      "Both stores contribute equally to everything. Ablations show different effects.",
+      "Pitfalls mainly raise first-try quality. They mainly cut repair effort."
+     ],
+     "hint": "Look at what suffered when each store was removed."
+    },
+    {
+     "level": "stretch",
+     "question": "A colleague says that ManimAgent's memory proves it is a better system than a plain curated library of examples. How would you respond?",
+     "reference_answer": "Memory nearly ties a curated retrieval library on first-try quality, at about eighty-five against about eighty-three, with no uncertainty reported, and the human raters barely agreed with each other. Memory clearly wins on repair effort, which roughly halved. So it is better described as a cheaper way to reach a similar place than as a proven upgrade.",
+     "key_points": [
+      "First-try quality was nearly tied with a curated library",
+      "Gap is small, with no uncertainty reported and noisy raters",
+      "The clear win is fewer repair rounds"
+     ],
+     "misconceptions": [
+      "Memory won decisively on quality. The gap was small.",
+      "Memory gains can be added to Code2Video's gains. The episode says the tasks, models and metrics differ."
+     ],
+     "hint": "Which metric showed a clear win, and which showed a near tie?"
+    }
+   ]
+  },
+  {
+   "idea": "Headline results in these papers are hard to interpret because the pipeline gain lacks a compute-matched baseline and the metrics may not reflect real learning.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is TeachQuiz measuring, and how?",
+     "reference_answer": "A language model is told to act as if it does not know a concept and takes a quiz, then takes it again after watching the video. The score is the improvement, so it tries to measure whether someone who lacked the concept can now answer questions.",
+     "key_points": [
+      "The student is a language model",
+      "Quiz before and after watching",
+      "The score is the improvement"
+     ],
+     "misconceptions": [
+      "It measures how pretty the video looks. Aesthetics are scored separately.",
+      "It uses real human learners. The student is a model."
+     ],
+     "hint": "Who takes the quiz, and when?"
+    },
+    {
+     "level": "core",
+     "question": "Why can't we conclude that Code2Video's Planner, Coder and Critic design is what produced its large gain over one-shot code?",
+     "reference_answer": "The full pipeline uses about twenty times the tokens and several times the wall-clock time of a one-shot call, so the comparison is not matched on compute. Without a control such as a simple execute-and-repair loop, best-of-N sampling, or plan-then-code with no Critic, the gain could come from spending more inference rather than from the structure.",
+     "key_points": [
+      "Pipeline uses far more tokens and time",
+      "No compute-matched control",
+      "Gain cannot be assigned to the design"
+     ],
+     "misconceptions": [
+      "The big gain proves the three-role design works. Cause is unassigned without a matched control.",
+      "The code versus pixels gap is also unreliable. The episode calls that gap solid."
+     ],
+     "hint": "Ask what the baseline would look like if it also got to spend a lot of effort."
+    },
+    {
+     "level": "stretch",
+     "question": "What evidence would convince you that these explainers actually teach, rather than just score well?",
+     "reference_answer": "Have real learners take the quiz before and after watching, and rescore with a judge from a different model family. Validating the automatic metrics against human judgments would also help, along with a compute-matched baseline. Video-MMMU already measures knowledge gained from lecture videos, so it offers a template. A model student reads clean text perfectly and has no cognitive load, so the metric may reward dense, legible frames over good teaching.",
+     "key_points": [
+      "Real learner before and after studies",
+      "A judge from a different family",
+      "Validate metrics against human ratings"
+     ],
+     "misconceptions": [
+      "A higher model quiz score is enough. A model student has no cognitive load and may reward dense frames.",
+      "Rendering correctness guarantees correct content. It only guarantees typeset equations."
+     ],
+     "hint": "Think about who the student is and who the judge is, and replace each with something independent."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}
