@@ -1,0 +1,205 @@
+{
+ "title": "Do Language Models Know What They Know?",
+ "ideas": [
+  {
+   "idea": "Calibration (stated confidence matches the hit rate) is a different skill from accuracy and from discrimination (ranking right answers above wrong ones).",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean for a model to be calibrated?",
+     "reference_answer": "A model is calibrated when its stated probabilities match how often it is right. Of the answers it labels 70 percent confident, about 70 percent should be correct. This is not the same as being accurate.",
+     "key_points": [
+      "Stated confidence matches the actual hit rate",
+      "Different from simply being accurate"
+     ],
+     "misconceptions": [
+      "Calibrated just means the model gets most answers right. A weak model can be perfectly calibrated if it knows it is weak."
+     ],
+     "hint": "Think about what should be true of all the answers a model labels 70 percent."
+    },
+    {
+     "level": "core",
+     "question": "Why can a model discriminate right answers from wrong ones perfectly and still be badly calibrated?",
+     "reference_answer": "Discrimination is only about ranking correct answers above incorrect ones. Calibration is about whether the stated numbers mean what they say. The first forecaster in the episode always ranks rainy days above dry days but says 'certain' every time, so her ranking is perfect and her numbers are dishonest.",
+     "key_points": [
+      "Discrimination concerns ranking only",
+      "Calibration concerns whether the numbers are honest",
+      "A model can order answers correctly but report the wrong level of certainty"
+     ],
+     "misconceptions": [
+      "If a model knows which answer is better, its confidence numbers must be trustworthy. Ranking says nothing about whether the probabilities are scaled correctly."
+     ],
+     "hint": "Recall the forecaster who says 'certain' every day."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you are choosing a model to decide when to hand a question to a human expert. Why might you care more about calibration than about raw accuracy, and what would you check?",
+     "reference_answer": "Handing off depends on trusting the confidence number, and only a calibrated model's numbers mean what they say. The episode notes that accuracy and calibration did not noticeably track each other across tasks. A weaker model that knows when it is weak can therefore be more useful for this. You would check on your own data whether the labeled confidence levels match the observed hit rates.",
+     "key_points": [
+      "Hand-off decisions rely on the meaning of the confidence number",
+      "Accuracy and calibration are separate properties",
+      "Check hit rate against stated confidence on your own data"
+     ],
+     "misconceptions": [
+      "The most accurate model is always the best at knowing when to defer. The episode says accuracy and calibration can come apart."
+     ],
+     "hint": "Which property tells you how much to trust a '70 percent' label?"
+    }
+   ]
+  },
+  {
+   "idea": "A large base model's next-token probabilities over visible lettered options are well calibrated, but this is narrower than general self-knowledge. The model is not shown to notice when no option is right.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is P(True), and how does it differ from P(IK)?",
+     "reference_answer": "P(True) is the probability the model puts on 'True' when shown a question and a proposed answer. It is prompted, and the same weights act as generator and grader. P(IK) is a trained head that predicts from the question alone, before any answer exists, whether the model will get it right.",
+     "key_points": [
+      "P(True) grades a proposed answer through a prompt",
+      "P(IK) is a trained head that works from the question alone"
+     ],
+     "misconceptions": [
+      "Both are trained heads. Only P(IK) is trained, and P(True) is just a prompt to the same model."
+     ],
+     "hint": "One needs an answer to look at and one does not."
+    },
+    {
+     "level": "core",
+     "question": "Why does the none-of-the-above test limit the claim that models know what they know?",
+     "reference_answer": "When the correct option is replaced with 'none of the above', accuracy drops and calibration worsens, and the model is strongly biased against choosing that option. Multiple choice only requires weighing the concrete options on the page against each other. Noticing that nothing on offer fits is a different ability, and the model has not been shown to have it.",
+     "key_points": [
+      "Accuracy and calibration degrade when the right answer is missing",
+      "The model resists choosing 'none of the above'",
+      "Relative judgment among visible options is different from noticing absence"
+     ],
+     "misconceptions": [
+      "The model fails because it does not know the facts. The point is that it picks among the options on offer even when none is right."
+     ],
+     "hint": "What does choosing among visible options not require the model to do?"
+    },
+    {
+     "level": "stretch",
+     "question": "A trained P(IK) head scores well on trivia and still ranks questions well on math, but its calibration on the new tasks is poor. What alternative explanation to 'the model knows what it knows' does this leave open, and what test would help?",
+     "reference_answer": "The head may be learning how hard a question looks, or whether the context contains the answer, rather than modeling the model's own ability. Ranking transferred but calibration did not, and calibration is what honesty needs. A decisive test would use questions of matched human difficulty on which two models disagree.",
+     "key_points": [
+      "The head might track question difficulty or context cues instead of self-knowledge",
+      "Ranking transfers but calibration does not",
+      "A matched-difficulty test with disagreeing models would help"
+     ],
+     "misconceptions": [
+      "Good transfer of ranking proves the model has self-knowledge. It could equally reflect general difficulty."
+     ],
+     "hint": "What could a head learn from the question text that has nothing to do with the model itself?"
+    }
+   ]
+  },
+  {
+   "idea": "Sampling several answers and grouping them by meaning (semantic entropy) exposes arbitrary guesses, but agreement shows a stable belief, not a true one.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What problem does grouping sampled answers by meaning solve?",
+     "reference_answer": "The same meaning can be written as different strings, such as 'Paris' and 'The capital of France is Paris'. Ordinary entropy over strings would make a confident model look uncertain. Grouping by meaning first means entropy reflects real disagreement.",
+     "key_points": [
+      "Different strings can carry one meaning",
+      "String-level entropy overstates uncertainty",
+      "Entropy is computed over meaning groups"
+     ],
+     "misconceptions": [
+      "It is done to make answers shorter. It is done so paraphrases are not counted as disagreement."
+     ],
+     "hint": "Think of 'Paris' versus 'It's Paris'."
+    },
+    {
+     "level": "core",
+     "question": "Why does high disagreement across sampled meanings point to confabulation?",
+     "reference_answer": "If the model holds a stable belief, its samples fall into one meaning group and entropy is near zero. If it is guessing, the answer changes from sample to sample, giving several groups and high entropy. That pattern of wrong and varying answers is what the episode calls confabulation.",
+     "key_points": [
+      "A stable belief gives one dominant group",
+      "A guess gives many groups and high entropy",
+      "Confabulation means wrong and varying across samples"
+     ],
+     "misconceptions": [
+      "High entropy means the model is lying on purpose. It means its answers are arbitrary and inconsistent."
+     ],
+     "hint": "Compare ten Parises with Paris, Rome and Berlin."
+    },
+    {
+     "level": "stretch",
+     "question": "A model picked up a popular misconception from its training data. What would semantic entropy report for it, and why does that matter for how you use the method?",
+     "reference_answer": "It would report low entropy, because the model repeats the misconception every time and looks maximally confident. Agreement shows a stable belief, not a true one. The method catches arbitrary guessing but not consistent wrongness, so it should trigger abstention or retrieval for guessing and should not be treated as a truth check.",
+     "key_points": [
+      "Consistent wrong answers give low entropy",
+      "Agreement is not truth",
+      "Useful for detecting guesses, not for certifying correctness"
+     ],
+     "misconceptions": [
+      "Low entropy means the answer is correct. It only means the answer is stable."
+     ],
+     "hint": "What do ten identical samples tell you about whether they are right?"
+    }
+   ]
+  },
+  {
+   "idea": "Post-training can break the calibration that base models get from next-token prediction, sometimes fixably with a global temperature and sometimes not.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between a base model and a post-trained model?",
+     "reference_answer": "A base model has only been trained to predict next tokens. A post-trained model has additionally been tuned with human feedback or reinforcement learning toward preferred behavior.",
+     "key_points": [
+      "Base: next-token prediction only",
+      "Post-trained: extra tuning with human feedback or RL"
+     ],
+     "misconceptions": [
+      "A post-trained model is just a bigger base model. The difference is the extra tuning objective, not size."
+     ],
+     "hint": "One stage is only about predicting the next token."
+    },
+    {
+     "level": "core",
+     "question": "Why would calibration come for free in pretraining but get lost in reinforcement-style post-training?",
+     "reference_answer": "Pretraining minimizes log-loss, which punishes systematic over- or under-confidence, so calibration comes along as a byproduct. RL pushes toward the highest-reward behavior and collapses diversity. The samples then stop reflecting what the model believes, and it keeps its favorite phrasing even where its belief was split.",
+     "key_points": [
+      "Log-loss penalizes miscalibration",
+      "RL optimizes reward, not honest probabilities",
+      "Collapsed diversity decouples samples from belief"
+     ],
+     "misconceptions": [
+      "RLHF is just more training, so it should keep calibration. Its objective rewards behavior, not matching the true distribution."
+     ],
+     "hint": "Compare what each objective penalizes."
+    },
+    {
+     "level": "stretch",
+     "question": "One global temperature repaired the miscalibration of an RLHF model in one study, but another study says instruction-tuned models are not reliably calibrated. How can both be true, and what experiment would show where calibration breaks?",
+     "reference_answer": "A global temperature fixes the simple case where the model is uniformly too sure, which fits mild RLHF. Heavier RL may distort things in ways a single dial cannot undo. The two papers also measure different things: token probabilities over visible options versus sampled meaning classes. An ablation that applies post-training in stages and tracks calibration at each stage would show where it breaks.",
+     "key_points": [
+      "Temperature fixes only uniform overconfidence",
+      "Heavier RL may cause non-rescaling distortion",
+      "The papers measure different quantities",
+      "Staged post-training ablations would locate the break"
+     ],
+     "misconceptions": [
+      "The two results flatly contradict each other. They differ in method and in how much post-training is applied."
+     ],
+     "hint": "Ask what kind of distortion a single dial can and cannot undo."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "foundation"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

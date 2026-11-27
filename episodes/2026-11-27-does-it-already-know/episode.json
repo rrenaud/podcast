@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-27-does-it-already-know",
+ "title": "Do Language Models Know What They Know? Calibration and Confidence",
+ "summary": "This episode examines whether a language model's reported confidence is something training teaches it or something it reads out from what it already has. It draws on three works: Anthropic's study of P(True) and P(IK), which separates a model's judgment of its own answers from its prediction of whether it knows a question. A Nature paper uses disagreement in meaning across sampled answers (semantic entropy) to catch confabulation. A 2025 Apple paper argues that base models are calibrated as a byproduct of next-token prediction and that RL-style post-training breaks this. Along the way it explains why calibration (stated probabilities matching hit rates) differs from accuracy and from discrimination (ranking right answers above wrong ones). It illustrates the difference with two weather forecasters. It also covers why earlier overconfident deep nets needed temperature scaling, and how verbalized-uncertainty fine-tuning differs from reading probabilities off tokens. Listeners get a clear vocabulary and a framework for judging whether a model's \"I'm 70 percent sure\" can be trusted.",
+ "date": "2026-11-27T13:03:00-08:00",
+ "duration": 1334.46,
+ "bytes": 17409146,
+ "sources": [
+  "https://arxiv.org/pdf/2207.05221",
+  "https://www.nature.com/articles/s41586-024-07421-0.pdf",
+  "https://arxiv.org/pdf/2511.04869"
+ ]
+}

@@ -1,0 +1,211 @@
+{
+ "title": "Honest Sets and Honest Sentences: Calibrated Uncertainty from RL",
+ "ideas": [
+  {
+   "idea": "Training a model with a single-answer verifiable reward pushes it to collapse onto its most likely answer, which discards plausible alternatives.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In RLVR, what does the reward check, and what does the model get for it?",
+     "reference_answer": "RLVR is reinforcement learning with verifiable rewards. A program checks the model's single final answer, for example by exact match. The model gets a one if the answer is right and a zero if it is wrong.",
+     "key_points": [
+      "A program verifies the final answer automatically",
+      "Reward is binary: right or wrong",
+      "It scores one answer, not a set"
+     ],
+     "misconceptions": [
+      "That a human grades the reasoning steps. The reward is an automatic check of the final answer only."
+     ],
+     "hint": "Think about what a program can check without any human involved."
+    },
+    {
+     "level": "core",
+     "question": "Why does training with a one-answer-hit reward make a model say 'appendicitis' every time, even if it knows kidney stone is plausible?",
+     "reference_answer": "The reward only asks whether the single answer hit, so the best strategy is to commit to the most likely answer. Each time the top answer is sampled and rewarded, it is reinforced, and the runner-up is pushed down because betting on it loses more often. The spread of outputs shrinks, which is mode or entropy collapse, and re-asking just returns the same mode.",
+     "key_points": [
+      "Reward favors committing to the most probable answer",
+      "Runner-up answers are pushed down by reinforcement",
+      "Output distribution narrows (entropy collapse)",
+      "Resampling re-rolls the same answer"
+     ],
+     "misconceptions": [
+      "That the model never knew about the alternative. The episode says it often does know it, but training suppresses it.",
+      "That sampling again will surface the alternative. After collapse you mostly get the same reasoning chain."
+     ],
+     "hint": "Ask what behavior the reward pays for and what it never pays for."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose a task has several valid answers, such as a differential diagnosis. Why is pass@k an incomplete measure of whether a model has escaped collapse, and what does coverage add?",
+     "reference_answer": "Pass@k counts a success if any one of k attempts is right, so a model can score well while surfacing only one valid answer. Coverage counts how many distinct correct answers a set contains. That rewards a model that actually spreads across the valid possibilities, which is what a diagnosis needs.",
+     "key_points": [
+      "Pass@k needs only one hit",
+      "Coverage counts distinct correct answers",
+      "Multiple valid answers make breadth matter"
+     ],
+     "misconceptions": [
+      "That pass@k and coverage are the same when there are several valid answers. They only coincide when there is one gold answer."
+     ],
+     "hint": "Compare a set with one right answer to a set with three right answers."
+    }
+   ]
+  },
+  {
+   "idea": "Rewarding a model for the number of correct distinct answers in one chain of thought, plus a Brier penalty on each stated confidence, teaches it to list alternatives with honest probabilities in a single pass.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is verbalized confidence, and what does it mean for it to be calibrated?",
+     "reference_answer": "Verbalized confidence means the model writes its own probability in its output, such as 'I'm seventy percent sure'. It does not expose internal token probabilities. It is calibrated when, among everything said with seventy percent confidence, about seventy percent is actually right.",
+     "key_points": [
+      "Model states the probability in text",
+      "Not read from internal token probabilities",
+      "Calibrated means stated confidence matches actual hit rate"
+     ],
+     "misconceptions": [
+      "That calibration means being right most of the time. It means confidence matches the accuracy rate."
+     ],
+     "hint": "Look at the group of answers given the same stated number."
+    },
+    {
+     "level": "core",
+     "question": "Why is a Brier-style penalty used for the stated confidences, rather than just rewarding the model when it is confident and right?",
+     "reference_answer": "Rewarding confident-and-right would teach the model to say a hundred percent about everything. The Brier score is a proper scoring rule, so the expected score is best when the model reports its true belief. Overstating or understating both cost it, which makes honesty the optimal policy.",
+     "key_points": [
+      "Simple reward encourages blanket overconfidence",
+      "Brier penalizes the squared gap between confidence and outcome",
+      "Proper scoring rule makes true belief optimal"
+     ],
+     "misconceptions": [
+      "That Brier only punishes overconfidence. Lying in either direction costs you.",
+      "That calibration appears automatically from listing answers. Without the calibration term the confidences were overconfident."
+     ],
+     "hint": "Consider what the model would do under a reward that only likes high confidence."
+    },
+    {
+     "level": "stretch",
+     "question": "On the ambiguous trivia task, where the gold answer is often missing from even the best set, the top answer's calibration got worse. What explanation was offered, and what would that predict about the numbers the model writes?",
+     "reference_answer": "The authors attribute it to a learned prior that the confidences should sum to one. When the honest total is well below one, because the set rarely contains the gold answer, the model still spreads probability that adds to about one. That predicts overconfidence on that task. The episode notes this explanation is plausible but untested.",
+     "key_points": [
+      "Learned sum-to-one prior",
+      "True total chance is well below one when the gold answer is often absent",
+      "Explanation is plausible but not tested"
+     ],
+     "misconceptions": [
+      "That the model simply ignored the Brier term. The point is that it learned a shape for the numbers."
+     ],
+     "hint": "Ask what the confidences must add up to when the best list usually misses the answer."
+    }
+   ]
+  },
+  {
+   "idea": "For long-form text, attaching a confidence to each sentence and training with RL against a fact-checker gives calibrated, fast uncertainty that the model carries inside its own generation.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why is a single confidence for a whole generated biography a poor summary of its reliability?",
+     "reference_answer": "A biography is made of many separate claims, some true and some invented. One confidence for the whole paragraph averages them into mush. A sentence-level score separates the reliable parts from the shaky ones.",
+     "key_points": [
+      "Long text holds many separately checkable claims",
+      "One score averages true and false together",
+      "Per-sentence scores separate them"
+     ],
+     "misconceptions": [
+      "That the paragraph is either entirely right or entirely wrong. It mixes both."
+     ],
+     "hint": "Think about what one number hides when some sentences are true and some are made up."
+    },
+    {
+     "level": "core",
+     "question": "Why did reinforcement learning against a fact-checker teach sentence scores better than simply fine-tuning on the correct scores?",
+     "reference_answer": "After RL the probabilities over scores respect the scale: if the top guess is nine, eight and ten rank next and distant scores rank low. The supervised model can learn plausible individual numbers but not that numbers are ordered, for example ranking zero second after a top guess of ten. The reward, which punishes confident wrong sentences, teaches that structure.",
+     "key_points": [
+      "RL-trained scores are ordered, with nearby values ranked close",
+      "Supervised model learns individual numbers, not the ordering",
+      "Log-based reward punishes confident wrong sentences"
+     ],
+     "misconceptions": [
+      "That RL just gives more training data. The difference is in how the score distribution is shaped.",
+      "That the reward punishes any wrong sentence. The model is trained to flag hallucination, not avoid it."
+     ],
+     "hint": "Look at which scores the model ranks second after its top guess."
+    },
+    {
+     "level": "stretch",
+     "question": "A prompted baseline gets a decent Brier score but near-zero ranking quality. What does that tell you about evaluating confidence, and how would you spot such a model?",
+     "reference_answer": "A model that hedges uniformly can look calibrated while telling you nothing about which sentences are wrong. Brier alone can be gamed this way. You need a discrimination metric alongside it, such as whether low-confidence sentences really are the wrong ones.",
+     "key_points": [
+      "Uniform hedging can score well on Brier",
+      "Brier alone does not show discrimination",
+      "Pair it with a ranking metric"
+     ],
+     "misconceptions": [
+      "That a good Brier score proves the model knows which claims are wrong. It may just be hedging everything."
+     ],
+     "hint": "Imagine a model that gives the same middling score to every sentence."
+    }
+   ]
+  },
+  {
+   "idea": "The reported gains are real but their size is uncertain, because the baselines were weak and the closest competing objectives were never run.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the baseline set the trained multi-answer model is compared against, and what is its flaw?",
+     "reference_answer": "The baseline is a set built from three independent samples of a single-answer model. The samples are drawn with replacement and never de-duplicated. A collapsed model that repeats appendicitis gives a set with fewer than three distinct members.",
+     "key_points": [
+      "Three independent samples from a single-answer model",
+      "No de-duplication",
+      "Repeats shrink the effective set size"
+     ],
+     "misconceptions": [
+      "That the baseline always has three distinct answers. It often has fewer."
+     ],
+     "hint": "Ask what happens when the same answer is sampled twice."
+    },
+    {
+     "level": "core",
+     "question": "On the ambiguous trivia task, why does the episode say most of the coverage lift comes from the prompt rather than the training?",
+     "reference_answer": "That task has one gold answer, so the set reward is literally pass@K. Merely prompting the single-answer model for a list already gets most of the way there. Training adds only the last few points, and a model trained for pass@3 doing better on pass@3 is not surprising.",
+     "key_points": [
+      "Set reward equals pass@K when there is one gold answer",
+      "A list prompt alone captures most of the gain",
+      "Training adds a smaller increment"
+     ],
+     "misconceptions": [
+      "That the trained model is the only way to get multiple answers. A list prompt already does most of it."
+     ],
+     "hint": "Compare the prompted-list result with the trained result."
+    },
+    {
+     "level": "stretch",
+     "question": "Which comparisons would settle whether a shared reasoning chain and a trained set really beat simpler alternatives, and why might three answers from one chain be weaker than three independent samples?",
+     "reference_answer": "The missing comparisons are baselines that sample until they hold distinct answers, a single-answer model trained directly for pass@k, and best-of-k from the base model. Answers from one chain are correlated, so if the reasoning starts wrong, all of them inherit the mistake. Independent samples can fail differently. The episode says diversity within a trace is not shown to equal diversity across traces.",
+     "key_points": [
+      "Need dedup-aware, pass@k-trained and base-model best-of-k baselines",
+      "Answers from one chain share errors",
+      "Within-trace diversity is not shown to match across-trace diversity"
+     ],
+     "misconceptions": [
+      "That sharing a chain is strictly a saving with no downside. It cuts tokens but correlates failures."
+     ],
+     "hint": "Ask what happens to all three answers if the first reasoning step is wrong."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

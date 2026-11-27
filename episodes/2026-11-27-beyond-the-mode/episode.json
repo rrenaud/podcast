@@ -1,0 +1,12 @@
+{
+ "slug": "2026-11-27-beyond-the-mode",
+ "title": "Teaching Language Models to Report Several Answers With Calibrated Confidence",
+ "summary": "This episode explores how reinforcement learning can teach language models to report several possible answers, or many separately checkable claims, with honest confidence, rather than a single best guess. It uses two papers as a frame: one on set-valued answers like a differential diagnosis, and one on long-form text where each claim gets its own confidence. The discussion explains why training on verifiable rewards leads to mode collapse. Rewarding only the single most likely answer squeezes out runner-up answers, and the base model can overtake RL-trained models when many attempts are allowed. It introduces coverage as a metric, verbalized confidence, and the Brier score as a proper scoring rule that makes honest probabilities the best policy. It also contrasts these approaches with self-consistency voting, which needs many full generations, and previews a skeptical look at how much of the reported gain comes from the new objective rather than weak baselines.",
+ "date": "2026-11-27T13:07:00-08:00",
+ "duration": 1321.020249,
+ "bytes": 17348836,
+ "sources": [
+  "https://arxiv.org/pdf/2603.24844",
+  "https://arxiv.org/pdf/2505.23912"
+ ]
+}

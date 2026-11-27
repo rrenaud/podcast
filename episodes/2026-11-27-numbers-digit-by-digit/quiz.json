@@ -1,0 +1,219 @@
+{
+ "title": "Writing Numbers Digit by Digit: Cross-Entropy vs Whole-Number Rewards",
+ "ideas": [
+  {
+   "idea": "A number can be written as a path down a tree of digit choices, so a language-model decoder can act as a regression head that outputs a whole distribution.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a regression head, and what makes a decoder head different from a pointwise head?",
+     "reference_answer": "A regression head is the last stage of a model, turning a learned feature vector into a number. A pointwise head outputs one scalar trained on squared error. A decoder head writes the number out as a sequence of tokens (digits), so it can express a distribution over answers.",
+     "key_points": [
+      "Regression head turns features into a number",
+      "Pointwise head outputs a single scalar",
+      "Decoder head emits the number as tokens and can express a distribution"
+     ],
+     "misconceptions": [
+      "The decoder head just rounds a pointwise prediction. Wrong: it generates the digits itself, and sampling it gives a distribution.",
+      "A regression head is the whole model. Wrong: it is only the final stage after feature extraction."
+     ],
+     "hint": "Think about what the last stage of the model has to output in each case: one value, or text."
+    },
+    {
+     "level": "core",
+     "question": "Why is writing a number as a path down a digit tree a better design than one big flat histogram over all bins?",
+     "reference_answer": "A flat histogram needs a separate output for every bin. The tree reaches the same resolution through a few small choices, and each level is itself a histogram that is trained together with the others. Neighbouring numbers also share a path prefix, which gives some smoothness.",
+     "key_points": [
+      "Flat histogram needs an output per bin",
+      "Tree gets the same resolution from a few small choices",
+      "Neighbouring numbers share prefixes, giving smoothness"
+     ],
+     "misconceptions": [
+      "The vocabulary knows that 7 is close to 6. Wrong: the model has to learn closeness from data.",
+      "More digits is always better. Wrong: more digits lowers bias but raises variance, so there is a sweet spot."
+     ],
+     "hint": "Compare how many separate outputs each design needs, and what neighbouring numbers have in common in the tree."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you double the number of digits in the head but keep the same small training set. What would you expect to happen to the fit, and why?",
+     "reference_answer": "Finer bins capture the curve better, so bias falls. But the same training points are spread over more bins, so each bin is noisier and variance rises. Past the sweet spot the error gets worse, so more digits is not automatically better.",
+     "key_points": [
+      "Bias falls with finer bins",
+      "Variance rises because data is spread thinner",
+      "A sweet spot exists, and past it error grows"
+     ],
+     "misconceptions": [
+      "More digits always means more precision and a better fit. Wrong: noise per bin grows.",
+      "Variance falls as bins shrink. Wrong: each bin has fewer points, so it rises."
+     ],
+     "hint": "Ask how many training points land in each bin when the bins get finer."
+    }
+   ]
+  },
+  {
+   "idea": "Cross-entropy grades each digit alone, so it cannot see how far off the finished number is, which is a mismatch with the regression goal.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does cross-entropy score when the model writes a number token by token?",
+     "reference_answer": "It scores each token by the probability the model gave the correct token. That is all it looks at. It does not look at the decoded value of the whole number.",
+     "key_points": [
+      "Scores per token",
+      "Based on probability assigned to the correct token",
+      "Ignores the decoded numeric value"
+     ],
+     "misconceptions": [
+      "Cross-entropy compares the final number to the target. Wrong: it only looks at tokens.",
+      "It weights early digits more than late ones. Wrong: it treats all positions alike."
+     ],
+     "hint": "Focus on what unit the loss is computed over."
+    },
+    {
+     "level": "core",
+     "question": "Why can cross-entropy treat a prediction of 101 and a prediction of 200 the same when the target is 100?",
+     "reference_answer": "Each prediction is wrong by one token, and cross-entropy only checks whether each token was right, not how far off it is. It also treats a wrong first digit and a wrong last digit alike, even though one moves the number far more. So the training signal and the actual error come apart.",
+     "key_points": [
+      "Both are wrong at one token",
+      "Loss ignores the size of the numeric error",
+      "Position of the wrong digit is not weighted by its effect"
+     ],
+     "misconceptions": [
+      "Cross-entropy penalizes bigger numeric gaps more. Wrong: it only sees right or wrong per token.",
+      "Distance-aware token losses fully solve this. Wrong: they fix distance per digit but still never see the finished number."
+     ],
+     "hint": "Count how many tokens differ in each case, and ask whether the loss cares about anything else."
+    },
+    {
+     "level": "stretch",
+     "question": "A token-level loss penalizes how far each digit is from the right digit. Why might that still fall short of a loss on the finished number?",
+     "reference_answer": "It fixes the distance for each digit separately, but it still grades digits one at a time. It never sees the completed decoded number, so it can't weigh the position of a mistake by its effect on the final value. In the episode, such losses stayed at roughly the cross-entropy level, while a sequence-level reward scored the whole number.",
+     "key_points": [
+      "Still graded per digit",
+      "Never sees the completed number",
+      "Empirically stayed near the cross-entropy level"
+     ],
+     "misconceptions": [
+      "Distance-aware losses are equivalent to a sequence-level reward. Wrong: they remain token-level.",
+      "They made things worse than cross-entropy. Wrong: they stayed about the same."
+     ],
+     "hint": "Ask at what point the loss gets to see the number as a whole."
+    }
+   ]
+  },
+  {
+   "idea": "Training the decoder with RL on a whole-number reward improves typical accuracy, but it makes the output distribution narrower and more overconfident.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In the RL framing, what is the policy, what is an action, and when does the reward arrive?",
+     "reference_answer": "The decoder is the policy. Each digit choice is an action, and the state is the input features plus the digits so far. The reward only arrives after the last digit, when the number is decoded and compared with the truth.",
+     "key_points": [
+      "Decoder is the policy",
+      "Each digit is an action",
+      "Reward arrives only after the full number is decoded"
+     ],
+     "misconceptions": [
+      "Each digit gets its own reward. Wrong: nothing happens until the last digit.",
+      "The reward is the cross-entropy. Wrong: it is based on the error of the decoded number."
+     ],
+     "hint": "Think about when the number can first be compared with the truth."
+    },
+    {
+     "level": "core",
+     "question": "How can an error on a decoded number, which isn't differentiable, still teach the digit choices?",
+     "reference_answer": "You sample a full number, score it, and raise the log-probability of every digit choice on that path in proportion to how good the outcome was. A baseline is subtracted so that only samples that beat it are pushed up. This works because the number is a deterministic function of the digits.",
+     "key_points": [
+      "Sample a full number and score it",
+      "Raise log-probability of the digits on that path by reward",
+      "Baseline keeps it stable; ReMax and GRPO differ in the baseline"
+     ],
+     "misconceptions": [
+      "Gradients flow back through the decoding step. Wrong: a policy gradient is used instead.",
+      "The baseline is the true answer. Wrong: it is the greedy output's reward (ReMax) or a group average (GRPO)."
+     ],
+     "hint": "Instead of differentiating the decoding, think about reweighting the probability of the sampled path."
+    },
+    {
+     "level": "stretch",
+     "question": "The RL-tuned model wins with one sample but loses to the base model when you draw many samples and keep the best. What does that say about what RL changed, and what would you worry about downstream?",
+     "reference_answer": "RL did not reach new answers. It concentrated probability near where the answer usually is, with output entropy falling by more than half. That helps the typical or squared-error answer but gives a worse picture of uncertainty. A downstream user who needs honest uncertainty could be misled, and neither paper measured calibration after RL.",
+     "key_points": [
+      "RL narrows the distribution rather than expanding reach",
+      "Better typical accuracy, worse diversity at large k",
+      "Overconfidence and miscalibration risk, which was not measured"
+     ],
+     "misconceptions": [
+      "RL lets the model find answers the base model could not. Wrong: the base model overtakes it when many samples are drawn.",
+      "Lower entropy means the model is better calibrated. Wrong: it means a narrower, possibly overconfident spread."
+     ],
+     "hint": "Consider what happens to the spread of samples when entropy drops, and who relies on that spread."
+    }
+   ]
+  },
+  {
+   "idea": "The evidence is narrower than the headlines, so a practitioner should start with cheap robust choices and report magnitude-aware metrics.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between what rank correlation measures and what R squared measures?",
+     "reference_answer": "Rank correlation scores whether predictions are ordered correctly and ignores scale. R squared scores how much of the target's variance you explain, so wrong magnitudes hurt it.",
+     "key_points": [
+      "Rank correlation is about ordering",
+      "R squared is about explained variance and magnitude",
+      "Wrong magnitudes hurt R squared but not rank"
+     ],
+     "misconceptions": [
+      "A high rank correlation means accurate values. Wrong: it ignores scale.",
+      "R squared only checks ordering. Wrong: it penalizes wrong magnitudes."
+     ],
+     "hint": "Ask which metric would change if you multiplied every prediction by ten."
+    },
+    {
+     "level": "core",
+     "question": "Why does the episode recommend taking the median of several samples as the first thing to try?",
+     "reference_answer": "A single wild sample, such as a huge exponent, can wreck a mean, while the median shrugs it off. It is cheap, needs no new training, and is the baseline any fancier trick should have to beat.",
+     "key_points": [
+      "Mean is sensitive to rare wild samples",
+      "Median is robust to them",
+      "Cheap, no new training, a baseline to beat"
+     ],
+     "misconceptions": [
+      "The median is more accurate than the mean in every case. Wrong: the mean suits squared error, while the median is chosen for robustness.",
+      "It requires retraining the model. Wrong: it is applied at inference."
+     ],
+     "hint": "Think about what one extreme sample does to an average versus a middle value."
+    },
+    {
+     "level": "stretch",
+     "question": "On the code kernel-latency task a model ranked code by speed well but had R squared near zero. What does that teach about how to evaluate such a regressor?",
+     "reference_answer": "Good ordering says nothing about whether the magnitudes are right, and a model can order things well while its numbers are no better than guessing the average. So you should report R squared or RMSE and not only rank correlation. Judging by rank alone would overstate how good a regressor it is.",
+     "key_points": [
+      "Ordering and magnitude are separate skills",
+      "Near-zero R squared means no better than the average",
+      "Report magnitude metrics alongside rank"
+     ],
+     "misconceptions": [
+      "Strong ranking implies a strong regressor. Wrong: the magnitudes can still be poor.",
+      "Low R squared means the ranking must be bad. Wrong: the two can disagree."
+     ],
+     "hint": "Ask what a model that always guesses the average would score on each metric."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

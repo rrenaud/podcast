@@ -1,0 +1,365 @@
+[
+ {
+  "speaker": "A",
+  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's a question to start us off. Ask a language model the same factual question several times. If it says the same thing every time, you'd guess it knows. If it gives a different answer each time, you'd guess it's making something up. So when a model reports confidence, is that confidence something training taught it, or is it reading out what it already had?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the right framing, and three works get at it from different angles. The first is Language Models (Mostly) Know What They Know, by Saurav Kadavath, Jared Kaplan and colleagues at Anthropic, 2022. It asks whether a model can judge its own answers. The second is Detecting Hallucinations in Large Language Models Using Semantic Entropy, by Sebastian Farquhar and colleagues at Oxford, in Nature in 2024. It uses disagreement across sampled answers to catch confabulation. The third is Trained on Tokens, Calibrated on Concepts, by Preetum Nakkiran and colleagues at Apple, 2025. It argues that base models are calibrated as a byproduct of next-token prediction, and that RL-style post-training breaks that."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we go further I need the vocabulary. You keep saying calibrated, and I think most people hear that as just \"accurate.\""
+ },
+ {
+  "speaker": "B",
+  "text": "It isn't, and that gap is the heart of this. Calibration means the stated probabilities match the hit rate. Take everything the model labels 70 percent confident. About 70 percent of those answers should be right. You can have a very accurate model that's badly calibrated, and a weak model that's perfectly calibrated because it knows it's weak."
+ },
+ {
+  "speaker": "A",
+  "text": "And the other skill is telling right from wrong?"
+ },
+ {
+  "speaker": "B",
+  "text": "Right, that's discrimination. It's the ability to rank correct answers above incorrect ones, usually measured with a score called AUROC. Picture two weather forecasters. The first always ranks rainy days above dry days, but she says \"certain\" every single time. She discriminates perfectly and she's badly calibrated. The second says \"seventy percent chance of rain\" and it rains on about seventy percent of those days. Only the second one is honest with her numbers."
+ },
+ {
+  "speaker": "A",
+  "text": "So a model could know which answer is better and still misreport how sure it is."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, it can report numbers that don't mean what they say. The Kadavath paper tracks the two skills separately, and that matters for what comes later."
+ },
+ {
+  "speaker": "A",
+  "text": "Is calibration a new worry? I remember image classifiers being overconfident."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Chuan Guo and colleagues, 2017, On Calibration of Modern Neural Networks, found that deep nets were overconfident. Their fix was temperature scaling, which divides the model's raw scores by one learned number so the probabilities soften. It became the standard patch. That's why the language model result is notable. A big pretrained language model, with no patch, turns out to be well calibrated on the right kind of question."
+ },
+ {
+  "speaker": "A",
+  "text": "Why would that be? It's a similar architecture, trained on a different objective."
+ },
+ {
+  "speaker": "B",
+  "text": "The objective is the difference. Next-token training uses cross-entropy, which is minimized by the true conditional distribution, so a well-fit model has a reason to be calibrated at the token level. We'll come back to how far that reaches. For now, hold onto it as the reason someone would expect calibration to be read out rather than added."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, the paper's other two terms. P(True) first."
+ },
+ {
+  "speaker": "B",
+  "text": "The model proposes an answer to a question. Then you show it the question and that answer and ask, essentially, is this True or False? P(True) is the probability the model puts on \"True.\" It's the same weights acting as generator and as grader, with no separate verifier."
+ },
+ {
+  "speaker": "A",
+  "text": "And P(IK)?"
+ },
+ {
+  "speaker": "B",
+  "text": "\"Probability I know.\" It differs from P(True) in two ways. It's a trained head, a small extra output on the model. And it works from the question alone, before any answer exists. It predicts whether the model will get this question right, with training labels from the model's own record of success and failure."
+ },
+ {
+  "speaker": "A",
+  "text": "So one is prompted and one is trained. That seems relevant to our opening question. If you have to train the head, are you creating the knowledge?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the tension. If a lightweight head can predict correctness from the question, the information was probably already inside the model. But a trained head can also pick up shortcuts, like how hard a question looks. One more definition. A base model has only been trained to predict next tokens. A post-trained model has also been tuned with human feedback or reinforcement learning toward preferred behavior. A lot of this episode hinges on that split."
+ },
+ {
+  "speaker": "A",
+  "text": "Why does Anthropic care about any of this? It sounds like a measurement exercise."
+ },
+ {
+  "speaker": "B",
+  "text": "They frame it as groundwork for honesty. To report your confidence accurately you first have to be able to tell what you know. A model can be wrong without being dishonest. The worry is that a model trained to imitate human text imitates confident human falsehoods too. TruthfulQA, from Stephanie Lin, Jacob Hilton and Owain Evans in 2021, showed that kind of failure."
+ },
+ {
+  "speaker": "A",
+  "text": "Is anyone else trying to get models to report confidence in a different way?"
+ },
+ {
+  "speaker": "B",
+  "text": "The concurrent work is Teaching Models to Express Their Uncertainty in Words, by Lin, Hilton and Evans, 2022. They fine-tuned GPT-3 to state its confidence in plain language, like \"ninety percent.\" Kadavath reads probabilities directly off the tokens. Lin teaches the model to say them. For products where users only see text, the second route matters a lot."
+ },
+ {
+  "speaker": "A",
+  "text": "So the plan is: first, the readout from a base model. Then what happens when you sample many answers and compare their meanings. Then what post-training does to all of it."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, and I'd keep one skeptical question in mind throughout. When a model says it's confident, are we measuring knowledge of the world or just consistency with itself? Those can come apart, and that gap is where the interesting failures live."
+ },
+ {
+  "speaker": "A",
+  "text": "Let's start with what the model is actually reading out. How do you get a probability from a language model on a question like \"who was the first US president\"?"
+ },
+ {
+  "speaker": "B",
+  "text": "Kadavath et al. use a lettered multiple-choice format. The question comes first, then the options labeled A, B, C, all visible in the prompt, then the word \"Answer.\" The model's probability on the single letter token is the confidence. The format is chosen for two reasons. Each option is one token, so there's no ambiguity about paraphrases. \"Washington\" and \"George Washington, the first president\" would otherwise split the probability between them. And because the options are visible, the model only has to weigh concrete candidates against each other."
+ },
+ {
+  "speaker": "A",
+  "text": "Does it work, then?"
+ },
+ {
+  "speaker": "B",
+  "text": "In that format, yes. Calibration gets better as models get bigger, up to the largest in the study at about fifty billion parameters. It also gets better with a few worked examples in the prompt. Zero-shot, it's worse. Switch to the default BIG-Bench formatting and calibration slips. So with the same model and the same questions, the honesty of the numbers depends on whether the prompt looks like text from pretraining."
+ },
+ {
+  "speaker": "A",
+  "text": "That sounds like calibration and accuracy should travel together. A model that knows more should be better calibrated."
+ },
+ {
+  "speaker": "B",
+  "text": "Within BIG-Bench they don't. Across tasks the paper finds no noticeable correlation between a task's accuracy and its calibration error. A model can be wrong often on a task and still be honest about it. That fits the forecaster picture: honesty about the odds is a separate skill from getting the answer right."
+ },
+ {
+  "speaker": "A",
+  "text": "Now the none-of-the-above test. Why does that one matter?"
+ },
+ {
+  "speaker": "B",
+  "text": "They replace the last option with \"none of the above,\" so for some questions the right answer is now missing. Accuracy drops very significantly and calibration gets worse. The model is strongly biased against ever choosing that option, and adding more examples to the prompt didn't fix it. Show it options where none is right and it still picks one."
+ },
+ {
+  "speaker": "A",
+  "text": "So it can rank the visible choices but can't notice that nothing on offer fits."
+ },
+ {
+  "speaker": "B",
+  "text": "That's my reading, and the authors hint at it. Multiple choice only needs relative weights among concrete options. Knowing that no option is right is a different question. One caveat they give is that the replacement can make a few questions ill-defined, though they think it's sensible for most of MMLU."
+ },
+ {
+  "speaker": "A",
+  "text": "Their fix is to ask about one answer at a time, True or False."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. For the first test they build the set from existing multiple-choice tasks. Each question gets its correct answer, plus a separate item with one randomly chosen wrong answer. Large models come out well calibrated on that. But a random wrong answer is often easy to dismiss, so this is gentler than it sounds."
+ },
+ {
+  "speaker": "A",
+  "text": "Then they point it at the model's own answers."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, on open-ended tasks: trivia, math word problems, code. The model samples an answer, then judges it. This is harder than judging a random distractor, because models find their own samples plausible. They still separate correct from incorrect samples, and it improves with scale. The interesting move is showing the model several of its own samples before it judges one. Few-shot examples there help mostly by fixing calibration, not by improving the ranking."
+ },
+ {
+  "speaker": "A",
+  "text": "Why would seeing siblings help? It's the same question."
+ },
+ {
+  "speaker": "B",
+  "text": "It's like a student who rechecks an answer after listing the alternatives. If the sampled answers agree with the one in question, that's evidence. If the model produced a spread of different answers, the one under review looks like a guess. It's the Kadavath version of the sample-agreement idea."
+ },
+ {
+  "speaker": "A",
+  "text": "And P(IK) goes the other direction. No proposed answer at all."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. It does well on the distribution it was trained on and generalizes partly. Trained on trivia, it still separates answerable from unanswerable math, story-completion and code questions. But its calibration on those new tasks is poor. Its score also rises when you put the source material in the context, and when you add hints to a math problem."
+ },
+ {
+  "speaker": "A",
+  "text": "Could it just be measuring how hard the question looks? Hard question, low score, no self-knowledge needed."
+ },
+ {
+  "speaker": "B",
+  "text": "The authors raise exactly that in a footnote. Their partial answer is a comparison of two models of similar ability with different pretraining data. Each predicts its own P(IK) a bit better than the other model's. The effect is small, so the paper can't rule out difficulty as part of the story."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, so agreement across samples keeps showing up. Is that what semantic entropy formalizes?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Farquhar and colleagues build on an earlier paper by Kuhn, Gal and Farquhar from 2023. The problem is that a model can say \"Paris,\" \"It's Paris,\" or \"The capital of France is Paris.\" Those are different strings with one meaning, so ordinary entropy over strings makes a confident model look uncertain. So you sample several answers, group the ones that mean the same thing, and compute entropy over the groups. High entropy means the answers disagree in meaning."
+ },
+ {
+  "speaker": "A",
+  "text": "Give me a concrete case."
+ },
+ {
+  "speaker": "B",
+  "text": "Hypothetically, ask a capital-city question ten times. Ten Parises is one group, near-zero entropy, a stable belief. Paris, Rome, Berlin and so on gives several groups, high entropy, and an arbitrary answer. That second pattern is what they call confabulation: wrong and varying from sample to sample. I couldn't read the Nature text in what I was given, so I'm describing the method, not their numbers."
+ },
+ {
+  "speaker": "A",
+  "text": "And Nakkiran et al. take the same idea and ask whether it's calibrated."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Their confidence is the share of samples that land in the biggest meaning group. It's semantically calibrated if questions where that group holds, say, most of the samples are answered correctly about that often. Base models come out surprisingly well calibrated on open-ended questions, without being trained for it. Their explanation is that pretraining loss leaves no easy wins on the table. If the model were overconfident, it could lower its probability on the majority answer and reduce its loss. That only works if the model can predict, before it writes, which meaning its answer will have."
+ },
+ {
+  "speaker": "A",
+  "text": "Which is where the skeptical question from earlier comes back. If all the samples say the same thing, can I stop worrying?"
+ },
+ {
+  "speaker": "B",
+  "text": "No. Unanimous agreement shows a stable belief, not a true one. A model that absorbed a common misconception from its training data will say it every time, and look maximally confident. Farquhar's method catches arbitrary guessing. It can't catch consistent wrongness, and the authors say so."
+ },
+ {
+  "speaker": "A",
+  "text": "One more thing. Does any of this survive reinforcement learning from human feedback?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the next piece. Nakkiran et al. say it often doesn't, and Kadavath saw a surprising early hint."
+ },
+ {
+  "speaker": "A",
+  "text": "So why would post-training break calibration? The base model was fine, and RLHF is just more training."
+ },
+ {
+  "speaker": "B",
+  "text": "The objectives differ. Pretraining minimizes log-loss, which punishes systematic over- or under-confidence, so calibration comes along for free. That's Nakkiran's argument. RL pushes toward the highest-reward behavior and collapses diversity. The samples then stop reflecting what the model believes. It keeps producing its favorite phrasing even where its belief was split."
+ },
+ {
+  "speaker": "A",
+  "text": "But Kadavath saw the RLHF models look badly miscalibrated and then recover."
+ },
+ {
+  "speaker": "B",
+  "text": "They did. One global temperature setting, two and a half, applied to the largest RLHF policy, largely repaired it on three evaluations. That's the simple-distortion case: the model was uniformly too sure, and one dial turns it back. It's also consistent with the GPT-4 technical report from OpenAI in 2023, which says the pretrained model was well calibrated and post-training degraded it."
+ },
+ {
+  "speaker": "A",
+  "text": "And Nakkiran says it isn't always that simple."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. They find instruction-tuned models and chain-of-thought sampling are not reliably calibrated over meanings, while base models giving short answers are. They also say the failure isn't a plain rescaling. Kadavath themselves note that heavier RL might distort things in ways a temperature can't fix. So the optimistic reading holds only for mild RLHF. The two papers also measure different things: token probabilities over visible options versus sampled meaning classes. It isn't a like-for-like contradiction."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me push on the headline then. How much of 'models know what they know' is just the format?"
+ },
+ {
+  "speaker": "B",
+  "text": "A lot of it, and the authors say so. They chose the format because it works, and open-ended generation is out of scope. So what's established is that a large base model's next-token probabilities over visible lettered options are honest. That's a real finding, but it isn't general self-knowledge."
+ },
+ {
+  "speaker": "A",
+  "text": "And none-of-the-above is where that bites. Does it undercut the step from multiple choice to P(True)?"
+ },
+ {
+  "speaker": "B",
+  "text": "I'd give it more weight than the paper does. If a model can't notice that no visible option is right, it's hard to say it knows what it doesn't know. My judgment is that it limits the claim. The model is good at relative judgments among options on the page, and at judging a single proposed answer. It isn't shown to notice absence."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the True/False benchmark? That's the one that feeds into P(True)."
+ },
+ {
+  "speaker": "B",
+  "text": "Each question pairs the correct answer with one randomly chosen wrong option, so a coin flip scores fifty percent. Random wrong answers are often easy to dismiss, while a model's own samples are wrong in plausible ways. So good numbers on the random version overstate how well the model verifies hard negatives. The paper also fills the few-shot context with examples from the same task, which a deployed model rarely gets."
+ },
+ {
+  "speaker": "A",
+  "text": "Same worry for showing the model its own samples, I'd think. Is the gain real verification, or is it self-consistency in disguise?"
+ },
+ {
+  "speaker": "B",
+  "text": "The paper can't separate those. If the answer agrees with the majority of the samples, it's probably right, and that alone predicts correctness. Self-consistency, from Xuezhi Wang and colleagues at Google in 2022, is exactly that majority vote. The right control is plain majority-vote confidence at equal compute."
+ },
+ {
+  "speaker": "A",
+  "text": "Then there's whether it's self-evaluation at all. The model grades its own answers, but could it grade anyone's?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's untested. A clean control is having the model grade another model's answers and comparing ranking quality. If it does equally well, this is generic answer verification, not self-knowledge."
+ },
+ {
+  "speaker": "A",
+  "text": "And P(IK), the trained head. Is that creating knowledge?"
+ },
+ {
+  "speaker": "B",
+  "text": "I'd say it's reading something out, with a caveat about what that something is. Out of distribution, ranking transfers but calibration doesn't, and calibration is the property honesty needs. The authors concede it might learn general question difficulty rather than 'do I know this'. A decisive test would use questions of matched human difficulty where two models disagree. The hint experiments have a similar problem: the head could be detecting that the context contains the answer, not modeling the model's own ability."
+ },
+ {
+  "speaker": "A",
+  "text": "So where does this leave the knowledge-versus-reporting question from the start?"
+ },
+ {
+  "speaker": "B",
+  "text": "The base-model evidence leans toward reporting. Calibration shows up without any confidence training, and Nakkiran's theory says it should. What I'd want to settle it: adversarial negatives, open-ended generation, and ablations that apply post-training in stages and track where calibration breaks. Probing internal states would help too. Burns and colleagues in 2022 extracted truth directions without supervision, and Azaria and Mitchell in 2023 trained a hidden-state classifier for falsehood. Both ask whether internal belief differs from what the output reports, which the honesty framing assumes but this paper never probes."
+ },
+ {
+  "speaker": "A",
+  "text": "Back to the sample-agreement boundary. Semantic entropy flags guessing. What does it miss?"
+ },
+ {
+  "speaker": "B",
+  "text": "Confident error, as we said. There's also a scope gap on long answers. A paragraph has many claims, and neither paper shows how claim-level confidence composes."
+ },
+ {
+  "speaker": "A",
+  "text": "What should someone building with these models do differently?"
+ },
+ {
+  "speaker": "B",
+  "text": "Use sample disagreement as a signal for confabulation, especially to trigger abstention or retrieval. Keep base-model or temperature-scaled confidence where you have access to it. Don't trust a post-trained model's stated confidence without checking it on your own data. And consider verbalized confidence, the route Kadavath leaves open. Katherine Tian and colleagues in 2023 found that for RLHF models, asking for a confidence in words can beat their token probabilities."
+ },
+ {
+  "speaker": "A",
+  "text": "One gap I'd flag is that nobody tested what happens when you optimize against the confidence signal itself."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. If P(True) becomes a filter or a reward, it can be gamed, and the correlated-error problem gets worse. The same misconception produces both the answer and the grade."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me try the summary. Large base models carry usable, calibrated confidence in the right format. Disagreement across sampled meanings exposes guesses. Post-training can break that. And agreement is not truth."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the claim the evidence supports. 'Mostly know what they know' is generous, but it isn't empty."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time to think."
+ },
+ {
+  "speaker": "B",
+  "text": "First one. In your own words, what does it mean for a model to be calibrated?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Next. Why does high disagreement across sampled meanings point to confabulation?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "Last one. Why is calibration free in pretraining but lost in reinforcement-style post-training?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right."
+ },
+ {
+  "speaker": "B",
+  "text": "Thanks for listening, everyone."
+ },
+ {
+  "speaker": "A",
+  "text": "Until next time."
+ }
+]

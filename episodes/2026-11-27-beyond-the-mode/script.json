@@ -1,0 +1,377 @@
+[
+ {
+  "speaker": "A",
+  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon."
+ },
+ {
+  "speaker": "A",
+  "text": "Picture a patient with pain in the lower right belly and a fever. A model says \"appendicitis,\" with total confidence, every time you ask. But a kidney stone is nearly as likely. For a doctor, the useful output is the short list, not the single best guess. Today we're looking at two papers on teaching models to give that kind of answer. One is Reaching Beyond the Mode, from Isha Puri, Mehul Damani and colleagues at MIT, 2026. The other is LoVeC, from Caiqi Zhang and colleagues at Cambridge, 2025."
+ },
+ {
+  "speaker": "B",
+  "text": "The question tying them together is this. When the right output is a set of possibilities, or a long answer made of many separately checkable claims, can reinforcement learning teach a model to report several answers or claims with honest confidence? And how much of the reported gain comes from the new objective, rather than from weak baselines? I'll hold that second half for later."
+ },
+ {
+  "speaker": "A",
+  "text": "Start with the diagnosis problem. Why does the model say appendicitis every time? It could know about kidney stones."
+ },
+ {
+  "speaker": "B",
+  "text": "Often it does know. The cause is how reasoning models get trained now. The recipe is RLVR, reinforcement learning with verifiable rewards. A program checks the final answer, say by exact match, and the model gets a one if it's right and a zero if not. The reward asks one thing: did your single answer hit? The best strategy under that reward is to commit to whichever answer is most likely right."
+ },
+ {
+  "speaker": "A",
+  "text": "And that squeezes out the runner-up."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Say appendicitis is right sixty percent of the time and kidney stone thirty. Every time the model samples appendicitis and gets rewarded, that pattern gets reinforced. Kidney stone gets pushed down, because betting on it loses more often. Over training, the distribution over answers narrows. That's mode collapse, sometimes called entropy collapse. Entropy is just how spread out the model's outputs are, and collapse means the spread shrinks until one answer pattern dominates."
+ },
+ {
+  "speaker": "A",
+  "text": "So asking again doesn't help. You re-roll the same mode."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Before this kind of training, repeated sampling would sometimes surface the alternative. After it, you mostly get the same reasoning chain again. There's a related result: Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?, by Yang Yue and colleagues, 2025. They found that RL-trained models beat the base model when you allow a few attempts. When you allow many attempts, the base model catches up and can overtake them. So RL seems to narrow the set of answers the model will produce, rather than add new ones."
+ },
+ {
+  "speaker": "A",
+  "text": "That brings up the metric. When you say \"allow several attempts,\" that's pass@k, right?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Pass@k asks whether at least one of k attempts is right. Any hit counts. Coverage, as this paper uses it, counts how many distinct correct answers a set contains. That matters for diagnosis, where several answers can be valid, or at least worth surfacing. Pass@k asks for one hit. Coverage rewards hitting several."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay. Now confidence. The set needs probabilities attached, and I keep hearing \"verbalized confidence.\""
+ },
+ {
+  "speaker": "B",
+  "text": "That means the model writes its own probability in its output, like \"I'm seventy percent sure,\" rather than you reading internal token probabilities. The target is calibration. Among everything the model says with seventy percent confidence, about seventy percent should be right. To train that, you need a reward that punishes mismatches. The standard one is the Brier score: the squared gap between the stated confidence and the actual outcome, zero or one. Lower is better."
+ },
+ {
+  "speaker": "A",
+  "text": "Why Brier and not something simpler, like rewarding the model when its confidence is high and it's right?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because that would teach it to say a hundred percent about everything. Brier is a proper scoring rule, meaning your expected score is best when you report your true belief. Lying in either direction costs you. That's what makes honesty the optimal policy rather than a hope."
+ },
+ {
+  "speaker": "A",
+  "text": "And the earlier work by the same group used that?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. That's RLCR, from Beyond Binary Rewards: Training LMs to Reason About Their Uncertainty, by Mehul Damani and colleagues at MIT, 2025. The reward is correctness minus a Brier penalty on the stated confidence. It works for one answer and one confidence. The new paper asks what happens when the output should be a list."
+ },
+ {
+  "speaker": "A",
+  "text": "There's a reasonable objection here. We already have ways to get a distribution out of a model. Sample many times and count. Self-consistency does that."
+ },
+ {
+  "speaker": "B",
+  "text": "It does, and it's the standard external recipe. You sample several reasoning paths and take a majority vote, and the vote distribution carries real signal. But it costs many full generations, and it leans on the model's sampling still reflecting its beliefs. Post-training breaks that assumption. So these papers try to move the uncertainty inside one generation. The model reasons once, then writes out the alternatives and how likely each is."
+ },
+ {
+  "speaker": "A",
+  "text": "That's the first setting: a set of alternative answers, with confidence on each answer."
+ },
+ {
+  "speaker": "B",
+  "text": "And the second setting is different in kind. Take a request like \"write a short biography of this person.\" There's no single exact-match answer. The output is paragraphs full of claims, and some are true and some are invented. A single confidence for the whole paragraph averages the true and the invented into mush. So LoVeC works at the claim level, or more precisely the sentence level, and attaches a confidence to each piece."
+ },
+ {
+  "speaker": "A",
+  "text": "So the two papers are two halves of one problem. In one, the confidence belongs to an answer. In the other, it belongs to a claim."
+ },
+ {
+  "speaker": "B",
+  "text": "I'd put it that way, yes. Both ask the model to be honest about what it wouldn't bet on. The mechanics differ a lot, though. In the set case you can check each answer against a gold label. In long-form text you need something to judge each sentence, which makes the reward design harder."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we get into how they train this, is there a reason to be skeptical of the premise? A user may just want one decisive answer."
+ },
+ {
+  "speaker": "B",
+  "text": "That's fair, and it's why the task matters. On a quiz with one right answer, collapse is a feature. It's the wrong behavior when the truth is ambiguous, or when the honest answer is \"three plausible things, in this order.\" Diagnosis is the clean example, and ambiguous questions are the other. So the next question is what the reward actually looks like."
+ },
+ {
+  "speaker": "A",
+  "text": "So how do they get one generation to hold several answers? I'd guess you just ask for three and hope."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the prompted version, and I'll come back to what it does. The trained version changes the reward. The model writes one chain of thought and ends with K distinct candidate answers. The reward is the number of those answers that are correct. They add a small format reward so the answers can't be duplicates, because otherwise the model could write the same diagnosis three times."
+ },
+ {
+  "speaker": "A",
+  "text": "So the model is trading off inside one reasoning chain. It can't spend all three slots on appendicitis."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Appendicitis is likely, so it takes one slot. A second copy earns nothing, so the other slots go to the next-best hypotheses. The paper also lays out regimes. If there's one gold answer and you list K, the reward is exactly pass@K. If there are several valid answers, as in a differential diagnosis, it becomes coverage of the valid set."
+ },
+ {
+  "speaker": "A",
+  "text": "And the confidence version?"
+ },
+ {
+  "speaker": "B",
+  "text": "Each answer gets a stated probability, and the reward subtracts a Brier penalty on each one. How you read the numbers depends on the regime. With one gold answer, the confidences should sum to at most one, so it's a distribution over candidates. With several valid answers, they're independent events. Each number is just the chance that this particular answer is right, so they can add up to more than one."
+ },
+ {
+  "speaker": "A",
+  "text": "What do they test it on?"
+ },
+ {
+  "speaker": "B",
+  "text": "Three tasks at different points on the ambiguity scale. DDXPlus is a synthetic medical dataset. You get symptoms and history and must name plausible diagnoses, and several can be valid at once. HotPotQA is multi-hop trivia, but they delete supporting paragraphs. There's still one gold answer, but now the question is underdetermined, so hedging helps. MBPP is Python coding with unit tests. The task is clear, but there are different valid ways to solve it."
+ },
+ {
+  "speaker": "A",
+  "text": "Start with the diagnosis one, since that's our appendicitis problem."
+ },
+ {
+  "speaker": "B",
+  "text": "At the same budget of generations, the multi-answer model surfaces nearly twice as many distinct diagnoses per question as the single-answer model, and the extra ones include more correct answers, so it isn't just noise. A set of three also costs about half the tokens of three separate samples. The sampled chains show why: independent samples keep rewriting the same reasoning scaffold, even when the final answers differ."
+ },
+ {
+  "speaker": "A",
+  "text": "So the saving is partly that you only do the shared reasoning once."
+ },
+ {
+  "speaker": "B",
+  "text": "Partly, yes. One caveat I'll flag now and unpack later. The single-answer set is built from independent samples with no de-duplication, so it often holds fewer than three distinct answers. That makes the comparison friendlier to the new method than it first looks."
+ },
+ {
+  "speaker": "A",
+  "text": "Does the list cost them the best single answer?"
+ },
+ {
+  "speaker": "B",
+  "text": "On diagnosis, yes. The first-listed answer is less often right than the single-answer model's answer. The exception is coding. There, the first-listed solution is right roughly fifty times in a hundred, against roughly thirty for the single-answer baseline, and it uses far fewer tokens. A plausible reason is that trying a few approaches in one chain helps find one that works. But 'distinct' on coding means a different syntax tree, so a renamed variable can count."
+ },
+ {
+  "speaker": "A",
+  "text": "So the diversity there may be a little generous."
+ },
+ {
+  "speaker": "B",
+  "text": "A bit, yes."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the confidences? Does listing answers with numbers automatically give you honest numbers?"
+ },
+ {
+  "speaker": "B",
+  "text": "No, and this is a clean result. Train the multi-answer model without the calibration term and its stated confidences are overconfident across the whole range. Add the Brier term and, on diagnosis, the top answer's confidence tracks its real hit rate very closely. Coding improves too, though it stays imperfect. The exception is the ambiguous trivia task. There the calibration of the top answer ends up worse than the single-answer calibrated model."
+ },
+ {
+  "speaker": "A",
+  "text": "Why would it get worse?"
+ },
+ {
+  "speaker": "B",
+  "text": "The authors attribute it to a learned prior that the confidences should sum to one. On a question where even the best set rarely contains the gold answer, the honest total is well below one. They leave a fix for future work."
+ },
+ {
+  "speaker": "A",
+  "text": "That's a nice illustration of why the penalty matters. The model learned a shape for the numbers, not just their values."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Now the other half of the question, which is text with no list of answers at all. LoVeC targets long-form generation. Ask for a paragraph about a company and every sentence is a separate claim that's right or wrong. One score for the whole paragraph hides that."
+ },
+ {
+  "speaker": "A",
+  "text": "So the model tags each sentence."
+ },
+ {
+  "speaker": "B",
+  "text": "With a score from zero to ten after each sentence, written into the output. They test two modes. In free-form tagging the model writes the text and the scores together. In iterative tagging it's handed a fixed response and scores it sentence by sentence. The second mode gives a fair comparison between methods, because the text is held constant."
+ },
+ {
+  "speaker": "A",
+  "text": "Where does the training signal come from?"
+ },
+ {
+  "speaker": "B",
+  "text": "A fact-checker. GPT-4o judges each sentence against retrieved evidence, and the model's score is rewarded for matching that verdict. With GRPO, the on-policy RL method that samples groups of outputs, the reward is log-based, so a confident wrong sentence is punished hard. A wrong sentence by itself isn't punished, though. The paper is explicit that the model is trained to flag hallucination, not to avoid it."
+ },
+ {
+  "speaker": "A",
+  "text": "And DPO?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the offline route, trained on pairs of preferred and rejected outputs. The winning response carries the fact-checker's scores and the losing one carries wrong scores. It avoids running the checker during training, so it's cheaper to set up."
+ },
+ {
+  "speaker": "A",
+  "text": "Why RL at all? You could just fine-tune on the correct scores."
+ },
+ {
+  "speaker": "B",
+  "text": "They tried, and the mechanism is interesting. They inspected which scores the model considers likely at the confidence slot. After GRPO, the probabilities respect the scale. If the top guess is nine, eight and ten rank next, and distant scores rank low. The supervised model can put a top guess of ten and then rank zero second. It has learned plausible individual numbers but not that the numbers are ordered. The reward is what teaches that."
+ },
+ {
+  "speaker": "A",
+  "text": "And the results?"
+ },
+ {
+  "speaker": "B",
+  "text": "The trained models' Brier error is well under half that of the strongest sampling-based method, LUQ. And it's about twenty times faster. LUQ needs repeated samples, so it takes about twenty minutes on their test set where the trained model takes about one. Two cautions. The gain in ranking sentences from least to most reliable is modest. The big win is calibration and speed. And the two kinds of signal combine well. Adding the sampling score improved ranking a little, so they're complementary, not rivals."
+ },
+ {
+  "speaker": "A",
+  "text": "So the connection between the two papers is moving uncertainty out of repeated sampling and into the generation itself."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, and both rely on a proper scoring reward to make the numbers honest. Whether those wins hold up against stronger baselines is the harder question."
+ },
+ {
+  "speaker": "A",
+  "text": "Let's take that. Where does the baseline comparison get shaky?"
+ },
+ {
+  "speaker": "B",
+  "text": "The headline comparison is a set from the trained multi-answer model against a set built from three independent samples of a single-answer model. Those samples are drawn with replacement and never de-duplicated. If a collapsed model says appendicitis twice, that set effectively has two members. So part of the diversity gap comes from how the baseline was constructed."
+ },
+ {
+  "speaker": "A",
+  "text": "So the opponent was handicapped before the match started."
+ },
+ {
+  "speaker": "B",
+  "text": "A bit, yes. A fairer baseline keeps sampling until it has three distinct answers. Better still is a single-answer model trained directly for pass@k. Pass@k Training for Adaptively Balancing Exploration and Exploitation of Large Reasoning Models, by Zhipeng Chen and colleagues in 2025, is one example. The paper cites that line of work and never runs it. So we don't know how much of the coverage gain survives against the closest competing objective."
+ },
+ {
+  "speaker": "A",
+  "text": "You said earlier that this reward is a different objective. Does the ambiguous trivia task show that?"
+ },
+ {
+  "speaker": "B",
+  "text": "It shows it clearly, which is the problem. That task has one gold answer, so the set reward is literally pass@K. Training lifts coverage by about ten points. But just prompting the single-answer model for a list gets most of that. So most of the lift comes from asking for a list, and the training adds the last few points. And a model trained for pass@3 doing better on pass@3 isn't surprising."
+ },
+ {
+  "speaker": "A",
+  "text": "Sharing one chain has a cost, too. If the reasoning starts wrong, all three answers inherit the mistake."
+ },
+ {
+  "speaker": "B",
+  "text": "That's a sensible worry. Independent samples can fail differently, while three answers from one chain are correlated. The comparisons we've discussed don't separate those, so diversity within a trace isn't shown to equal diversity across traces."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the claim that this is an alternative to sampling many times and picking the best?"
+ },
+ {
+  "speaker": "B",
+  "text": "There's no best-of-k baseline of that kind, and no base-model pass@k either. Yue's result says base models can beat their RL-tuned versions at high k. If the base model matches these sets, the story changes."
+ },
+ {
+  "speaker": "A",
+  "text": "Is there a cost to the answer a busy clinician actually reads first?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. On diagnosis, the first listed answer is right about 8 points out of 100 less often than with the single-answer model. The authors acknowledge that single-answer objectives win on top-1. So the list buys coverage at the price of the lead answer."
+ },
+ {
+  "speaker": "A",
+  "text": "The coding result looked like the clean win, though. The first answer improves and tokens drop."
+ },
+ {
+  "speaker": "B",
+  "text": "It's the strongest result, and I'd still hold it loosely. Uniqueness is judged by syntax tree, so a program with renamed variables can count as different. And the single baseline's first answer is a random pick among samples, where a test-based selector would be a fairer comparison. Neither dedup nor pass@k baselines were run there either."
+ },
+ {
+  "speaker": "A",
+  "text": "Calibration was the other selling point. Where does that stand?"
+ },
+ {
+  "speaker": "B",
+  "text": "Mixed. It's good on diagnosis and imperfect on coding. On the trivia task the top answer's calibration got worse than the single-answer RLCR model, and the sum-to-one explanation is plausible but untested. RLCR already showed that a Brier reward gives calibration for one answer. So the question is what the set version adds beyond RLCR plus a list prompt, and the paper doesn't isolate that."
+ },
+ {
+  "speaker": "A",
+  "text": "Then there's the data. DDXPlus is synthetic."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, so matching its gold diagnoses may partly mean learning the dataset's patterns rather than clinical reasoning. And the tables report no variance, so we can't say how stable any of these gaps are."
+ },
+ {
+  "speaker": "A",
+  "text": "Let's put LoVeC under the same lens."
+ },
+ {
+  "speaker": "B",
+  "text": "Its gains are larger and better supported, but with boundaries. Ranking quality, meaning whether low-confidence sentences are really the wrong ones, improves only modestly. The labels come from a GPT-4o fact-checker, so the model learns agreement with that checker. The models are small open ones, and the domain is factuality only."
+ },
+ {
+  "speaker": "A",
+  "text": "And Brier alone can be gamed."
+ },
+ {
+  "speaker": "B",
+  "text": "The paper shows it. A prompted baseline gets a decent Brier score on one benchmark while its ranking is near zero. A model that hedges uniformly looks calibrated and tells you nothing. You need a discrimination metric next to it. Also the unit is the sentence, and a sentence can hold several claims."
+ },
+ {
+  "speaker": "A",
+  "text": "So how do the two papers fit together in practice?"
+ },
+ {
+  "speaker": "B",
+  "text": "They're two halves of honest uncertainty. Per-answer confidence suits a bounded choice, like candidate diagnoses or ambiguous questions. Per-claim confidence suits long text, where a filter can drop the sentences the model wouldn't bet on. Neither paper tests the downstream step, though. Would a doctor choose a better test after seeing three diagnoses with numbers? We don't know."
+ },
+ {
+  "speaker": "A",
+  "text": "What would you want next?"
+ },
+ {
+  "speaker": "B",
+  "text": "Dedup-aware and pass@k-trained baselines, plus base-model best-of-k. Multiple seeds and larger models. Something to fix the sum-to-one prior. And extending the set idea beyond question answering into open-ended generation."
+ },
+ {
+  "speaker": "A",
+  "text": "So here's where I land. A model can be trained to list alternatives with calibrated confidence in one pass, and to tag its own claims, but the size of the gain over fair baselines isn't shown. Is that right?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's right. A real capability, with its size still unknown."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "B",
+  "text": "First one. Why does a reward that only checks a single answer make a model say the same diagnosis every time?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Next. Why do the stated confidences get a Brier penalty, instead of a reward for being confident and right?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "Last one. Why did reinforcement learning teach better sentence scores than simply fine-tuning on the correct scores?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it."
+ },
+ {
+  "speaker": "A",
+  "text": "Thanks for listening, everyone. See you next time."
+ }
+]
