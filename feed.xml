@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 27 Nov 2026 11:29:34 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 28 Nov 2026 02:49:06 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover.png"/>
@@ -28,9 +28,9 @@ Sources:
 - https://arxiv.org/pdf/2510.01174
 - https://arxiv.org/pdf/2606.30296
 - https://arxiv.org/pdf/2502.19400</itunes:summary>
-    <itunes:duration>0:21:13</itunes:duration>
+    <itunes:duration>0:22:02</itunes:duration>
     <itunes:explicit>false</itunes:explicit>
-    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/audio.mp3" length="10490613" type="audio/mpeg"/>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/audio.mp3" length="10580205" type="audio/mpeg"/>
     <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-paper-to-video-agents/transcript.srt" type="application/srt" language="en"/>
   </item>
 </channel>

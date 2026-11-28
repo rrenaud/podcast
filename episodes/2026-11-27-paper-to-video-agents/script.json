@@ -1,10 +1,6 @@
 [
  {
   "speaker": "A",
-  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon."
- },
- {
-  "speaker": "A",
   "text": "On November 23rd, alphaXiv posted that GLM-5.4 can turn any arXiv paper into a two-minute 3Blue1Brown-style video. Trending papers on alphaXiv now carry these videos on the homepage. That's a big claim, and I want to know how anyone does it."
  },
  {
@@ -358,6 +354,18 @@
  {
   "speaker": "B",
   "text": "Yes. Chen and colleagues' Self-Debug paper from 2023 set the standard for execution-feedback repair, and Self-Refine and Reflexion are the generic critique-and-revise baselines. The grid has a precedent too, Set-of-Mark prompting from Jianwei Yang's group at Microsoft in 2023, which overlays discrete marks so a vision model can point precisely. Whether six by six is a good choice or just a convenient one hasn't been tested."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we wrap, we asked a guest to play skeptic. Theo Marsh is here in the spirit of Rylan Schaeffer, whose work showed that emergent abilities can be an artifact of the metric you pick. Theo isn't speaking for him. He's borrowing the habit. Theo, where are the biggest holes?"
+ },
+ {
+  "speaker": "C",
+  "text": "Three. First, TeachQuiz measures a model's quiz gain, not a person's. So 'this video teaches' really means 'this video helps a language model', and nobody has run the human study. Second, the critics are vision-language models grading output from their own family, so shared blind spots score as quality. Third, there are no compute-matched baselines. Give a single prompt the same budget of retries and renders. How much of the gain survives? Until someone checks, the agent structure might just be expensive retries."
+ },
+ {
+  "speaker": "A",
+  "text": "Fair on all three, and they echo the caveats Ada raised earlier. Thanks, Theo."
  },
  {
   "speaker": "A",
