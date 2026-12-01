@@ -15,7 +15,20 @@
      "misconceptions": [
       "Calibrated just means the model gets most answers right. A weak model can be perfectly calibrated if it knows it is weak."
      ],
-     "hint": "Think about what should be true of all the answers a model labels 70 percent."
+     "hint": "Think about what should be true of all the answers a model labels 70 percent.",
+     "choices": [
+      "It assigns its highest confidence to the answers that are correct and its lowest confidence to the wrong ones, which requires the model to reach perfect accuracy on the test set.",
+      "It gets the large majority of its answers right, so that high stated confidence is nearly always backed by a correct answer on the benchmark it is tested on.",
+      "It always reports the same confidence for every answer it gives, so that its stated probabilities never vary with question difficulty and can never mislead a user.",
+      "Its stated confidence levels match how often it is actually correct, so answers it labels 70 percent confident are right about 70 percent of the time, regardless of overall accuracy."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: perfect separation of correct and wrong answers is a stronger, ranking-style property tied to accuracy, and calibration does not require perfect accuracy.",
+      "Wrong: this conflates calibration with accuracy; a weak model can be well calibrated if it knows it is weak.",
+      "Wrong: constant confidence would generally be miscalibrated unless the model's accuracy happened to equal that constant on every question, and calibration does not require uniform confidence.",
+      "Right: calibration is about stated probabilities matching empirical correctness rates, and it is distinct from accuracy."
+     ]
     },
     {
      "level": "core",
@@ -61,7 +74,20 @@
      "misconceptions": [
       "Both are trained heads. Only P(IK) is trained, and P(True) is just a prompt to the same model."
      ],
-     "hint": "One needs an answer to look at and one does not."
+     "hint": "One needs an answer to look at and one does not.",
+     "choices": [
+      "P(True) is a trained head that predicts from the question alone, before any answer exists, whether the model will get it right. P(IK) is the probability the model assigns to 'True' when it is prompted with a question and a proposed answer, using the same weights.",
+      "P(True) is the probability the model assigns to 'True' when shown a question plus a proposed answer, using the same weights as generator and grader via a prompt. P(IK) is a trained head that predicts from the question alone whether the model will answer correctly.",
+      "P(True) is a trained head that reads the question together with a proposed answer and outputs the probability it is correct, using weights separate from the generator. P(IK) is a prompted check that the same model runs on the question alone, before any answer is written.",
+      "P(True) and P(IK) are both trained heads attached to the model, and they differ only in the input they see: P(True) is trained on the question plus a proposed answer, while P(IK) is trained on the question alone and fine-tuned with a calibration objective."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: this swaps the two definitions. P(IK) is the trained head predicting from the question alone, and P(True) is the prompted check on a proposed answer.",
+      "Correct: P(True) is a prompted self-grade by the same weights over a question and proposed answer, while P(IK) is a trained head that predicts correctness from the question alone.",
+      "Wrong: this reverses the roles. P(True) is prompted rather than trained and uses the same weights as the generator, and P(IK) is the trained head.",
+      "Wrong: only P(IK) is trained. P(True) is just a prompt to the same model with no extra head or training."
+     ]
     },
     {
      "level": "core",
@@ -108,7 +134,20 @@
      "misconceptions": [
       "It is done to make answers shorter. It is done so paraphrases are not counted as disagreement."
      ],
-     "hint": "Think of 'Paris' versus 'It's Paris'."
+     "hint": "Think of 'Paris' versus 'It's Paris'.",
+     "choices": [
+      "Sampling noise from the temperature setting is averaged out across groups, so that the entropy estimate becomes independent of decoding settings and the number of samples that were drawn.",
+      "Differently worded answers with the same meaning, such as 'Paris' and 'The capital of France is Paris', would otherwise be counted as disagreement and inflate entropy for a confident model.",
+      "Long sampled answers are shortened into a canonical form, which lowers the compute cost of computing entropy over many samples and makes the estimate faster to obtain for large models.",
+      "Wrong answers are filtered out before entropy is computed, so that the remaining distribution reflects only the correct answers and the model's uncertainty about them is measured precisely."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: grouping does not remove dependence on temperature or sample count; it addresses surface-form variation in strings.",
+      "Right: grouping by meaning keeps paraphrases from looking like disagreement, so entropy reflects real uncertainty.",
+      "Wrong: the goal is not shorter answers or lower cost; it is to avoid counting paraphrases as different answers.",
+      "Wrong: grouping does not check correctness or remove wrong answers; it only merges answers with equivalent meaning."
+     ]
     },
     {
      "level": "core",
@@ -154,7 +193,20 @@
      "misconceptions": [
       "A post-trained model is just a bigger base model. The difference is the extra tuning objective, not size."
      ],
-     "hint": "One stage is only about predicting the next token."
+     "hint": "One stage is only about predicting the next token.",
+     "choices": [
+      "A base model is trained only to predict next tokens, while a post-trained model has additionally been tuned with human feedback or reinforcement learning toward preferred behavior.",
+      "A base model has fewer parameters than a post-trained model, which is simply the same architecture scaled up with extra data and more training steps on a larger corpus of text.",
+      "A base model is trained on text only, while a post-trained model is retrained from scratch on a mixture of text, images and audio so that it can respond to multimodal prompts.",
+      "A base model has no learned weights beyond its embeddings, while a post-trained model has all of its transformer layers trained for the first time using supervised labeled examples."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the difference is the additional tuning stage with a preference or reward objective, on top of next-token pretraining.",
+      "Wrong: post-training is not about size; it is an extra tuning objective applied to an existing model.",
+      "Wrong: post-training is not retraining from scratch or a change of modality; it further tunes an already pretrained model toward preferred behavior.",
+      "Wrong: a base model is fully pretrained on next-token prediction, so its transformer layers are already trained before any post-training."
+     ]
     },
     {
      "level": "core",

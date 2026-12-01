@@ -17,7 +17,20 @@
       "Variance means the gradient points in the wrong direction on average. It doesn't, because the update is unbiased.",
       "Variance is the same thing as the baseline. The baseline is one tool for reducing it, not the definition."
      ],
-     "hint": "Think about two batches that each draw a different option from the same policy."
+     "hint": "Think about two batches that each draw a different option from the same policy.",
+     "choices": [
+      "How large the gradient magnitude is on average across a whole training run; it is a problem because large steps push the policy outside the region where the gradient estimate is trustworthy.",
+      "How far the average update direction is from the true gradient; it is a problem because the model systematically learns to prefer the wrong actions.",
+      "How much the update direction fluctuates from batch to batch depending on which actions happened to be sampled; it is a problem because reliable training then needs more samples or smaller steps.",
+      "How much the reward values differ between different states in the environment; it is a problem because the policy cannot learn from rewards on very different scales."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: variance is about the spread of the estimate across batches, not the average size of the gradient.",
+      "Wrong: that describes bias, and an unbiased update by definition has the right direction on average.",
+      "Correct: variance is batch-to-batch jitter of the update, which forces more samples or smaller steps even though the average is right.",
+      "Wrong: variance of the update concerns sampling noise in the gradient estimate, not differences in reward scale across states."
+     ]
     },
     {
      "level": "core",
@@ -67,7 +80,20 @@
       "The critic is the policy that chooses actions. It only scores them.",
       "Advantage is the raw return. It is relative to the state's average."
      ],
-     "hint": "Think of it as a scorer separate from the model that picks actions."
+     "hint": "Think of it as a scorer separate from the model that picks actions.",
+     "choices": [
+      "The network that selects actions during rollouts; the advantage is the critic's probability of the chosen action, showing how likely it was.",
+      "A learned scorer that estimates the return of a state and action; the advantage is that estimate minus the state's average estimate, showing whether an action beat the typical one.",
+      "A learned scorer that estimates the return of a state and action; the advantage is that estimate on its own, showing how good the action was in absolute terms, regardless of what other actions in that state would earn.",
+      "A fixed reward function written by hand; the advantage is the total episode return, showing the overall outcome."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the critic only scores actions and does not choose them, and the advantage is not an action probability.",
+      "Right: the critic scores state-action returns, and the advantage subtracts the state's average score to show relative performance.",
+      "Wrong: the critic part is correct, but the advantage is relative to the state's average, not the raw score in absolute terms.",
+      "Wrong: a critic is learned rather than hand-written, and the advantage is a relative measure, not the raw episode return."
+     ]
     },
     {
      "level": "core",
@@ -117,7 +143,20 @@
       "The student is trained only to copy the teacher's tokens with no task reward. The RL reward is task success.",
       "The teacher is also being updated. It is frozen and used to score tokens."
      ],
-     "hint": "Two goals are in tension: succeeding at the task and resembling someone else's reasoning."
+     "hint": "Two goals are in tension: succeeding at the task and resembling someone else's reasoning.",
+     "choices": [
+      "A small student model is trained purely to reproduce a larger teacher's tokens, with the objective being to minimize divergence and no task reward being used.",
+      "A small student model and a larger teacher are trained jointly with RL so that both improve at the task while keeping their reasoning close to each other.",
+      "A small student model is trained with RL to succeed at a task while staying close to a larger teacher's reasoning, with reward being task success under a divergence constraint.",
+      "A small student model is trained with RL to maximize task success alone, using the larger teacher only afterward to evaluate how far the student's final reasoning drifted."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the RL reward is task success, so this is not pure imitation of teacher tokens.",
+      "Wrong: the teacher is frozen and used to score tokens, not updated alongside the student.",
+      "Correct: the student optimizes task success subject to a constraint on divergence from the teacher's reasoning.",
+      "Wrong: the divergence from the teacher is a constraint applied during training, not a post-hoc evaluation."
+     ]
     },
     {
      "level": "core",
@@ -167,7 +206,20 @@
       "A baseline changes which actions are best. It only shifts the reference level.",
       "A baseline can depend on the chosen action. That would change the average gradient."
      ],
-     "hint": "The update should ask 'better than what we expected?'"
+     "hint": "The update should ask 'better than what we expected?'",
+     "choices": [
+      "A number subtracted from the score that can be chosen separately for each action taken, which lets it track how good each particular action is, and still leaves the average gradient exactly the same while the noise shrinks.",
+      "A term that reshapes which actions count as best by changing the reward ordering, so the average gradient points toward a different optimum with less noise.",
+      "A number added to the score to encourage exploration, which leaves the average gradient unchanged because the extra term averages out to zero over time.",
+      "A number subtracted from the score so the update asks whether the outcome beat expectations; it may depend on the state but not the action, so the average gradient is unchanged."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: a baseline that depends on the chosen action would bias the average gradient, so it must not depend on the action.",
+      "Wrong: a baseline only shifts the reference level and does not change which actions are best or the optimum.",
+      "Wrong: a baseline is subtracted to reduce variance, not added to encourage exploration.",
+      "Right: a state-dependent, action-independent baseline leaves the expected gradient unchanged while reducing variance."
+     ]
     },
     {
      "level": "core",

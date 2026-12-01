@@ -17,7 +17,20 @@
       "The decoder head just rounds a pointwise prediction. Wrong: it generates the digits itself, and sampling it gives a distribution.",
       "A regression head is the whole model. Wrong: it is only the final stage after feature extraction."
      ],
-     "hint": "Think about what the last stage of the model has to output in each case: one value, or text."
+     "hint": "Think about what the last stage of the model has to output in each case: one value, or text.",
+     "choices": [
+      "The final stage of a model that turns a learned feature vector into a number; a decoder head writes that number out as a sequence of digit tokens, so it can express a distribution over answers",
+      "The final stage of a model that turns a learned feature vector into a number; a decoder head outputs one scalar trained on squared error, so it can express a distribution over answers",
+      "The full model from raw input to output number; a decoder head writes that number out as a sequence of digit tokens, so it can express a distribution over answers",
+      "The final stage of a model that turns a learned feature vector into a number; a decoder head rounds a pointwise prediction to a fixed number of digits, so it can express a distribution over answers"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Correct: the regression head is the last stage, and a decoder head generates the digits itself, so sampling it gives a distribution over answers.",
+      "Wrong: outputting one scalar trained on squared error describes a pointwise head, which gives a single value rather than a distribution.",
+      "Wrong: a regression head is only the final stage after feature extraction, not the whole model.",
+      "Wrong: the decoder head does not round a pointwise prediction; it generates the digits itself, and a rounded single prediction would still be one value, not a distribution."
+     ]
     },
     {
      "level": "core",
@@ -67,7 +80,20 @@
       "Cross-entropy compares the final number to the target. Wrong: it only looks at tokens.",
       "It weights early digits more than late ones. Wrong: it treats all positions alike."
      ],
-     "hint": "Focus on what unit the loss is computed over."
+     "hint": "Focus on what unit the loss is computed over.",
+     "choices": [
+      "The probability assigned to the correct token at each position, plus a penalty based on the decoded value's numeric error",
+      "The distance between the fully decoded number and the target number, computed once after the last token is written",
+      "The probability the model assigned to the correct token at each position, and nothing else; it ignores the decoded value of the whole number",
+      "The probability assigned to the correct token at each position, with earlier digits weighted more heavily because they carry more magnitude"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: cross-entropy has no numeric-error term; it does not consider the decoded value at all.",
+      "Wrong: comparing the decoded number to the target is a numeric error, which cross-entropy does not compute; it only looks at tokens.",
+      "Correct: cross-entropy scores each token by the probability given to the correct token and never looks at the decoded number.",
+      "Wrong: cross-entropy treats all token positions alike and does not weight early digits more."
+     ]
     },
     {
      "level": "core",
@@ -117,7 +143,20 @@
       "Each digit gets its own reward. Wrong: nothing happens until the last digit.",
       "The reward is the cross-entropy. Wrong: it is based on the error of the decoded number."
      ],
-     "hint": "Think about when the number can first be compared with the truth."
+     "hint": "Think about when the number can first be compared with the truth.",
+     "choices": [
+      "The input features are the policy, each digit position is an action, and the reward arrives after the last digit as the cross-entropy between the predicted and true digit distributions.",
+      "The decoder is the policy, each digit choice is an action, and the reward arrives only after the last digit, when the decoded number is compared with the truth.",
+      "The decoder is the policy, each digit choice is an action, and a reward arrives after every digit, scoring how close the partial number is to the leading digits of the true value at that step.",
+      "The loss function is the policy, each complete decoded number is an action, and the reward is the cross-entropy computed against the true digits once the full sequence has been generated."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the input features are the state, not the policy, and the reward comes from the error of the decoded number, not from cross-entropy over digit distributions.",
+      "Right: the decoder maps state (features plus digits so far) to digit actions, and the reward is only computed once the number is fully decoded and compared with the truth.",
+      "Wrong: the policy and actions are correct, but there is no per-digit reward; nothing is scored until the final digit has been chosen.",
+      "Wrong: the decoder is the policy and each digit is an action, and the reward is based on the error of the decoded number rather than on cross-entropy."
+     ]
     },
     {
      "level": "core",
@@ -167,7 +206,20 @@
       "A high rank correlation means accurate values. Wrong: it ignores scale.",
       "R squared only checks ordering. Wrong: it penalizes wrong magnitudes."
      ],
-     "hint": "Ask which metric would change if you multiplied every prediction by ten."
+     "hint": "Ask which metric would change if you multiplied every prediction by ten.",
+     "choices": [
+      "Rank correlation penalizes wrong magnitudes because it compares raw values, while R squared ignores scale and only rewards predictions that preserve the ordering of the targets.",
+      "Rank correlation and R squared both measure explained variance, but rank correlation is computed on sorted values, so a high score still implies the predicted values are numerically accurate.",
+      "Rank correlation scores how closely predicted values match the true values in magnitude, while R squared only checks whether the predictions are ordered correctly relative to each other.",
+      "Rank correlation scores whether predictions are ordered correctly and ignores scale, while R squared scores how much target variance is explained, so wrong magnitudes hurt it."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: this swaps the roles; rank correlation is the metric that ignores scale, while R squared is the one that penalizes wrong magnitudes.",
+      "Wrong: a high rank correlation does not imply accurate values, because it ignores scale entirely; predictions can be badly scaled and still rank perfectly.",
+      "Wrong: this reverses the two metrics; rank correlation ignores magnitude, and R squared penalizes wrong magnitudes rather than checking only ordering.",
+      "Right: rank correlation only cares about ordering and is blind to scale, whereas R squared measures explained variance and so is hurt by wrong magnitudes."
+     ]
     },
     {
      "level": "core",

@@ -16,7 +16,20 @@
      "misconceptions": [
       "That a human grades the reasoning steps. The reward is an automatic check of the final answer only."
      ],
-     "hint": "Think about what a program can check without any human involved."
+     "hint": "Think about what a program can check without any human involved.",
+     "choices": [
+      "A program checks the model's final answer automatically, such as by exact match, and the model gets a one if it is right and a zero if it is wrong.",
+      "A program checks that the model's reasoning follows a required format, and the model gets a one for any well-structured response whatever its answer.",
+      "A learned reward model rates how convincing the model's whole response is, and the model gets a continuous score between zero and one.",
+      "A human annotator reads the model's reasoning steps one by one, and the model gets a partial score for each step judged sound."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Correct: RLVR uses an automatic check of the single final answer and gives a binary one-or-zero reward.",
+      "Wrong: the reward depends on whether the final answer is correct, not on the formatting or structure of the reasoning.",
+      "Wrong: RLVR does not use a learned reward model scoring persuasiveness; the check is programmatic and the reward is binary.",
+      "Wrong: the reward is not given by a human grading the reasoning steps; it comes from an automatic check of the final answer only."
+     ]
     },
     {
      "level": "core",
@@ -65,7 +78,20 @@
      "misconceptions": [
       "That calibration means being right most of the time. It means confidence matches the accuracy rate."
      ],
-     "hint": "Look at the group of answers given the same stated number."
+     "hint": "Look at the group of answers given the same stated number.",
+     "choices": [
+      "The model writes its own probability in its output, and it is calibrated when it is right most of the time across all of its answers.",
+      "The model exposes its internal token probabilities, and it is calibrated when the highest-probability token is correct most of the time.",
+      "The model writes its own probability in its output, and it is calibrated when it always reports a higher confidence on correct answers than on wrong ones.",
+      "The model writes its own probability in its output, and it is calibrated when about seventy percent of the claims it labels seventy percent are actually right."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: calibration is not about being right most of the time; it is about confidence matching the accuracy rate.",
+      "Wrong: verbalized confidence is written in the output and does not expose internal token probabilities, and calibration is not about top-token accuracy.",
+      "Wrong: ranking correct answers above wrong ones is discrimination, not calibration, which requires the stated numbers to match observed accuracy.",
+      "Correct: verbalized confidence is a stated probability, and calibration means stated confidence matches the actual accuracy rate at each level."
+     ]
     },
     {
      "level": "core",
@@ -113,7 +139,20 @@
      "misconceptions": [
       "That the paragraph is either entirely right or entirely wrong. It mixes both."
      ],
-     "hint": "Think about what one number hides when some sentences are true and some are made up."
+     "hint": "Think about what one number hides when some sentences are true and some are made up.",
+     "choices": [
+      "A single confidence ignores the order in which claims appear, and since errors in a biography are concentrated in the final sentences, a position-weighted score would fix the problem without needing per-claim scoring.",
+      "A single confidence is a poor summary because language models can only be calibrated on short outputs, so any score attached to a paragraph-length generation is statistically meaningless regardless of how it is computed.",
+      "A biography contains many separate claims, some true and some invented, so one overall confidence averages them together and hides which parts are reliable, whereas a sentence-level score separates them.",
+      "A biography is either entirely right or entirely wrong, so a single confidence is redundant with simply checking whether the first sentence is correct and reporting that result as the verdict."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the issue is not claim order or errors clustering at the end; the claims differ in reliability individually, which only per-claim or per-sentence scores can capture.",
+      "Wrong: calibration is not limited to short outputs; the problem is that one number averages over heterogeneous claims, not that long outputs cannot be scored.",
+      "Right: a biography mixes true and invented claims, so a single score averages them into mush, while sentence-level scoring separates reliable from shaky parts.",
+      "Wrong: this is the misconception that a paragraph is all right or all wrong; a biography typically mixes correct and fabricated claims."
+     ]
     },
     {
      "level": "core",
@@ -161,7 +200,20 @@
      "misconceptions": [
       "That the baseline always has three distinct answers. It often has fewer."
      ],
-     "hint": "Ask what happens when the same answer is sampled twice."
+     "hint": "Ask what happens when the same answer is sampled twice.",
+     "choices": [
+      "A set built from the top three beam-search outputs of a single-answer model, whose flaw is that beams are too similar to each other and so the baseline is overconfident about its first answer.",
+      "A set built from three independent samples of a single-answer model, drawn with replacement and never de-duplicated, so a collapsed model repeating one answer yields fewer than three distinct members.",
+      "A set built from three samples of a single-answer model that are always filtered to be distinct, so the baseline reliably contains exactly three different answers and is only weaker because each answer is less accurate.",
+      "A set built from three separately trained single-answer models whose outputs are pooled, whose flaw is that training three models costs three times as much compute as the multi-answer model."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the baseline uses independent samples with replacement, not beam search, and its flaw is duplicate answers rather than beam similarity.",
+      "Right: sampling with replacement without de-duplication means a model that keeps repeating appendicitis gives fewer than three distinct answers.",
+      "Wrong: the samples are never de-duplicated, so the baseline often has fewer than three distinct answers rather than always having three.",
+      "Wrong: the baseline comes from one single-answer model sampled three times, not three separately trained models, and its flaw is duplicates rather than training cost."
+     ]
     },
     {
      "level": "core",

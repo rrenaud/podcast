@@ -17,7 +17,20 @@
       "Manim is a video generation neural network. It is an ordinary library that renders code deterministically.",
       "Manim narrates the video. Narration is handled by separate tools."
      ],
-     "hint": "Think about what the model outputs, and what turns that output into frames."
+     "hint": "Think about what the model outputs, and what turns that output into frames.",
+     "choices": [
+      "A Python animation library that renders a script of shapes, equations, positions and animations into video frames.",
+      "A text-to-speech and narration toolkit that turns the lesson script into a synchronized voiceover and then overlays it on pre-recorded slides.",
+      "A template-based slide editor that lets the model choose from a fixed set of premade scenes and fill in text, without any code being executed.",
+      "A neural video generation model that takes a text description of a lesson and synthesizes the animation frames directly, without any script being written."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Correct: Manim is a Python library originally built for 3Blue1Brown, and it deterministically renders the model's script into frames.",
+      "Wrong: narration is handled by separate tools, and Manim's role is rendering the visuals from code.",
+      "Wrong: Manim does not use fixed premade scenes; the model writes arbitrary code naming shapes, equations, positions and animations that is executed to render frames.",
+      "Wrong: Manim is not a neural network; it is an ordinary library that renders code deterministically, and the model writes the script it renders."
+     ]
     },
     {
      "level": "core",
@@ -66,7 +79,20 @@
       "If it renders without a crash, the layout is correct. Layout problems do not raise errors.",
       "The model can just reread its code to spot overlaps. The episode says that is not reliable."
      ],
-     "hint": "What can the interpreter know about the code, and what can it not know?"
+     "hint": "What can the interpreter know about the code, and what can it not know?",
+     "choices": [
+      "A script that renders without a crash has necessarily placed every object correctly, but the model may still pick poor colors or fonts, which a separate check handles.",
+      "Layout problems raise warnings in the interpreter that are usually suppressed by default, so they go unnoticed unless logging is turned up to its most verbose level.",
+      "Code that runs only proves the script executed; layout failures like stacked labels or half-empty screens are visible only in the rendered frames.",
+      "The model can reliably catch overlaps by rereading its own code, but doing so for every scene is too slow and costly to be practical at scale."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: rendering without a crash does not imply correct layout, since layout problems do not raise errors at all.",
+      "Wrong: layout problems do not raise errors or warnings that are merely hidden; the interpreter has no notion of them.",
+      "Correct: the interpreter only knows the code executed, so overlaps and empty regions can only be seen in the rendered frames.",
+      "Wrong: the episode says rereading the code to spot overlaps is not reliable, so cost is not the real issue."
+     ]
     },
     {
      "level": "core",
@@ -116,7 +142,20 @@
       "The model is fine-tuned after each task. Nothing in the weights changes.",
       "The memory is stored inside the model. It is an external database."
      ],
-     "hint": "What changes between task one and task one hundred, if not the model?"
+     "hint": "What changes between task one and task one hundred, if not the model?",
+     "choices": [
+      "The model is retrained from scratch periodically on the full history of past runs, and the memory only holds the most recent weight checkpoint.",
+      "The model's weights stay fixed, and the only thing that changes is an external database of lessons retrieved by similarity and pasted into the Coder's prompt.",
+      "The model's lessons are written into a persistent internal memory state that carries across runs, so the model itself differs on day one hundred from day one.",
+      "The model is fine-tuned in small increments after each completed task, with the updates stored as lightweight adapters that are swapped in at the next run."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: there is no retraining at all; the memory holds lessons retrieved into the prompt, not weight checkpoints.",
+      "Correct: the model is identical on day one and day one hundred, and only the retrieved database of lessons changes.",
+      "Wrong: the memory is an external database, not something stored inside the model, so the model itself does not differ.",
+      "Wrong: nothing in the weights changes, whether through full fine-tuning or adapters."
+     ]
     },
     {
      "level": "core",
@@ -166,7 +205,20 @@
       "It measures how pretty the video looks. Aesthetics are scored separately.",
       "It uses real human learners. The student is a model."
      ],
-     "hint": "Who takes the quiz, and when?"
+     "hint": "Who takes the quiz, and when?",
+     "choices": [
+      "Final accuracy: a language model with full knowledge of the concept takes a quiz after watching the video, and the score is how many answers it gets right.",
+      "Learning gain: a language model plays a student lacking the concept, takes a quiz before and after watching the video, and the score is the improvement.",
+      "Human learning gain: real students without prior knowledge take a quiz before and after watching the video, and the score is the average improvement across them.",
+      "Visual quality: a language model rates the video's aesthetics and polish on a rubric, and the score is the average rating across several viewing passes."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the score is the improvement from before to after for a model acting as if it lacks the concept, not a single post-video accuracy.",
+      "Correct: a model pretending not to know the concept is quizzed before and after the video, and the improvement is the score.",
+      "Wrong: the student is a language model, not real human learners.",
+      "Wrong: TeachQuiz does not measure how the video looks; aesthetics are scored separately."
+     ]
     },
     {
      "level": "core",

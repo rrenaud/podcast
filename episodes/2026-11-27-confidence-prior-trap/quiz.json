@@ -17,7 +17,20 @@
       "It is read from the model's token probabilities. Wrong: it is generated text, so there is no logit to rescale.",
       "It is only useful for display to users. Wrong: the episode ties it to abstention and routing decisions."
      ],
-     "hint": "Think about what a system could do differently once it knows the model is unsure."
+     "hint": "Think about what a system could do differently once it knows the model is unsure.",
+     "choices": [
+      "The model writes out, as part of its answer, an estimate of how likely that answer is to be correct, using a single black-box generation.",
+      "A separate trained verifier model reads the question and answer and outputs a score for how likely the answer is correct.",
+      "The agreement rate across many sampled answers to the same question, used as a proxy for how likely the majority answer is correct.",
+      "The model's own token probabilities for its answer, read directly from the logits and then rescaled to give a confidence score."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: it is generated text stating the model's own estimate, needs just one black-box generation, and supports abstention and routing to a stronger model.",
+      "Wrong: a separate verifier is an external scoring model, whereas verbalized confidence is written by the model itself in its own output.",
+      "Wrong: agreement across many samples is a consistency-based method that needs multiple generations, not a single written confidence.",
+      "Wrong: verbalized confidence is generated text, not a quantity read from token probabilities, so there is no logit to rescale."
+     ]
     },
     {
      "level": "core",
@@ -67,7 +80,20 @@
       "The reward is applied to all possible outputs. Wrong: only sampled responses are scored.",
       "On-policy means the model learns from human demonstrations. Wrong: it learns from its own samples."
      ],
-     "hint": "Who produces the responses that get scored?"
+     "hint": "Who produces the responses that get scored?",
+     "choices": [
+      "The model's reward is applied to every possible output in the vocabulary, so a behavior it never samples still receives a positive gradient through the shared softmax and gradually becomes more likely.",
+      "The model learns from samples drawn by an earlier reference checkpoint, so a behavior it never produces now can still be pushed up if the reference checkpoint produced it.",
+      "The model learns from a fixed set of human-written demonstrations, so a behavior absent from its own samples can still be pushed up whenever it appears in the demonstration data.",
+      "The model learns only from responses it sampled itself, scored relative to the group average, so a behavior it never samples is never pushed up."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: only sampled responses are scored and updated, so unsampled outputs get no direct reward signal.",
+      "Wrong: on-policy means samples come from the current model, not from an earlier reference checkpoint.",
+      "Wrong: on-policy learning uses the model's own samples, not human demonstrations, which is closer to supervised fine-tuning.",
+      "Correct: on-policy learning uses only the model's own sampled group, and an unsampled behavior gets no upward push."
+     ]
     },
     {
      "level": "core",
@@ -167,7 +193,20 @@
       "Any nonzero probability counts as support. Wrong: that would include everything under a softmax.",
       "Support is the same as average accuracy. Wrong: it counts reachable questions, not per-sample success."
      ],
-     "hint": "Think about a solution you would never sample in practice."
+     "hint": "Think about a solution you would never sample in practice.",
+     "choices": [
+      "It is the set of questions where the model assigns any nonzero probability to a correct solution, with a sampling budget used only to estimate that probability more precisely in practice.",
+      "It is the set of questions where a model gets at least one verified success within a stated sampling budget, because a solution with tiny but nonzero probability is never practically reachable.",
+      "It is the model's average per-sample accuracy over a benchmark, with a sampling budget fixing how many samples are drawn per question so the average is comparable across models.",
+      "It is the set of questions where the model's majority-vote answer across a stated sampling budget is correct, because a single lucky sample should not count as access to a solution."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: nonzero probability would include nearly everything under a softmax, so the budget is part of the definition, not just an estimation aid.",
+      "Correct: support means practical access, at least one verified success within the budget, not theoretical possibility.",
+      "Wrong: support counts reachable questions, not per-sample success rate, so it is not average accuracy.",
+      "Wrong: support needs only one verified success within the budget, not a majority-vote correct answer."
+     ]
     },
     {
      "level": "core",

@@ -17,7 +17,20 @@
       "Calibrated means the model is usually correct. It does not: a model can be calibrated and still often wrong, as long as it says so.",
       "Calibrated means confidence is always high. It means confidence matches accuracy, whatever the level."
      ],
-     "hint": "Group the answers by the confidence the model stated, then ask how often each group was right."
+     "hint": "Group the answers by the confidence the model stated, then ask how often each group was right.",
+     "choices": [
+      "Among all answers the model gives, the fraction that are correct is high, so stated confidence is usually justified.",
+      "The model reports a higher confidence on its correct answers than on its incorrect answers, so confidence ranks them well.",
+      "The model reports a high confidence level on nearly every answer, so its stated confidence is consistently strong.",
+      "Among all answers given at a stated confidence level, the fraction that are correct matches that confidence level."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: calibration is not about overall accuracy; a model can be often wrong and still calibrated if it says so with low confidence.",
+      "Wrong: that describes discrimination (ranking right above wrong), which is a different property from the confidence level matching the accuracy.",
+      "Wrong: calibration does not require high confidence; it requires confidence to match accuracy at whatever level is stated.",
+      "Right: calibration means the actual hit rate at each stated confidence equals that confidence, so 70% claims are right about 70% of the time."
+     ]
     },
     {
      "level": "core",
@@ -67,7 +80,20 @@
       "The two functions are one for accuracy and one for length. They are the right-answer and wrong-answer payouts.",
       "The reward depends only on whether the answer is correct. That is only the correctness-only special case."
      ],
-     "hint": "Think of one payout table indexed by the stated confidence, with one column per outcome."
+     "hint": "Think of one payout table indexed by the stated confidence, with one column per outcome.",
+     "choices": [
+      "One function pays for answer accuracy and the other pays for answer length, and both depend on the stated confidence.",
+      "One function pays when the answer is right and the other pays when it is wrong, and both depend only on correctness, not on confidence.",
+      "One function pays when the answer is right and the other pays when it is wrong, and both depend on the stated confidence.",
+      "One function pays when the model answers and the other pays when it abstains, and both depend on the question's difficulty."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the two functions are not accuracy and length terms; they are split by whether the answer was right or wrong.",
+      "Wrong: depending only on correctness is just the correctness-only special case, which pays one or zero and ignores the stated number.",
+      "Right: f and g are the right-answer and wrong-answer payouts, each a function of the confidence the model stated.",
+      "Wrong: the split is by correctness, not answering versus abstaining, and the dependence is on stated confidence, not difficulty."
+     ]
     },
     {
      "level": "core",
@@ -117,7 +143,20 @@
       "The threshold is the model's accuracy on the dataset. It is a user preference.",
       "The model should always answer and let the user ignore it. The threshold governs when to answer or abstain."
      ],
-     "hint": "Picture two users, one who hates errors and one who accepts any guess, and ask when each wants an answer."
+     "hint": "Picture two users, one who hates errors and one who accepts any guess, and ask when each wants an answer.",
+     "choices": [
+      "A cutoff the user sets for how sure the model must be; the model should always answer anyway and the user can ignore low-confidence replies.",
+      "The model's overall accuracy on the dataset; the model should answer when a question looks similar to ones it got right.",
+      "A cutoff the user sets for how sure the model must be before answering; the model should answer when its confidence exceeds it.",
+      "A cutoff fixed by the model's training data; the model should answer when its confidence falls below it so errors get flagged."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the threshold exists to govern when to answer or abstain, so the model should not answer regardless of it.",
+      "Wrong: the threshold is a user preference, not a measure of the model's dataset accuracy.",
+      "Right: the threshold is a user preference for how sure is sure enough, and answering exactly when confidence exceeds it is the rational policy.",
+      "Wrong: the threshold comes from the user, not the training data, and the model answers when confidence is above it, not below."
+     ]
     },
     {
      "level": "core",
@@ -167,7 +206,20 @@
       "A low calibration error means confidence is useful for choosing answers. It can be perfectly calibrated and still not discriminate.",
       "AUC measures how accurate the answers are. It measures how well confidence ranks them."
      ],
-     "hint": "One compares right and wrong answers to each other, and the other compares stated levels to outcomes."
+     "hint": "One compares right and wrong answers to each other, and the other compares stated levels to outcomes.",
+     "choices": [
+      "The fraction of answers that are correct at each confidence level, so it measures whether stated confidence matches observed accuracy; calibration error instead checks how well confidence ranks correct answers above wrong ones across the whole set",
+      "The overall accuracy of the model's answers averaged across all confidence thresholds, so it measures how often the answers are right; calibration error instead checks how well confidence ranks correct answers above wrong ones",
+      "The probability that a randomly chosen correct answer received higher confidence than a randomly chosen wrong one, so it measures how well confidence ranks answers; calibration error is the same quantity, and a low value of either guarantees that confidence is useful for choosing between answers",
+      "The probability that a randomly chosen correct answer received higher confidence than a randomly chosen wrong one, so it measures how well confidence separates right from wrong; calibration error instead checks whether stated confidence levels match the actual rate of being right"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: this swaps the two metrics. Matching confidence to observed accuracy is what calibration error measures, not AUC, which measures ranking.",
+      "Wrong: AUC does not measure answer accuracy. It measures how well confidence ranks correct answers above wrong ones, independent of how many answers are right.",
+      "Wrong: AUC and calibration error are different quantities. A model can be perfectly calibrated and still have confidence that does not discriminate right from wrong, so low calibration error does not guarantee a good AUC.",
+      "Correct: confidence AUC is a ranking measure of how well confidence separates right from wrong, while calibration error measures whether confidence levels match the actual rate of being right, so they answer different questions."
+     ]
     },
     {
      "level": "core",
