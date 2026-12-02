@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Tue, 01 Dec 2026 04:00:38 +0000</lastBuildDate>
+  <lastBuildDate>Wed, 02 Dec 2026 03:58:11 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover.png"/>
@@ -14,6 +14,23 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Tree Training: Reusing Shared Prefixes to Accelerate Agentic LLM Training</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-01-tree-training</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-01-tree-training/</link>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+    <description><![CDATA[<p>This episode examines Tree Training, a method for cutting the wasted compute in agentic LLM training. Agent runs produce trajectory trees rather than flat sequences: parallel tool calls, stripped reasoning tokens, sub-agents, context rewriting and retokenization drift all create branches that share a long prefix. Standard pipelines flatten each root-to-leaf path into its own sequence, so the shared prefix is pushed through the forward and backward pass once per branch. Sequence packing only removes padding, not this repetition. The discussion explains why inference-style prefix caching doesn&#x27;t carry over to training, since a prefix token&#x27;s gradient is the sum of contributions from every branch through it. It then walks through the paper&#x27;s fix: a per-token weight equal to the number of paths through a token divided by the total number of paths, which makes a single pass over unique tokens match the averaged per-branch loss and gradients exactly. Listeners get a clear, worked three-leaf example, a link to exact tree-structured sums in other settings, and the point that the savings depend on how much prefix the trajectories actually share.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-01-tree-training/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-01-tree-training/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2511.00413">https://arxiv.org/pdf/2511.00413</a></p>]]></description>
+    <itunes:summary>This episode examines Tree Training, a method for cutting the wasted compute in agentic LLM training. Agent runs produce trajectory trees rather than flat sequences: parallel tool calls, stripped reasoning tokens, sub-agents, context rewriting and retokenization drift all create branches that share a long prefix. Standard pipelines flatten each root-to-leaf path into its own sequence, so the shared prefix is pushed through the forward and backward pass once per branch. Sequence packing only removes padding, not this repetition. The discussion explains why inference-style prefix caching doesn't carry over to training, since a prefix token's gradient is the sum of contributions from every branch through it. It then walks through the paper's fix: a per-token weight equal to the number of paths through a token divided by the total number of paths, which makes a single pass over unique tokens match the averaged per-branch loss and gradients exactly. Listeners get a clear, worked three-leaf example, a link to exact tree-structured sums in other settings, and the point that the savings depend on how much prefix the trajectories actually share.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-01-tree-training/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2511.00413</itunes:summary>
+    <itunes:duration>0:17:23</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-01-tree-training/audio.mp3" length="13623333" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-01-tree-training/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Teaching Language Models to Report Several Answers With Calibrated Confidence</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-beyond-the-mode</guid>

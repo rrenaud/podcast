@@ -1,0 +1,14 @@
+{
+ "slug": "2026-12-01-tree-training",
+ "title": "Tree Training: Reusing Shared Prefixes to Accelerate Agentic LLM Training",
+ "summary": "This episode examines Tree Training, a method for cutting the wasted compute in agentic LLM training. Agent runs produce trajectory trees rather than flat sequences: parallel tool calls, stripped reasoning tokens, sub-agents, context rewriting and retokenization drift all create branches that share a long prefix. Standard pipelines flatten each root-to-leaf path into its own sequence, so the shared prefix is pushed through the forward and backward pass once per branch. Sequence packing only removes padding, not this repetition. The discussion explains why inference-style prefix caching doesn't carry over to training, since a prefix token's gradient is the sum of contributions from every branch through it. It then walks through the paper's fix: a per-token weight equal to the number of paths through a token divided by the total number of paths, which makes a single pass over unique tokens match the averaged per-branch loss and gradients exactly. Listeners get a clear, worked three-leaf example, a link to exact tree-structured sums in other settings, and the point that the savings depend on how much prefix the trajectories actually share.",
+ "date": "2026-12-01",
+ "duration": 1043.1,
+ "bytes": 13623333,
+ "sources": [
+  "https://arxiv.org/pdf/2511.00413"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}
