@@ -1,0 +1,280 @@
+1
+00:00:01,000 --> 00:00:03,399
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:03,399 --> 00:00:38,359
+[Hal Turing] This one is for listeners who are about to read calibration papers and need the toolkit first. Papers tend to report ECE, Brier score and AUROC side by side, and each of those can mislead when read alone. The anchor is "On Calibration of Modern Neural Networks," by Chuan Guo and colleagues at Cornell, ICML 2017, the classic reference for temperature scaling. It asks whether modern deep networks are worse calibrated than older ones, and whether a simple post-hoc fix can repair their confidence without touching accuracy.
+
+3
+00:00:38,359 --> 00:00:55,079
+[Dr. Ada Shannon] Start with the word itself, because everything else hangs on it. Calibration is about levels. If a model says 0.7 on a thousand predictions, about seven hundred should be right. That's a different question from whether the model is accurate.
+
+4
+00:00:55,079 --> 00:00:59,640
+[Hal Turing] So what's the other property? You've got levels, and then there's ranking.
+
+5
+00:00:59,640 --> 00:01:29,879
+[Dr. Ada Shannon] Discrimination. Does the model give higher confidence to answers it gets right than to answers it gets wrong? That's order, not levels. The two come apart in both directions. Take a forecaster who answers every question with the overall base rate, say forty-five percent. It's perfectly calibrated, because it's right forty-five percent of the time when it says forty-five. And it's useless, because it never separates easy questions from hard ones.
+
+6
+00:01:29,879 --> 00:01:34,679
+[Hal Turing] And the reverse is a model that ranks perfectly but every number is too high.
+
+7
+00:01:34,679 --> 00:01:43,879
+[Dr. Ada Shannon] Right. Useful for sorting, wrong as a probability. You need both properties, and a single metric usually only checks one.
+
+8
+00:01:43,879 --> 00:01:47,319
+[Hal Turing] Which brings us to the metrics. Where does Brier fit?
+
+9
+00:01:47,319 --> 00:02:16,840
+[Dr. Ada Shannon] Brier is the mean squared gap between the stated probability and the zero-or-one outcome. Lower is better. It splits into reliability, which is calibration error, minus resolution, which is the discrimination credit, plus uncertainty, the irreducible noise in the outcome. The base-rate forecaster has no reliability error and no resolution. On a fifty-fifty task it scores about a quarter, and that's the bar to beat.
+
+10
+00:02:16,840 --> 00:02:20,680
+[Hal Turing] You said it's a proper scoring rule. What does that buy you?
+
+11
+00:02:20,680 --> 00:02:35,240
+[Dr. Ada Shannon] A proper rule is one where your expected score is best when you report your true probability. There's no payoff for shading the number up or down. Brier and log loss are proper. ECE is not.
+
+12
+00:02:35,240 --> 00:02:39,400
+[Hal Turing] Then walk me through ECE, since that's the one papers headline.
+
+13
+00:02:39,400 --> 00:03:29,319
+[Dr. Ada Shannon] You sort predictions into confidence bins. Within each bin you compare accuracy to average confidence, then average those gaps weighted by how many predictions fall in the bin. Guo et al. use fifteen equal-width bins. The reliability diagram is the picture of the same thing: accuracy against stated confidence, where calibrated means on the diagonal. Two problems. The base-rate forecaster scores near zero, so ECE can be satisfied by a model that says nothing. And it depends on the binning and the sample size. A small test set gives a noisy, upward-biased estimate, so small differences between methods can just be noise. Reliability diagrams also don't show how many samples sit in each bin.
+
+14
+00:03:29,319 --> 00:03:32,759
+[Hal Turing] And AUROC is the mirror image?
+
+15
+00:03:32,759 --> 00:04:08,919
+[Dr. Ada Shannon] Yes. It's the probability that a random correct answer gets higher confidence than a random wrong one. Chance is 0.5. It only sees order, so any monotone rescaling of the confidences leaves it untouched. A model that's wildly overconfident can have a beautiful AUROC. So ECE says whether the levels are honest, AUROC says whether the ordering is informative, and Brier mixes both. Good ECE with AUROC near chance is an honest but useless forecaster.
+
+16
+00:04:08,919 --> 00:04:13,559
+[Hal Turing] Okay, so what did Guo et al. actually observe that started all this?
+
+17
+00:04:13,559 --> 00:04:38,359
+[Dr. Ada Shannon] The motivating picture is CIFAR-100, an image dataset with a hundred classes. They compare an old small network, LeNet, with a 110-layer ResNet. The ResNet gets far more answers right. But its stated confidence runs well ahead of its accuracy, while LeNet's confidence is about right. Accuracy improved and calibration got worse.
+
+18
+00:04:38,359 --> 00:04:43,319
+[Hal Turing] Is that a clean comparison, though? Those networks differ in a lot more than depth.
+
+19
+00:04:43,319 --> 00:04:54,279
+[Dr. Ada Shannon] They do. It's one pair of models on one dataset, so treat it as motivation, not proof. The paper's sweeps try to do better, and we'll get to those.
+
+20
+00:04:54,279 --> 00:04:57,559
+[Hal Turing] Why should someone care outside a benchmark table?
+
+21
+00:04:57,559 --> 00:05:24,199
+[Dr. Ada Shannon] Anywhere a probability gets consumed downstream. Selective prediction means abstaining on the least confident cases, or deferring them to a human. That needs both properties. The ranking has to put the shaky cases at the bottom, and the levels have to be trustworthy if you set a threshold like "act above 0.9." The same worry applies to language models that state a confidence in text.
+
+22
+00:05:24,199 --> 00:05:31,879
+[Hal Turing] Back to the ResNet, then. Why would a better network end up overconfident? You'd think more accuracy means more honest numbers.
+
+23
+00:05:31,879 --> 00:05:54,279
+[Dr. Ada Shannon] The paper's proposed mechanism is about the loss. Training minimizes negative log likelihood, which is cross-entropy. Once the network classifies every training example correctly, the loss isn't zero. It can still go down if the network says it's even more sure. So it keeps pushing confidence up on examples it already gets right.
+
+24
+00:05:54,279 --> 00:05:57,319
+[Hal Turing] So the training loss rewards swagger.
+
+25
+00:05:57,319 --> 00:06:20,759
+[Dr. Ada Shannon] After the point where there's nothing left to learn, yes. And the evidence is a training curve. On CIFAR-100, after the learning rate drops, test error keeps improving, from about twenty-nine percent to about twenty-seven. Over the same stretch, test NLL gets worse. Accuracy gains two points while the probabilities degrade.
+
+26
+00:06:20,759 --> 00:06:23,879
+[Hal Turing] That's one model on one schedule, right?
+
+27
+00:06:23,879 --> 00:06:33,719
+[Dr. Ada Shannon] One model, one schedule. But it shows that when you stop training changes calibration all by itself. That matters for the next part of the paper.
+
+28
+00:06:33,719 --> 00:06:35,879
+[Hal Turing] The architecture sweeps.
+
+29
+00:06:35,879 --> 00:06:57,479
+[Dr. Ada Shannon] They vary one factor at a time: depth, width, batch normalization, weight decay. Deeper and wider networks looked worse calibrated. Batch norm looked worse. Less weight decay looked worse. The authors say plainly that they can't claim causality. These are correlations from sweeps, and I'd treat them that way.
+
+30
+00:06:57,479 --> 00:07:02,279
+[Hal Turing] Fine. Then the fix. What do you do about an overconfident network?
+
+31
+00:07:02,279 --> 00:07:35,079
+[Dr. Ada Shannon] Post-hoc recalibration. You leave the trained network alone and learn a small map from its scores to better probabilities, using a held-out labelled validation set. There's a family of these. Histogram binning groups the scores into bins and replaces each score with the accuracy in its bin. Isotonic regression fits the best non-decreasing step function, using an algorithm called pool-adjacent-violators. Platt scaling is logistic regression on the score, so a slope and an offset.
+
+32
+00:07:35,079 --> 00:07:37,959
+[Hal Turing] And Guo's contribution is the simplest of them?
+
+33
+00:07:37,959 --> 00:07:57,799
+[Dr. Ada Shannon] A multiclass simplification of Platt. Temperature scaling divides all the logits by one number, T, fit by minimizing NLL on the validation set. If T is above one, the softmax flattens. The top class stays the top class, but its probability comes down.
+
+34
+00:07:57,799 --> 00:08:00,199
+[Hal Turing] So accuracy can't change.
+
+35
+00:08:00,199 --> 00:08:19,719
+[Dr. Ada Shannon] Right. The argmax is untouched, and so is the ranking of confidences. AUROC stays put. That's the point, and it's also the limit. Every one of these maps is monotone. They can pull the levels back into line, but they can't create a distinction the network never made.
+
+36
+00:08:19,719 --> 00:08:26,679
+[Hal Turing] So a model that can't separate its right answers from its wrong ones stays that way, just with more modest numbers.
+
+37
+00:08:26,679 --> 00:08:38,679
+[Dr. Ada Shannon] Yes. And the validation set has to look like the test data. The paper assumes they're drawn from the same distribution. Remember that assumption, because it carries a lot of weight later.
+
+38
+00:08:38,679 --> 00:08:40,359
+[Hal Turing] What did the results look like?
+
+39
+00:08:40,359 --> 00:08:55,879
+[Dr. Ada Shannon] On the CIFAR-100 ResNet, calibration error starts around sixteen and a half percent. One temperature takes it to about one percent. Across the vision tasks, that single parameter beats or matches the more flexible methods.
+
+40
+00:08:55,879 --> 00:08:59,799
+[Hal Turing] More flexible should do at least as well on the validation set, though.
+
+41
+00:08:59,799 --> 00:09:19,639
+[Dr. Ada Shannon] On the data it's fit to, sure. But the version that learns a full matrix of weights on the logits ends up worse than doing nothing on the many-class problems. It has too many parameters for the validation data. The authors argue the miscalibration is intrinsically low dimensional, so one number captures most of it.
+
+42
+00:09:19,639 --> 00:09:25,959
+[Hal Turing] I'd want one caveat before taking that to the bank. Not every row is a clean win, is it?
+
+43
+00:09:25,959 --> 00:09:45,159
+[Dr. Ada Shannon] No. On some datasets the binning and isotonic methods are close or better, and on the text task there's no clear winner. The big gap, uncalibrated versus temperature-scaled, is not in doubt. Gaps of a percent or two between methods are a different matter, and I'll come back to why.
+
+44
+00:09:45,159 --> 00:09:48,519
+[Hal Turing] What about the practical side? Is it a hassle to add?
+
+45
+00:09:48,519 --> 00:10:05,879
+[Dr. Ada Shannon] That's the real selling point. It's one parameter. You fit it quickly on saved logits, with no retraining, and you can bolt it onto an existing pipeline. A fix that cheap, which removes most of the problem, becomes the default. That's why people still cite this paper.
+
+46
+00:10:05,879 --> 00:10:13,719
+[Hal Turing] Part of me wants to defend the architecture story. Deeper and wider networks looked worse calibrated. What's wrong with that evidence?
+
+47
+00:10:13,719 --> 00:10:33,799
+[Dr. Ada Shannon] It's one factor at a time, on CIFAR-100, and nothing controls for training length or for where the loss starts turning upward. The training curve showed that stopping time alone moves calibration. So "bigger is worse" could just mean "bigger models were trained past the point where the probabilities were best."
+
+48
+00:10:33,799 --> 00:10:35,159
+[Hal Turing] And batch norm?
+
+49
+00:10:35,159 --> 00:11:02,519
+[Dr. Ada Shannon] That rests on a single small convolutional network. It's also tangled up with weight decay. Batch norm makes the network insensitive to the overall scale of its weights, so weight decay stops acting as plain regularization and instead changes the effective learning rate. You can't cleanly separate the two effects. The paper also doesn't show the effect surviving in the ResNets and DenseNets that fill its main table.
+
+50
+00:11:02,519 --> 00:11:06,199
+[Hal Turing] Then the measurement side. Is the main table solid?
+
+51
+00:11:06,199 --> 00:11:40,199
+[Dr. Ada Shannon] The headline gap is solid. The fine print is weaker. Every dataset uses the same number of bins, but the test sets run from roughly three thousand images for Birds to about twenty-six thousand for SVHN, so the estimate is noisier on some than others. There are no intervals and no repeated runs. A gap of a percent or two between methods may be noise. So read ECE beside Brier and AUROC, and put bootstrap intervals on paired comparisons over the same questions.
+
+52
+00:11:40,199 --> 00:11:42,999
+[Hal Turing] Is any of this still true for current models?
+
+53
+00:11:42,999 --> 00:12:11,719
+[Dr. Ada Shannon] Less than the title suggests. Minderer and colleagues, Revisiting the Calibration of Modern Neural Networks, 2021, found that pretrained non-convolutional models like vision transformers and MLP-Mixers are much better calibrated, even under shift. Model family mattered more than size. The paper's models are all older convnets, with none of the transformers or large-scale pretraining that came later.
+
+54
+00:12:11,719 --> 00:12:18,039
+[Hal Turing] And the shift part? Their own motivating examples were things like self-driving and medical triage.
+
+55
+00:12:18,039 --> 00:12:50,519
+[Dr. Ada Shannon] That's where the i.i.d. assumption breaks. Ovadia and colleagues, Can You Trust Your Model's Uncertainty? Evaluating Predictive Uncertainty Under Dataset Shift, 2019, showed calibration degrades under shift, including after temperature scaling. The temperature was fit for the wrong world. For a training-time alternative, Mukhoti and colleagues, Calibrating Deep Neural Networks using Focal Loss, 2020, attack the same overconfidence without needing a held-out set.
+
+56
+00:12:50,519 --> 00:12:57,159
+[Hal Turing] One thing nags me. Temperature scaling keeps the ranking fixed. Is that always the safe choice?
+
+57
+00:12:57,159 --> 00:13:17,559
+[Dr. Ada Shannon] It's safe for accuracy, but it also can't help ranking. If a model separates right from wrong badly, no monotone map repairs that. And the paper never reports AUROC, so you can't tell how much of the ECE gain is the model getting less confident on average and how much is better separation.
+
+58
+00:13:17,559 --> 00:13:22,359
+[Hal Turing] Which matters for language models, where the confidence is a number the model writes.
+
+59
+00:13:22,359 --> 00:13:46,519
+[Dr. Ada Shannon] Right. There are no logits to divide and no fixed label set. A model can have well-behaved token probabilities while the single number it states in text is poorly calibrated, or the other way around. So you have to say which readout you evaluated. And if post-training collapses the stated number to a near-constant, there's no ranking left for any map to rescue.
+
+60
+00:13:46,519 --> 00:13:49,959
+[Hal Turing] What would you tell someone reading a calibration paper tomorrow?
+
+61
+00:13:49,959 --> 00:14:09,159
+[Dr. Ada Shannon] Fit recalibration on labels from the deployment distribution. Ask for Brier and AUROC next to ECE. Look for intervals. And remember that a near-chance model, once rescaled, lands at about the base-rate Brier score. It's calibrated and useless.
+
+62
+00:14:09,159 --> 00:14:13,079
+[Hal Turing] So what does the paper establish, and where does it stop?
+
+63
+00:14:13,079 --> 00:14:25,879
+[Dr. Ada Shannon] It establishes that the convolutional networks of that era were overconfident in-distribution, and that one temperature repairs most of it. It stops at levels only, with same-distribution labels.
+
+64
+00:14:25,879 --> 00:14:41,479
+[Hal Turing] So the takeaway is that a confidence number has to be judged on two separate questions: does it rank right, and are its levels honest. A fix like temperature scaling only touches the levels, and only when it's fit on labels from the setting you'll deploy in.
+
+65
+00:14:41,479 --> 00:14:47,719
+[Hal Turing] Before we sign off, I have a few questions to check understanding. Pause the episode if you want more time.
+
+66
+00:14:47,719 --> 00:14:59,599
+[Dr. Ada Shannon] First question. What is the difference between a model being calibrated and a model discriminating well?
+
+67
+00:14:59,599 --> 00:15:13,399
+[Hal Turing] Next one. Why does training with cross-entropy push a network toward overconfidence, even after it classifies every training example correctly?
+
+68
+00:15:13,399 --> 00:15:26,559
+[Dr. Ada Shannon] Last question. Why does temperature scaling leave accuracy and ranking unchanged, and what limit does that create?
+
+69
+00:15:26,559 --> 00:15:35,919
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+70
+00:15:35,919 --> 00:15:41,359
+[Hal Turing] Thanks for walking us through the toolkit, Ada, and thanks to everyone for listening. Until next time.
+

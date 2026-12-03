@@ -1,0 +1,279 @@
+{
+ "title": "Does calibration training create doubt or connect it?",
+ "ideas": [
+  {
+   "idea": "Calibration training may only connect doubt the model already has to the confidence number it writes, rather than teaching the model that it is wrong.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between stated confidence and a probability read off a model's internals?",
+     "reference_answer": "Stated confidence is a number or phrase the model writes, like \"I'm 80% sure.\" A probability read off internals comes from the model's own activations or output distribution. Calibration asks whether the written number matches how often answers are actually right.",
+     "key_points": [
+      "Stated confidence is text the model writes",
+      "Internal probabilities come from activations or the output distribution",
+      "Calibration means the number matches real accuracy"
+     ],
+     "misconceptions": [
+      "Stated confidence is just the softmax probability of the answer token. The episode treats it as a separate written output.",
+      "Calibration means the model is always highly confident. It means the number tracks correctness."
+     ],
+     "hint": "Think about where each number lives: on the page the model writes, or inside the network.",
+     "choices": [
+      "The softmax probability the model assigns to its first answer token, rescaled to a percentage so that users can read it easily.",
+      "A classifier trained on frozen hidden activations to predict whether the model's answer is correct, reported as a score.",
+      "The share of sampled answers to the same question that agree in meaning, which measures how much the model hedges.",
+      "A number or phrase the model writes, as opposed to a probability read from its internals."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: that is an internal output probability, not something the model writes as its stated confidence.",
+      "Wrong: that describes a linear probe, which reads internals rather than being the stated number.",
+      "Wrong: that describes semantic uncertainty, a measure across sampled answers, not stated confidence.",
+      "Right: it is the written number or phrase, separate from internal probabilities."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the episode frame the choice as 'reconnect versus create', and what does the untrained RLVR model's behavior suggest about it?",
+     "reference_answer": "RLVR rewards only correct answers, so the model tends to write top confidence whatever it internally holds. The project's lens readouts show hedge words like 'unsure' in middle layers on wrong answers while the written number stays at the top. That fits the idea that doubt exists inside and training links it to the number. For this model the evidence is only correlational.",
+     "key_points": [
+      "RLVR gives no reward for honest confidence",
+      "Mid-layer hedge words appear on wrong answers while the number stays high",
+      "Training may link existing doubt to the output",
+      "The evidence on this model is correlational"
+     ],
+     "misconceptions": [
+      "Calibration training must create doubt from scratch. The episode's favored reading is that doubt already exists.",
+      "The evidence proves reconnection. It is a well-motivated hypothesis, not a finding."
+     ],
+     "hint": "Picture the student who suspects the answer is shaky but writes 'definitely'."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose a trained confidence head has no internal doubt on some wrong answers. What would the reconnect story predict about those errors, and what would fix them?",
+     "reference_answer": "The story predicts the head cannot flag them, because it can only surface doubt that exists. The episode notes the worst leftover errors read as 'match' and 'straightforward' in lens readouts. Fixing them would need new knowledge in the model, not better wiring. The episode calls this a pointer, not a proven mechanism.",
+     "key_points": [
+      "Training can only surface existing doubt",
+      "Errors that look like clean matches carry no doubt to report",
+      "The fix is new knowledge, not rewiring",
+      "This rests on lens readouts, so it is only suggestive"
+     ],
+     "misconceptions": [
+      "More calibration training would eventually flag every error. Without internal doubt there is nothing to surface.",
+      "These errors prove the lens is broken. The episode treats them as consistent with the reconnect story."
+     ],
+     "hint": "Consider what a wire can carry when the source signal is absent."
+    }
+   ]
+  },
+  {
+   "idea": "In Gemma, confidence is computed and cached while the answer is written, then retrieved and routed to the written number, rather than computed just in time.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What are the 'just-in-time' and 'cached' hypotheses for how a model produces a stated confidence?",
+     "reference_answer": "Just-in-time says the model works out its confidence only when the confidence question arrives. Cached says it computes confidence while writing the answer, stores it, and retrieves it later when writing the number. If it is cached, there is a specific place to look.",
+     "key_points": [
+      "Just-in-time computes at question time",
+      "Cached computes during the answer and stores it",
+      "Cached implies a specific location to find it"
+     ],
+     "misconceptions": [
+      "Cached means the confidence is memorized from training data. It means stored during this answer.",
+      "Both hypotheses say the same thing about timing."
+     ],
+     "hint": "The two differ in when the confidence is worked out.",
+     "choices": [
+      "Just-in-time computes confidence when the question arrives, while cached computes it during the answer and retrieves it later.",
+      "Just-in-time means the model hedges with words like 'unsure', while cached means it writes a numeric probability such as '80%' at the end.",
+      "Just-in-time means confidence comes from the answer tokens' log-probabilities, while cached means it comes from a separate classifier trained on frozen activations.",
+      "Just-in-time means the model memorizes confidence values during training and looks them up, while cached means it recomputes them for each new question from scratch."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the difference is when the confidence is computed and whether it is stored for later.",
+      "Wrong: the hypotheses are about timing of computation, not wording versus numbers.",
+      "Wrong: that mixes up the hypotheses with log-probability baselines and probes, which are different topics.",
+      "Wrong: neither hypothesis is about memorizing values during training; both concern computation within a single run."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How did the interventions show that confidence is assembled during the answer rather than at the confidence question?",
+     "reference_answer": "Blocking the confidence colon from attending to the question and answer tokens changed almost nothing. Blocking the answer tokens from feeding the post-answer newline broke confidence, at earlier layers than the colon step. So the order is answer, then newline, then colon, which means the doubt is built before anyone asks for it.",
+     "key_points": [
+      "Blocking the colon's attention to question and answer changed little",
+      "Blocking answer tokens into the post-answer newline broke confidence",
+      "The order is answer, newline, colon",
+      "Confidence is built before the question arrives"
+     ],
+     "misconceptions": [
+      "The colon position computes confidence from the full question. Blocking its view of the question barely mattered.",
+      "Probing alone showed this. Probes cannot show caching; interventions did."
+     ],
+     "hint": "Ask which attention connections mattered when they were cut."
+    },
+    {
+     "level": "stretch",
+     "question": "The RLVR reasoning models write a long chain of thought before answering. How might that complicate the cached picture, and what would you test?",
+     "reference_answer": "Kumaran's setup used short answers without chain of thought, so the single cache point may not carry over. In a reasoning model, confidence might be built up gradually along the trace instead of cached at one token. You could run the same steering, patching and noising at several positions along the trace and at the confidence tag, with neighboring positions as controls.",
+     "key_points": [
+      "Kumaran used short answers with no chain of thought",
+      "Confidence might accumulate along a long trace",
+      "Test with interventions at multiple positions",
+      "Use neighboring positions as controls"
+     ],
+     "misconceptions": [
+      "The cached result obviously transfers to reasoning models. The episode lists this as a limit.",
+      "A probe at one token would settle it. A probe only shows decodability, not use."
+     ],
+     "hint": "Think about whether one token can still be the single storage spot after a long reasoning trace."
+    }
+   ]
+  },
+  {
+   "idea": "A probe shows information is decodable, but only an intervention shows the model actually uses it.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a linear probe, and what does it tell you about a model?",
+     "reference_answer": "A probe is a simple classifier trained on frozen hidden activations to predict something, such as whether an answer is correct. A good score shows the information is decodable from those activations. It does not show that the model uses that information.",
+     "key_points": [
+      "A simple classifier on frozen activations",
+      "Predicts something like answer correctness",
+      "Shows decodability, not use"
+     ],
+     "misconceptions": [
+      "A probe changes the model's behavior. It only reads.",
+      "A high probe score proves the model relies on the signal."
+     ],
+     "hint": "A probe only reads; it never pushes on the model.",
+     "choices": [
+      "A measure of how much sampled answers to one question differ in meaning, used to flag confident hallucinations in advance.",
+      "A direction added to hidden states during generation, which shows whether the written output depends on that position.",
+      "A simple classifier on frozen activations that shows information is decodable, not that it is used.",
+      "A trained model that rewrites the answer and the stated confidence, so that the two agree with each other more closely."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: that describes semantic uncertainty, not a probe.",
+      "Wrong: that describes steering, which is an intervention rather than a probe.",
+      "Right: a probe is a read-only classifier, so it shows decodability.",
+      "Wrong: a probe does not rewrite anything; it is only a classifier that reads activations."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the position one token after the cache matter for how we read probe results?",
+     "reference_answer": "At that next token a probe still reads correctness and confidence well. But steering, patching and noising there do nothing to the written number. So the information is decodable without being used from that spot. That is why probes tell you what is present and only interventions tell you what is used.",
+     "key_points": [
+      "Probes still read correctness one token later",
+      "Interventions there had no effect",
+      "Decodable does not mean used",
+      "Only interventions are causal"
+     ],
+     "misconceptions": [
+      "If a probe succeeds at a position, that position drives the output. The control position shows otherwise.",
+      "Interventions failing means the information is absent. It is present but unused there."
+     ],
+     "hint": "Compare what the probe says with what steering does at the control position."
+    },
+    {
+     "level": "stretch",
+     "question": "You find a probe direction at the confidence tag in a new model. Design a test of whether the model uses it, including a control and what each outcome would mean.",
+     "reference_answer": "Steer or patch along the probe direction at the confidence tag and see whether the written number moves, using a neighboring position as a control. If the number moves at the tag but not the neighbor, the signal is used there. If nothing moves, the probe found decodable information the model does not use. The Gemma work gives a template for both outcomes.",
+     "key_points": [
+      "Steer or patch along the probe direction at the tag",
+      "Check whether the written number moves",
+      "Use a neighboring position as control",
+      "A null result means decodable but unused"
+     ],
+     "misconceptions": [
+      "Training a better probe would answer it. Probes are correlational.",
+      "Testing only at the tag is enough. Without a control position you cannot tell specificity."
+     ],
+     "hint": "Remember the lesson from the position just past the cache."
+    }
+   ]
+  },
+  {
+   "idea": "A claim of hidden doubt needs a baseline: a probe that does not beat plain log-probability may just show the output distribution was already uncertain.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a log-probability baseline, and why compare a probe against it?",
+     "reference_answer": "It is a free confidence signal: how likely the model found its own answer tokens, averaged. If a probe cannot beat it on the same data, the probe may only be picking up ordinary output uncertainty. The comparison is what makes a claim of hidden doubt meaningful.",
+     "key_points": [
+      "Uses the model's own answer-token probabilities",
+      "Costs nothing extra",
+      "A probe must beat it to show something extra"
+     ],
+     "misconceptions": [
+      "A baseline is a trained confidence head. It is a free signal from the output distribution.",
+      "A probe score above chance is enough on its own."
+     ],
+     "hint": "Ask what simple signal is already sitting in the output.",
+     "choices": [
+      "A probe trained on a different task, which sets the minimum score that any new probe must reach to count as working.",
+      "A random direction added to the hidden state, which sets how much generic perturbation alone changes the written number.",
+      "The confidence head after calibration training, used to check how far an untrained model sits below the trained one.",
+      "The answer tokens' own probabilities, a free signal a probe must beat to show anything extra."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: a probe on another task is not the baseline; the baseline is the output's own probabilities.",
+      "Wrong: random-direction steering is a control for steering, not a log-probability baseline.",
+      "Wrong: the trained head is a different object, not the free baseline.",
+      "Right: it is the free output-distribution signal and the reference a probe must beat."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the missing log-probability baseline weaken the claim that the untrained RLVR model holds hidden doubt?",
+     "reference_answer": "The probe ranks correctness better than the stated number, but a free log-probability signal reached similar performance in Kumaran's different setup. The project reports no such baseline on its own data. If the probe does not beat it, 'hidden doubt' may just mean the output distribution was already uncertain and nobody read it. That is a weaker and older claim.",
+     "key_points": [
+      "Probe beats the stated number but not necessarily log-probability",
+      "No baseline reported on the project's data",
+      "Result could be ordinary token uncertainty",
+      "Older work already showed models know more than they say"
+     ],
+     "misconceptions": [
+      "Beating the stated number proves internal knowledge beyond the output. The output may already carry it.",
+      "Kumaran's numbers directly settle it. They are a different model and task, so only a reference point."
+     ],
+     "hint": "Ask whether the probe has been compared to the cheapest available signal."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose the probe beats log-probability but not a richer baseline such as semantic entropy from sampling. What would that change about the conclusion?",
+     "reference_answer": "It would mean part of what the probe captures is already available from sampling-based uncertainty, so the 'hidden' signal is less special. The episode notes richer baselines might absorb some of the extra variance Kumaran found over log-probabilities. The conclusion would shrink to a modest claim, and causal tests would still be needed.",
+     "key_points": [
+      "Richer baselines might absorb extra variance",
+      "The hidden-doubt claim would shrink",
+      "Probe beating only a weak baseline is limited evidence",
+      "Causal tests are still needed"
+     ],
+     "misconceptions": [
+      "Beating any one baseline settles the matter. Stronger baselines can erase the gain.",
+      "Losing to semantic entropy means the probe is useless. It means the claim is narrower."
+     ],
+     "hint": "Consider how the strength of the comparison affects what the win means."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

@@ -1,0 +1,215 @@
+{
+ "title": "Sharing the Prefix: Same Math, Less Compute",
+ "ideas": [
+  {
+   "idea": "Sharing a prompt prefix across rollouts changes the computation graph rather than approximating it, and the gradients still add up exactly at the shared trunk.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In a GRPO group, what is the 'shared prefix'?",
+     "reference_answer": "GRPO samples several completions for the same prompt. The prompt is therefore common to every completion, and those common tokens are the shared prefix. A normal trainer re-encodes it once per rollout.",
+     "key_points": [
+      "Several completions come from one prompt",
+      "The tokens all candidates have in common",
+      "A normal trainer repeats them per rollout"
+     ],
+     "misconceptions": [
+      "The shared prefix is the group's average reward; that is the baseline used for advantages, not tokens.",
+      "It is a learned critic's value estimate; GRPO has no learned critic."
+     ],
+     "hint": "Think about what every one of the sampled completions starts from.",
+     "choices": [
+      "The group's average reward, which each completion is compared against to get its advantage and which is reused across all of the rollouts",
+      "The first few tokens of the highest-scoring completion, which the other completions are trained to copy",
+      "The prompt tokens that every completion in the group has in common",
+      "The value estimate from a learned critic that is evaluated once and then reused by all the rollouts in the group"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the group average is a reward baseline for advantages, not a stretch of tokens.",
+      "Wrong: the prefix comes from the prompt, not from whichever completion scored best.",
+      "Right: the prefix is the tokens all candidates share, which is the prompt.",
+      "Wrong: GRPO uses no learned critic, and a value estimate is not a token prefix."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is sharing the prefix not an approximation, even for the backward pass?",
+     "reference_answer": "In a causal transformer, a prefix's hidden states don't depend on what follows, so each branch sees the same values as it would with its own copy. In the backward pass every branch passes its gradient to the single shared prefix, and autograd adds them. That is the sum the separate copies would have produced, grouped differently.",
+     "key_points": [
+      "Causal attention: prefix states are independent of later tokens",
+      "Forward outputs match the repeated version",
+      "Gradients from all branches are summed at the one trunk",
+      "Same terms, just grouped differently"
+     ],
+     "misconceptions": [
+      "The shared prefix gets only an averaged, approximate gradient; in fact the contributions are summed exactly.",
+      "It works because the prefix is frozen like a cache; the prefix stays in the autograd graph."
+     ],
+     "hint": "Ask what a node with several children does in reverse-mode differentiation.",
+     "key_points_note": ""
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose an agent's rollouts branch at several tool calls, so some branches share a long prefix and some share only a short one. What must you check so the shared computation stays exact, and where could it silently go wrong?",
+     "reference_answer": "Each branch must see only its own ancestors, through the mask and the position ids it would have had unshared, and the loss normalization must match. If the averaging does not match, the prefix's gradient is silently rescaled against the suffix's. The episode says the way to catch this is to test against unshared forwards and gradients.",
+     "key_points": [
+      "Masks and position ids must match the unshared layout",
+      "Loss normalization must match, per token or per sequence",
+      "Mismatches don't crash, they rescale or shift numbers",
+      "Test against the separate-forward version"
+     ],
+     "misconceptions": [
+      "If shapes run without errors, the sharing is correct; the episode says errors here are silent.",
+      "Normalization is irrelevant because gradients are summed; averaging choices change the prefix's weight."
+     ],
+     "hint": "Think about which bugs would still let the code run without any error."
+    }
+   ]
+  },
+  {
+   "idea": "A prefix tree over the candidate confidence strings, laid out in one sequence with an ancestor mask and depth-based positions, scores all eleven candidates in a single forward pass.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why does the exact-expectation confidence objective need so much extra computation?",
+     "reference_answer": "Computing the expectation exactly means getting the log-probability of every one of the eleven confidence strings, with gradients, after each rollout. Each string is several tokens, so each one needs a pass over the prefix plus its tokens. Naively that repeats the prefix eleven times.",
+     "key_points": [
+      "Needs probabilities for all eleven candidates",
+      "Needs them with gradients",
+      "Each candidate spans several tokens",
+      "Naively repeats the prefix per candidate"
+     ],
+     "misconceptions": [
+      "It needs one sampled confidence like the usual policy gradient; the exact version avoids sampling.",
+      "Each candidate is a single token, so it is cheap; many split into several tokens."
+     ],
+     "hint": "Consider what you must score if you refuse to sample just one confidence.",
+     "choices": [
+      "It needs only one token per candidate, but the tokenizer must be rerun on the full text of each rollout for every one of the eleven strings",
+      "It needs a single sampled confidence per rollout, but the sampled string must be re-encoded many times to reduce the noise in the policy gradient",
+      "It needs log-probabilities with gradients for every one of the eleven candidates, each a short multi-token sequence",
+      "It needs a separate learned critic network trained for every candidate string before any of the rewards can be computed"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: candidates like 1.0 and 0.9 split into several tokens, and the issue isn't rerunning the tokenizer.",
+      "Wrong: the exact method replaces the single noisy sampled draw.",
+      "Right: exactness means scoring all eleven candidates with gradients, and each spans several tokens.",
+      "Wrong: no critic per candidate is involved; the cost comes from scoring candidates."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How does the trie let one forward pass score all the candidates without them influencing each other?",
+     "reference_answer": "Candidate token sequences that start alike share trie nodes, and those nodes are appended after the prefix. The mask lets each node see the whole prefix and its own ancestors only, so siblings never see each other. Position ids are prefix length plus depth, so every node gets the position it would have had alone. A string's score is the sum of log-probs along its path.",
+     "key_points": [
+      "Shared starts share nodes",
+      "Mask: prefix plus own ancestors only",
+      "Positions are prefix length plus depth",
+      "Score is the sum along the path"
+     ],
+     "misconceptions": [
+      "Siblings attend to each other to share information; that would change each candidate's probabilities.",
+      "Position ids simply count nodes in the flat order; they must follow depth."
+     ],
+     "hint": "Ask what each node is allowed to look at, and what position it believes it has."
+    },
+    {
+     "level": "stretch",
+     "question": "Your trie gives slightly wrong log-probs but nothing crashes. Name two likely causes and how you would find them.",
+     "reference_answer": "One cause is wrong position ids, which keeps shapes fine but shifts the numbers. Another is building the trie over characters or retokenized text instead of real token ids in context, since the same string can tokenize differently. The episode's check is to compare against separate per-candidate forwards.",
+     "key_points": [
+      "Wrong position ids fail silently",
+      "Trie must use real token ids in context, including the delimiter",
+      "Compare against separate per-candidate forwards"
+     ],
+     "misconceptions": [
+      "A shape error would reveal the mistake; shapes stay fine.",
+      "Characters are an adequate unit for the trie; tokenization can differ by context."
+     ],
+     "hint": "Consider which parts of the setup depend on tokenizer and position choices rather than on shapes."
+    }
+   ]
+  },
+  {
+   "idea": "The savings from prefix sharing are a theoretical ceiling that is large only when the prefix dominates, and the episode says the paper's evidence for real speed and unchanged outcomes is missing.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What kind of evidence does the paper give for its savings?",
+     "reference_answer": "It is analytical: plots of operation counts and memory across group sizes and prefix ratios. These are not timed training runs or reward curves. Operation counts aren't wall-clock time.",
+     "key_points": [
+      "Analytical operation and memory counts",
+      "No timed training run",
+      "Op counts are not wall-clock time"
+     ],
+     "misconceptions": [
+      "The paper measured end-to-end speedups; the episode says there is no timed run.",
+      "The paper showed unchanged final policy performance with reward curves; nothing reported measures that."
+     ],
+     "hint": "Think about the difference between counting operations and timing a run.",
+     "choices": [
+      "Gradient comparisons in bf16 across the packed and unpacked layouts, run over many seeds and datasets and reported side by side",
+      "Plots of operation counts and memory across group sizes and prefix ratios",
+      "Wall-clock timings of full training runs on several model sizes, compared with the padded baseline and with reward curves for each of the setups",
+      "A pre-registered comparison on one dataset showing that the shared-prefix method beat the sampling baseline on test Brier"
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the proof assumes exact arithmetic and nobody compared bf16 gradients.",
+      "Right: the evidence is analytical curves of counts and memory.",
+      "Wrong: the episode says there is no timed training run and no reward curves in what exists.",
+      "Wrong: that pre-registered study was about exact expectation versus sampling, not this paper's savings."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why would the savings be small for a typical math-reasoning workload?",
+     "reference_answer": "The cost ratio approaches one over group size only when the prefix dominates. In math reasoning the prompt is short and each completion is long, so eight rollouts still pay for eight different answers. Plugged into the paper's own formulas, the attention saving is small. Padding and memory layout are then the more honest reasons to pack.",
+     "key_points": [
+      "Ceiling needs the prefix to dominate",
+      "Short prompt, long distinct completions",
+      "Completions are not shared",
+      "Remaining benefit is padding and layout"
+     ],
+     "misconceptions": [
+      "Savings scale with group size alone; they also depend on the prefix fraction.",
+      "Sharing also removes the duplicated completions; only the prompt is shared."
+     ],
+     "hint": "Ask which part of each row is actually duplicated across the group."
+    },
+    {
+     "level": "stretch",
+     "question": "You want to know whether packing is worth adopting for your own workload. What would you measure to settle it?",
+     "reference_answer": "Time it on your own shapes against a non-padded varlen baseline, since the paper only compares against a padded one. Compare gradients in bf16, including any combined group-plus-trie path, and run reward curves end to end. These address the speed and unchanged-outcome claims the episode says are not shown.",
+     "key_points": [
+      "Wall-clock on your own shapes",
+      "Non-padded varlen baseline",
+      "bf16 gradient comparison",
+      "End-to-end reward curves"
+     ],
+     "misconceptions": [
+      "Operation-count curves are enough; they are not wall-clock time.",
+      "Comparing against a padded baseline is fair; much of the saving may vanish against varlen packing."
+     ],
+     "hint": "Think about which baseline and which kind of measurement the paper left out."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

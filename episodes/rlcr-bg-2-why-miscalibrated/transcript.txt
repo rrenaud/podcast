@@ -1,0 +1,150 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This one is for anyone deciding whether to trust an LLM's probabilities or its stated confidence, and for anyone running reinforcement learning on language models. The puzzle is that a pretrained model's probabilities roughly track reality, while the chat model built from it can sound certain about answers that are often wrong. We'll work through two papers: Why Language Models Hallucinate, by Adam Tauman Kalai and colleagues at OpenAI and Georgia Tech, 2025. And Taming Overconfidence in LLMs: Reward Calibration in RLHF, by Jixuan Leng and colleagues at Carnegie Mellon, Washington University in St. Louis and Berkeley, from ICLR 2025.
+
+Dr. Ada Shannon: Before the why, we need the what. Calibration means that among the answers a model gives at 70 percent confidence, about 70 percent are right. It says nothing about how often the model is right overall. A model can be perfectly calibrated and wrong a lot.
+
+Hal Turing: So a weather forecaster who says 70 percent rain, and it rains on seven of ten such days, is calibrated even if forecasting is hard.
+
+Dr. Ada Shannon: Right. The standard measure is expected calibration error, ECE. You bin predictions by confidence, then compare average confidence with actual accuracy in each bin. Zero is perfect, lower is better. AUC asks a different question: does higher confidence go with correct answers? One is perfect separation, 0.5 is a coin flip. A model can improve one without the other, and that will matter later.
+
+Hal Turing: Fine. Why would pretraining give you calibration at all? Nobody asks the model to be calibrated.
+
+Dr. Ada Shannon: Because of the loss. Next-token cross-entropy is a proper scoring rule, meaning your best expected score comes from reporting your true probabilities. Go back to the forecaster. Pay them by how close their stated chance is to what happens, and honesty is optimal. Pay them only for naming the likeliest outcome, and they have no reason to say 70 instead of 100.
+
+Hal Turing: So the pretraining loss is the first kind of payment. And the argument Kalai makes?
+
+Dr. Ada Shannon: Roughly: if the model's confident predictions were systematically off, you could rescale them and lower the loss, so a well-trained model sits near calibration. But I'll say plainly that they argue it for a single threshold, which is weaker than the full ECE picture.
+
+Hal Turing: What's the evidence beyond the argument?
+
+Dr. Ada Shannon: Three pieces of evidence. First, Kadavath and colleagues at Anthropic, in Language Models (Mostly) Know What They Know, found large models well calibrated on multiple choice when the options are clearly formatted. Second, the GPT-4 technical report shows a histogram on MMLU where the pretrained model hugs the diagonal and the post-trained one bends away from it. Kalai et al. reprint it. Third, Nakkiran and colleagues, in Trained on Tokens, Calibrated on Concepts, extend this to semantic calibration. That means calibration over meanings rather than exact strings: how often the answer the model is most likely to give, counting all phrasings, is right. They find that reinforcement learning post-training and chain-of-thought break it.
+
+Hal Turing: Deep nets being overconfident isn't new, though. Didn't that come up before LLMs?
+
+Dr. Ada Shannon: It did. Guo, Pleiss, Sun and Weinberger, On Calibration of Modern Neural Networks, 2017, which is also where ECE became standard. Their ResNets were overconfident because they overfit a proper loss, and a single scalar, temperature scaling, mostly fixed it. The LLM story is different on this account. The base model is fine, and the damage comes because post-training swaps the objective itself.
+
+Hal Turing: Then I have to ask the obvious thing. If the base model is calibrated, does it stop hallucinating?
+
+Dr. Ada Shannon: No, and Kalai is careful here. Take birthdays of obscure people. If one in five such facts appears only once in training, expect a base model to get at least about one in five wrong. Some error is statistically unavoidable.
+
+Hal Turing: But a calibrated model would say so, by spreading probability around.
+
+Dr. Ada Shannon: Exactly. The base model errs but its probabilities flag the doubt. The real question is whether the model still signals it after post-training. Next we'll look at five candidate causes the papers offer, and then at how much of this story the evidence actually supports.
+
+Hal Turing: So the base model is roughly calibrated, and then post-training wrecks it. Where do I start looking for the culprit?
+
+Dr. Ada Shannon: With the optimizer. Reinforcement learning maximizes expected reward, and the best policy under that goal puts all its probability on the single highest-scoring output. That's mode-seeking. The reverse-KL penalty used in RLHF is mode-seeking too. So the output distribution collapses toward one answer.
+
+Hal Turing: And once it collapses, the token probability stops meaning what it used to.
+
+Dr. Ada Shannon: Right. A pretrained model's probability says how likely this continuation is in the data. After RL, it mostly says this is what the policy committed to. It can be near one on an answer that's wrong. But this only explains sharp token probabilities. A number the model writes in words, like 'Confidence: 9', needs the other causes.
+
+Hal Turing: Then give me the second cause.
+
+Dr. Ada Shannon: Binary grading, from Kalai and colleagues. Take a multiple-choice exam where right scores one, and both wrong and blank score zero. Guessing never does worse than leaving a blank, so the student who bluffs always at least ties the honest one.
+
+Hal Turing: And the model is permanently in exam mode.
+
+Dr. Ada Shannon: That's their phrase, test-taking mode. Most major benchmarks grade this way, so a model that never says 'I don't know' beats an otherwise identical model that does. RLVR, reinforcement learning against an automatic right-or-wrong check, is the same grading turned into a training signal. Their proposed fix is to put explicit confidence targets into the main evaluations, with penalties for wrong answers. That means changing the benchmarks everyone already uses, not adding another hallucination eval.
+
+Hal Turing: Did they train a model to show it?
+
+Dr. Ada Shannon: No. The post-training argument is theoretical. It's a story about incentives, not a measured training run.
+
+Hal Turing: Okay. Third cause.
+
+Dr. Ada Shannon: Reward-model bias, from Leng and colleagues. In RLHF the policy is optimized against a reward model trained on human preferences. They took RewardBench responses and appended a random confidence number to the end. Same answer, once with a high number and once with a low one.
+
+Hal Turing: And the reward model noticed?
+
+Dr. Ada Shannon: It preferred the high-confidence version roughly 2,900 times out of about 3,000. That held whether the underlying answer was the good one or the bad one. So the reward signal pays for sounding sure, independent of whether the answer is right.
+
+Hal Turing: Is that true of every reward model they tried?
+
+Dr. Ada Shannon: No. That count is for the two explicit reward models. The implicit one, a DPO model, leans the same way but much more weakly. And the scores were random and attached artificially, so this shows a bias in the reward model, not that deployed models were trained on such data. They also compared RLHF'd models with their SFT versions on CommonsenseQA, and the RLHF'd ones piled into the high-confidence bins. Note that's against SFT checkpoints, not base models.
+
+Hal Turing: What do they do about it?
+
+Dr. Ada Shannon: PPO-M fine-tunes the reward model so high confidence on a good answer scores up and high confidence on a bad answer scores down. PPO-C strips the confidence number out before scoring, then adjusts the reward by whether the answer beat the running average. CDPO applies the PPO-M idea to DPO. They report chat quality is preserved.
+
+Hal Turing: So that's three. The fourth is that the model might know more than it says?
+
+Dr. Ada Shannon: Yes. Stated confidence is just text. Nothing in its training ever asked it to match the model's own hit rate. Meanwhile a probe, a small classifier trained on hidden states to predict correctness, often beats the written number. Kadavath et al. saw this, as did Azaria and Mitchell in 2023 and Orgad et al. in 2024, in a paper titled LLMs Know More Than They Show.
+
+Hal Turing: What about a lens readout?
+
+Dr. Ada Shannon: That decodes which words a hidden state is leaning toward at a given position. Same spirit: it reads what the network represents, not what it writes. And Wang et al., on verbalized confidence priors, find reasoning models pile their stated confidence onto a few high values. On-policy RL barely moves rarely sampled values, because values that are rarely sampled are rarely rewarded.
+
+Hal Turing: Fifth?
+
+Dr. Ada Shannon: Chain-of-thought. Reasoning is a way of arguing yourself into a verdict. By the time the model rates its certainty, it's rating the verdict, not its doubt. The confidence copies the commitment, so there's almost no spread of confidences for training to adjust. Yaldiz et al. in 2026 find that RLVR decision tokens only extract an answer already settled in the trace, and Nakkiran et al. find chain-of-thought breaks calibration over meanings.
+
+Hal Turing: How well tested is that one?
+
+Dr. Ada Shannon: It's the least directly tested of the five in these two main papers. It's a plausible mechanism, not a demonstrated one.
+
+Hal Turing: Are these five rivals, or a pipeline?
+
+Dr. Ada Shannon: Not rivals. Mode-seeking sharpens the distribution. Binary grading rewards guessing. Reward models reward sounding sure. And chain-of-thought turns the written number into a copy of the answer. Any one could be partial, and they probably stack.
+
+Hal Turing: So how much of this is established, and how much is a good story? Start with the base model. Where's the evidence that it's calibrated?
+
+Dr. Ada Shannon: Thinner than the story suggests. The main evidence is token probabilities on a few labeled options. That's the GPT-4 multiple-choice histogram that Kalai reprints, plus Kadavath on clearly formatted multiple choice. Nakkiran extends it to meanings, but through sampled answers, not stated confidence. Nobody here measures a true base model's verbalized confidence on free-form tasks. And Leng never tests a base model at all.
+
+Hal Turing: They start from an SFT checkpoint.
+
+Dr. Ada Shannon: Which is already post-trained. And those checkpoints are visibly miscalibrated on their own table, on common-sense questions and especially on TruthfulQA. So the overconfidence is there before the RL step they blame.
+
+Hal Turing: Then does their fix work? The title says it tames overconfidence.
+
+Dr. Ada Shannon: Look at the hardest setting: grade-school math, direct answers. The model is right about one time in eight. Calibration error starts around 0.86, and the best method brings it to about 0.8. That's a dent, not a repair.
+
+Hal Turing: Is that drop meaningful?
+
+Dr. Ada Shannon: Mostly it means average stated confidence came down a bit. The better question is whether the number separates right from wrong, and it doesn't. AUC sits near 0.5 across most settings, which is a coin flip. The paper also reports no seeds or confidence intervals, so I can't say how repeatable even the small gain is. To be fair, other settings show modest, fairly consistent drops in calibration error. It's the discrimination that doesn't move.
+
+Hal Turing: What about the chain-of-thought rows? Those look much better.
+
+Dr. Ada Shannon: On math with reasoning, Llama's error falls from about 0.44 to about 0.15. But accuracy climbs from the mid-fifties to the mid-seventies over the same runs, while the stated confidence stays high and still barely separates right from wrong. If you're always very sure and you're right more often, your error shrinks. That's accuracy catching up with a fixed confidence, not confidence becoming informative. And plain PPO actually lowered error on a few datasets, even though the paper's prose says it degrades calibration.
+
+Hal Turing: So how should a listener separate those two effects?
+
+Dr. Ada Shannon: Track both calibration error and discrimination. If only the first moves, be suspicious.
+
+Hal Turing: There's also the design of the fix. It leans on the reward model rather than on ground truth.
+
+Dr. Ada Shannon: Right. The training teaches an ordering: confident on good answers, unconfident on bad ones. Nothing in it directly ties a stated 0.7 to a seventy percent hit rate. A proper scoring term would. That's the idea behind RLCR from Damani and colleagues, 2025, which rewards calibration directly.
+
+Hal Turing: And Kalai's side? Their evidence isn't a training run.
+
+Dr. Ada Shannon: It's a theory paper. The incentive argument for guessing is sound as arithmetic, but nobody shows that changing benchmark grading changes a trained model's behavior, and the jump from benchmark grading to RL reward design is untested there. The calibration argument is also the single-threshold one I mentioned earlier. To be fair, the direction is well motivated, and several independent lines point the same way. It's the causal weight that's unmeasured. Nobody isolates how much comes from binary grading, how much from mode-seeking, how much from the reward model. Right now it's a taxonomy, not a decomposition.
+
+Hal Turing: Does calibration at least travel? If I calibrate in one domain, am I safe elsewhere?
+
+Dr. Ada Shannon: Calibration belongs to the model, the prompt and the distribution together. Leng's own error swings widely across datasets, and the models are fairly small. The RLCR paper reports RLVR keeping accuracy while calibration degrades, including out of domain. So an in-domain fix needs an out-of-domain check, and later fine-tuning or a temperature change can break it.
+
+Hal Turing: What would you tell people to do on Monday?
+
+Dr. Ada Shannon: If you trust a post-trained model's probabilities or stated confidence, check them on your own data first. Prefer a probe or a held-out calibration fit where you can. If you run RL, a 0/1 reward with no abstention option teaches guessing. A reward model may pay for sounding sure, and calibration error alone can mislead, so track discrimination too.
+
+Hal Turing: And open questions?
+
+Dr. Ada Shannon: Calibration measured on true base models, for verbalized and free-form answers. Whether probes can repair the stated number. And whether chain-of-thought commitment can be broken, say by eliciting confidence before the reasoning finishes.
+
+Hal Turing: So what do we actually know? Post-training objectives reward confidence over honesty, and reward models measurably favor sounding sure. That part holds up. But the pretrained-is-calibrated half is thinner, and the main fix lowers average confidence without making it informative.
+
+Dr. Ada Shannon: That's the fair reading.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+Dr. Ada Shannon: First question. Why would pretraining produce a roughly calibrated model when nobody asks it to be calibrated?
+
+Hal Turing: Second question. How did the appended-confidence experiment show that reward models favor sounding sure?
+
+Dr. Ada Shannon: Last question. Why do big drops in calibration error on the chain-of-thought rows not mean confidence became informative?
+
+Hal Turing: We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+Hal Turing: Thanks for listening, everyone. See you next time.
+

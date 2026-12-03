@@ -1,0 +1,265 @@
+{
+ "title": "Calibration, Overconfidence, and the Limits of the Fix",
+ "ideas": [
+  {
+   "idea": "Calibration means stated confidence matches actual hit rate, and pretraining's proper-scoring loss pushes a base model toward it.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean for a model to be calibrated?",
+     "reference_answer": "Among the answers a model gives at a given confidence, such as 70 percent, about that fraction are actually right. It says nothing about overall accuracy, so a model can be perfectly calibrated and still wrong often.",
+     "key_points": [
+      "Confidence matches the observed hit rate",
+      "Separate from overall accuracy",
+      "Weather forecaster analogy"
+     ],
+     "misconceptions": [
+      "Calibrated means highly accurate. Wrong: a calibrated model can be wrong a lot.",
+      "Calibrated means always confident. Wrong: it means confidence tracks reality."
+     ],
+     "hint": "Think of the forecaster who says 70 percent rain.",
+     "choices": [
+      "The model reports the same confidence on every question it answers, so that its stated confidence never swings with how hard the question is.",
+      "The model answers correctly most of the time, so its stated confidence is high and its error rate across all questions stays low.",
+      "The model assigns its highest confidence to the answers it ends up getting right, separating correct from incorrect answers perfectly.",
+      "Among answers given at 70 percent confidence, roughly 70 percent turn out to be correct, whatever the model's overall accuracy."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: a constant confidence is not what calibration requires, and it would carry no information about difficulty.",
+      "Wrong: calibration is independent of overall accuracy; a calibrated model can be wrong often.",
+      "Wrong: that describes discrimination (AUC), which is a different question from calibration.",
+      "Right: calibration is about confidence matching the observed hit rate in each confidence level."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why would pretraining produce a roughly calibrated model when nobody asks it to be calibrated?",
+     "reference_answer": "Next-token cross-entropy is a proper scoring rule, so the best expected score comes from reporting true probabilities. If confident predictions were systematically off, rescaling them would lower the loss, so a well-trained model sits near calibration.",
+     "key_points": [
+      "Cross-entropy is a proper scoring rule",
+      "Honesty is optimal under it",
+      "Miscalibration could be rescaled away to lower loss"
+     ],
+     "misconceptions": [
+      "Pretraining data contains calibration labels. Wrong: it comes from the loss shape.",
+      "Calibration is a side effect of model size alone. Wrong: the episode ties it to the proper loss."
+     ],
+     "hint": "Consider how the forecaster is paid.",
+     "key_points_note": ""
+    },
+    {
+     "level": "stretch",
+     "question": "What evidence would settle whether a true base model is calibrated in the way users care about, and why is current evidence thin?",
+     "reference_answer": "The evidence so far is mostly token probabilities over a few labeled options, plus sampled-answer semantic calibration. Nobody measures a true base model's verbalized confidence on free-form tasks, so that is the missing measurement.",
+     "key_points": [
+      "Current evidence is token probabilities on few options",
+      "Verbalized free-form confidence of base models is unmeasured",
+      "Leng starts from an SFT checkpoint, not a base model"
+     ],
+     "misconceptions": [
+      "The multiple-choice histograms already prove it for all outputs. Wrong: they cover only a narrow setting.",
+      "SFT checkpoints are base models. Wrong: they are already post-trained."
+     ],
+     "hint": "Ask what format the confidence was measured in."
+    }
+   ]
+  },
+  {
+   "idea": "Binary grading rewards guessing, so training and benchmarks that score right/wrong teach models to bluff rather than abstain.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is binary grading, and why does it matter for a model's willingness to say 'I don't know'?",
+     "reference_answer": "Binary grading scores a correct answer one and both wrong and blank answers zero. Guessing then never scores worse than abstaining, so abstaining has no benefit.",
+     "key_points": [
+      "Right is one, wrong and blank are zero",
+      "Guessing at least ties abstaining"
+     ],
+     "misconceptions": [
+      "Wrong answers are penalized more than blanks. Wrong: they score the same.",
+      "It only affects humans. Wrong: most major benchmarks grade this way."
+     ],
+     "hint": "Compare a wrong answer with a blank under this scoring.",
+     "choices": [
+      "Right answers score one while wrong and blank both score zero, so guessing never does worse than abstaining.",
+      "Answers are graded by a human preference model that favors fluent text, so a model learns that sounding polished matters more than being correct.",
+      "Each answer is scored by how close its stated probability is to the outcome, so a model learns that honest probabilities earn the best expected score.",
+      "Right answers score one and wrong answers are penalized below blank ones, so a model learns that bluffing carries a real risk of losing points."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: with no penalty for wrong answers, a bluffer at least ties an honest abstainer.",
+      "Wrong: that describes reward-model bias, a different cause.",
+      "Wrong: that describes a proper scoring rule, which is the opposite incentive.",
+      "Wrong: the problem is precisely that wrong answers are not penalized below blanks."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does binary grading make a model that never says 'I don't know' beat an otherwise identical one that does?",
+     "reference_answer": "The model is effectively always in test-taking mode. Guessing never scores worse than a blank and sometimes scores a point, so on benchmarks and in RLVR rewards the bluffer collects at least as much. The proposed fix is explicit confidence targets with penalties for wrong answers in the main evaluations.",
+     "key_points": [
+      "Guess weakly dominates abstain",
+      "RLVR turns the same grading into a training signal",
+      "Fix is penalties in mainstream benchmarks"
+     ],
+     "misconceptions": [
+      "The model bluffs because it does not know it is wrong. Wrong: the issue is the incentive.",
+      "Adding another hallucination benchmark fixes it. Wrong: the main evals must change."
+     ],
+     "hint": "What does abstaining earn versus guessing?"
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you run RL with a 0/1 reward. How would you change the reward, and what would the episode say is still unproven about the benefit?",
+     "reference_answer": "Add an abstention option and penalize wrong answers, or use an explicit confidence target. The episode notes this argument is theoretical; nobody shows that changing benchmark grading changes a trained model, and the jump to RL reward design is untested.",
+     "key_points": [
+      "Add abstention and a wrong-answer penalty",
+      "Argument is theory, not a training run",
+      "Causal weight is unmeasured"
+     ],
+     "misconceptions": [
+      "Theory shows exactly how much hallucination this causes. Wrong: it is a taxonomy, not a decomposition."
+     ],
+     "hint": "Give the model a safe way out, then ask whether anyone tested it."
+    }
+   ]
+  },
+  {
+   "idea": "Reward models can pay for sounding sure regardless of correctness, so RLHF pushes policies toward high stated confidence.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In RLHF, what is the reward model and what is it used for?",
+     "reference_answer": "A reward model is trained on human preferences to score responses. The policy is then optimized against those scores, so whatever the reward model favors is what the policy learns to produce.",
+     "key_points": [
+      "Trained on human preferences",
+      "Scores responses",
+      "Policy optimizes against it"
+     ],
+     "misconceptions": [
+      "It checks answers against ground truth. Wrong: it learns from preferences.",
+      "It is the model that users chat with. Wrong: that is the policy."
+     ],
+     "hint": "It is the judge the policy is trained against.",
+     "choices": [
+      "A classifier trained on hidden states that predicts whether the answer is correct, which the policy consults before deciding how confident to sound.",
+      "A model trained on human preferences that scores responses, which the policy is then optimized to score highly on.",
+      "A penalty term that keeps the policy close to the pretrained model, which prevents the output distribution from drifting too far.",
+      "An automatic right-or-wrong checker run on each answer, which supplies a verified reward for the policy during reinforcement learning."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that describes a probe, not a reward model.",
+      "Right: it learns preferences and then defines the reward the policy chases.",
+      "Wrong: that describes the KL penalty.",
+      "Wrong: that describes RLVR's verifier, not a preference-trained reward model."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How did the appended-confidence experiment show that reward models favor sounding sure?",
+     "reference_answer": "Researchers took the same answers and appended a random confidence number, once high and once low. The explicit reward models preferred the high-confidence version in nearly all pairs, whether the answer was good or bad, so the reward pays for sounding sure independent of correctness.",
+     "key_points": [
+      "Same answer, only the number changed",
+      "Preference for high number held for good and bad answers",
+      "Signal is independent of correctness"
+     ],
+     "misconceptions": [
+      "Reward models prefer confidence because confident answers are right more often. Wrong: it held for bad answers too."
+     ],
+     "hint": "Only the number at the end changed."
+    },
+    {
+     "level": "stretch",
+     "question": "What limits how far this experiment supports the claim that deployed models became overconfident through RLHF?",
+     "reference_answer": "The count applies to the two explicit reward models; the DPO implicit one leans the same way much more weakly. The scores were random and artificially attached, so it shows a reward-model bias, not that real training data did this. The RLHF versus SFT comparison also isn't against base models.",
+     "key_points": [
+      "Weaker for the implicit DPO model",
+      "Scores were artificial",
+      "Comparison is to SFT, not base"
+     ],
+     "misconceptions": [
+      "It proves every reward model and every deployed model behaves this way. Wrong: scope is narrower."
+     ],
+     "hint": "Ask which models and which data the test actually used."
+    }
+   ]
+  },
+  {
+   "idea": "A fix that lowers calibration error can still leave confidence uninformative, so you must track discrimination as well as calibration.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "How does AUC differ from expected calibration error in what it measures?",
+     "reference_answer": "ECE compares average confidence with accuracy within confidence bins, with zero being best. AUC asks whether higher confidence goes with correct answers, with 0.5 being a coin flip. A model can improve one without the other.",
+     "key_points": [
+      "ECE compares confidence to accuracy by bin",
+      "AUC measures separation of right from wrong",
+      "They can move independently"
+     ],
+     "misconceptions": [
+      "They are the same metric. Wrong: they answer different questions."
+     ],
+     "hint": "One is about matching levels, the other about ranking.",
+     "choices": [
+      "ECE measures how sharply the output distribution collapses onto a single answer, while AUC measures how strongly the reward model prefers high confidence.",
+      "Both measure how often the model is right overall, with ECE computed on training data and AUC on a held-out evaluation set of questions.",
+      "ECE checks whether stated confidence matches hit rate within bins, while AUC checks whether higher confidence goes with correct answers.",
+      "ECE checks whether higher confidence goes with correct answers, while AUC checks whether stated confidence matches the hit rate within each bin."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: neither metric measures distribution collapse or reward-model preference.",
+      "Wrong: neither metric is overall accuracy.",
+      "Right: ECE is about matching levels; AUC is about separating right from wrong.",
+      "Wrong: this swaps the two definitions."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why do the chain-of-thought rows' large drops in calibration error not show that confidence became informative?",
+     "reference_answer": "Accuracy rose over the same runs while stated confidence stayed high and still barely separated right from wrong. If you are always very sure and right more often, your error shrinks, which is accuracy catching up with a fixed confidence rather than better confidence.",
+     "key_points": [
+      "Accuracy increased",
+      "Confidence stayed high",
+      "Discrimination did not improve"
+     ],
+     "misconceptions": [
+      "Lower ECE always means better-informed confidence. Wrong: AUC stayed near a coin flip."
+     ],
+     "hint": "What else changed in those runs besides confidence?"
+    },
+    {
+     "level": "stretch",
+     "question": "A new method reports lower calibration error on a new dataset. What would you check before believing it made confidence trustworthy?",
+     "reference_answer": "Check discrimination (AUC) to see whether confidence separates right from wrong, and whether accuracy changed. Also look for repeated seeds or intervals, and test out of domain, since calibration belongs to the model, prompt and distribution together.",
+     "key_points": [
+      "Check AUC alongside ECE",
+      "Check whether accuracy shifted",
+      "Check variance and out-of-domain behavior"
+     ],
+     "misconceptions": [
+      "One in-domain ECE drop is enough. Wrong: fine-tuning or domain shifts can break it."
+     ],
+     "hint": "Look at what ECE alone cannot see."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

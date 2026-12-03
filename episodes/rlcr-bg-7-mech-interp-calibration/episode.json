@@ -1,0 +1,16 @@
+{
+ "slug": "rlcr-bg-7-mech-interp-calibration",
+ "title": "RLCR background 7/7: Where Do LLMs Compute Verbal Confidence, and Does Calibration Teach It?",
+ "summary": "This episode examines whether calibration training teaches a language model that it is wrong, or only connects doubt it already has to the confidence number it writes. It compares RLVR, which rewards only correct answers and tends to push stated confidence to 1.0, with RLCR, which adds a reward for calibration. It surveys earlier work on entropy neurons, token-frequency neurons and linear probes for truthfulness. It separates correlational evidence (probes) from causal evidence (steering, patching, noising and swapping activations). It then walks through DeepMind work tracing how verbal confidence is computed. In that account, the model caches an answer-quality signal at the newline after its answer and retrieves it later when it writes the number. The just-in-time alternative looks weaker, because blocking attention to the question and answer tokens barely changes the stated confidence. A related Meta FAIR paper suggests hedging language sits in its own steerable channel. Listeners get a clear framework for judging mechanistic claims about model honesty and for understanding what calibration training changes inside a model.",
+ "date": "2026-12-03T15:07:00-08:00",
+ "duration": 1159.02,
+ "bytes": 15107394,
+ "sources": [
+  "https://arxiv.org/pdf/2603.17839",
+  "https://arxiv.org/pdf/2503.14477",
+  "https://github.com/rrenaud/rlcr-exact"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

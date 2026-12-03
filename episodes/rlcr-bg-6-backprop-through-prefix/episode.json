@@ -1,0 +1,15 @@
+{
+ "slug": "rlcr-bg-6-backprop-through-prefix",
+ "title": "RLCR background 6/7: Prefix Grouper: Shared-Prefix Forward for Efficient GRPO Training",
+ "summary": "This episode explores how to cut the compute and memory cost of group-based RL on language models by encoding a shared prompt prefix once instead of once per rollout. It covers two sources of duplication. One is the 8\u201332 GRPO rollouts per prompt. The other is exact-expectation calibration rewards, which need gradient-bearing log-probabilities for all eleven confidence strings after every rollout. The discussion argues that prefix sharing is a change to the computation graph, not an approximation. In a causal transformer the prefix's hidden states don't depend on later tokens, and on the backward pass every branch's gradient sums into one shared trunk, as it would with copies. It also explains why inference-side tricks like RadixAttention, vLLM prefix caching and Hydragen don't carry over to training, since a frozen KV cache has no gradient. It then starts on the mechanics of Prefix Grouper. That method splits attention into a prefix-only pass and a suffix-query pass over prefix plus suffix keys and values, and the episode flags masks and position ids as the place where subtle bugs hide. Listeners implementing GRPO-style objectives will get a clear picture of where the savings come from and why correctness is preserved.",
+ "date": "2026-12-03T15:06:00-08:00",
+ "duration": 1053.5,
+ "bytes": 13770095,
+ "sources": [
+  "https://arxiv.org/pdf/2506.05433",
+  "https://github.com/rrenaud/rlcr-exact"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

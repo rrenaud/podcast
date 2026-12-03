@@ -1,0 +1,300 @@
+1
+00:00:01,000 --> 00:00:03,399
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:03,399 --> 00:00:43,960
+[Hal Turing] It's for people training or deploying language models who want a stated confidence they can act on, to abstain, route, or defer. The problem is that reinforcement learning on checkable answers tends to make reasoning models say they're sure about almost everything. We'll look at two fixes. One is RLCR, from Mehul Damani, Isha Puri and colleagues at MIT. The other is Rewarding Doubt, from David Bani-Harouni, Chantal Pellegrini and colleagues at the Technical University of Munich. Both are 2025 papers at ICLR 2026. We'll also cover a 2026 project called rlcr-exact that builds on both.
+
+3
+00:00:43,960 --> 00:01:13,879
+[Dr. Ada Shannon] The full titles are Beyond Binary Rewards, Training LMs to Reason About Their Uncertainty, and Rewarding Doubt, A Reinforcement Learning Approach to Calibrated Confidence Expression of Large Language Models. The first question is whether a proper scoring rule on a written confidence can make that number usable. The second is whether you can train it more cheaply by using the model's whole distribution over confidence values, instead of one sampled value.
+
+4
+00:01:13,879 --> 00:01:18,199
+[Hal Turing] Start with why anyone wants the number. What do you do with it?
+
+5
+00:01:18,199 --> 00:01:37,319
+[Dr. Ada Shannon] Four things. Abstain below a threshold. Route low-confidence questions to a bigger model or a human. Trigger retrieval only when the model is unsure. Or pick the best of several samples by confidence. Every one of those needs a number that means something.
+
+6
+00:01:37,319 --> 00:01:40,519
+[Hal Turing] And RL training breaks that. Why?
+
+7
+00:01:40,519 --> 00:02:06,280
+[Dr. Ada Shannon] Take reinforcement learning with verifiable rewards, RLVR. The reward is one if the final answer checks out and zero if not. Tulu 3 from the Allen Institute named it, and DeepSeek-R1 showed it at scale. Now notice what that reward can't see. A lucky guess and a careful derivation both get one. Nothing pays extra for doubt.
+
+8
+00:02:06,280 --> 00:02:10,599
+[Hal Turing] So if the model also writes a confidence, what happens to it?
+
+9
+00:02:10,599 --> 00:02:33,639
+[Dr. Ada Shannon] That field is a side channel with no gradient behind it. Writing 'certain' costs nothing, and RL already sharpens the output distribution. The released RLVR model on HotpotQA says roughly 1.0 on nearly every question, while being right under half the time. That measurement comes from the rlcr-exact project.
+
+10
+00:02:33,639 --> 00:02:41,799
+[Hal Turing] Under half the time, at full confidence. But is that a calibration failure or a usefulness failure? Those sound different.
+
+11
+00:02:41,799 --> 00:03:10,999
+[Dr. Ada Shannon] They are different. Calibration means that among answers where the model says 0.7, about seventy percent are right. Expected calibration error, ECE, averages that gap across confidence bins. Ranking is the other property: do the lower numbers land on the wrong answers? AUROC measures that. Half is a coin flip, one is perfect. This model's confidence sits near half.
+
+12
+00:03:10,999 --> 00:03:17,079
+[Hal Turing] So a constant that happens to equal the accuracy would have fine calibration and zero ranking.
+
+13
+00:03:17,079 --> 00:03:28,919
+[Dr. Ada Shannon] Right, and that's why ECE alone can flatter a model. Routing and abstention run on ranking. If every answer carries the same number, there's nothing to threshold.
+
+14
+00:03:28,919 --> 00:03:35,079
+[Hal Turing] Overconfidence isn't new, though. Guo and colleagues showed it for image classifiers in 2017.
+
+15
+00:03:35,079 --> 00:04:03,479
+[Dr. Ada Shannon] Yes, in On Calibration of Modern Neural Networks. High accuracy doesn't give honest probabilities. RLVR is a new version of the same problem, and there's an encouraging piece too. Kadavath and colleagues at Anthropic, in Language Models Mostly Know What They Know, showed models carry usable signals about whether they're right. The information is there. The training just never asks the model to say it.
+
+16
+00:04:03,479 --> 00:04:10,919
+[Hal Turing] So the fix is to ask, and to pay for honesty. How do you pay for honesty without rewarding bluffing?
+
+17
+00:04:10,919 --> 00:04:29,879
+[Dr. Ada Shannon] With a proper scoring rule. It's a score for a probability forecast, and its expected value is highest when you report the true probability. Brier introduced the squared-error version in 1950 for weather forecasts. Gneiting and Raftery gave the general theory in 2007.
+
+18
+00:04:29,879 --> 00:04:31,240
+[Hal Turing] Make it concrete.
+
+19
+00:04:31,240 --> 00:04:55,000
+[Dr. Ada Shannon] A forecaster is scored on rain forecasts. If the real chance of rain is seventy percent, saying one hundred percent wins when it rains and loses badly when it doesn't. Averaged over many days, she does worse than if she'd said seventy. Shading down also loses. Here the model is the forecaster, and the rain is whether its own answer is correct.
+
+20
+00:04:55,000 --> 00:05:02,759
+[Hal Turing] One caveat I'd want stated. That's a statement about the optimum, not about what a noisy training run actually reaches, right?
+
+21
+00:05:02,759 --> 00:05:13,800
+[Dr. Ada Shannon] Right. Properness says honest is the best policy, not that finite-sample RL finds it. That's partly why the variance of the confidence gradient matters later.
+
+22
+00:05:13,800 --> 00:05:16,520
+[Hal Turing] So what do the two papers actually do?
+
+23
+00:05:16,520 --> 00:05:40,520
+[Dr. Ada Shannon] Both add one term to the RL reward. RLCR has the model write its reasoning, an answer, an analysis of its own uncertainty, and then a confidence, and it adds a Brier term. Rewarding Doubt treats confidence as a bet, scored with a clipped log score. They handle the risks of that term differently, and that difference is where we go next.
+
+24
+00:05:40,520 --> 00:05:47,720
+[Hal Turing] Start with RLCR. Why would adding a confidence term ever make the model worse at answering?
+
+25
+00:05:47,720 --> 00:06:12,760
+[Dr. Ada Shannon] Because the reward becomes a trade. RLCR's reward is correctness plus a Brier term, which is one minus the squared gap between the stated confidence and whether the answer was right. A model could try to collect that second term cheaply, by giving an answer it knows is wrong and saying zero. That earns a perfect calibration bonus and loses the correctness point.
+
+26
+00:06:12,760 --> 00:06:15,720
+[Hal Turing] So does the bonus ever outweigh the point?
+
+27
+00:06:15,720 --> 00:06:43,320
+[Dr. Ada Shannon] Not with Brier. The Brier term is bounded, so the gap between its best and worst outcomes is at most one. The authors prove that correctness stays in charge. The best policy gives the answer most likely to be right and then states its true chance of being right. A log score has no such ceiling. The authors say plainly that an unbounded rule like log loss can pay the model to avoid risky answers.
+
+28
+00:06:43,320 --> 00:06:50,200
+[Hal Turing] So Brier is a speed bump and log score is a cliff. With a cliff, you stay away from the edge.
+
+29
+00:06:50,200 --> 00:07:03,960
+[Dr. Ada Shannon] And the model stays away by hedging on the answer itself, which nobody wants in a QA model. The setup is GRPO from the base model, trained on multi-hop HotpotQA and separately on math.
+
+30
+00:07:03,960 --> 00:07:10,920
+[Hal Turing] Then Rewarding Doubt uses exactly the rule RLCR warns about. How does it get away with that?
+
+31
+00:07:10,920 --> 00:07:46,520
+[Dr. Ada Shannon] By changing what gets trained. The model answers first and the answer is held fixed. Only the confidence is rewarded, on a zero to ten scale, with a clipped log score. There is no answer left to throw. The penalty is asymmetric. Saying ten and being wrong costs the most, saying zero and being right costs a lot too, and the best bet is the true probability. Training is PPO with a LoRA adapter. So RLCR bounds the penalty and Rewarding Doubt separates the answer from the confidence.
+
+32
+00:07:46,520 --> 00:07:48,680
+[Hal Turing] What did that buy them in practice?
+
+33
+00:07:48,680 --> 00:08:13,160
+[Dr. Ada Shannon] For RLCR, calibration error on HotpotQA falls from 0.37 to 0.03, and accuracy stays at roughly 62 to 63 percent. Out of domain it's still much better than the RLVR model, but it remains over-confident. When the model samples several competing answers, the confidences sum to more than one.
+
+34
+00:08:13,160 --> 00:08:15,000
+[Hal Turing] And Rewarding Doubt?
+
+35
+00:08:15,000 --> 00:08:49,480
+[Dr. Ada Shannon] On TriviaQA with Llama, ranking quality, AUROC, goes from about 0.59 to about 0.86, and accuracy doesn't move. But that's by construction, since the answers were frozen. There are exceptions too. In RLCR's math setting, the variant with a supervised warm-up gets the best calibration but loses accuracy out of domain. Rewarding Doubt is weaker on a smaller Qwen model. On CommonsenseQA, ranking improves but calibration error doesn't.
+
+36
+00:08:49,480 --> 00:08:55,080
+[Hal Turing] For RLCR, does the written uncertainty analysis do the work, or the reward?
+
+37
+00:08:55,080 --> 00:09:20,280
+[Dr. Ada Shannon] Mostly the reward. Their ablation prompts the RLVR model to analyze its uncertainty, and that helps only modestly. Training with the calibration reward helps far more, even when the analysis is removed at test time. And there's a downstream payoff. Weighting votes by stated confidence beats plain majority voting, so the number is useful at inference.
+
+38
+00:09:20,280 --> 00:09:24,920
+[Hal Turing] Now the gap. Where does the rlcr-exact project come in?
+
+39
+00:09:24,920 --> 00:09:42,920
+[Dr. Ada Shannon] Think about the moment just before the confidence is written. The model's softmax holds a probability for every one of the eleven allowed values. Both papers sample a single value and reward it. The other ten probabilities are thrown away, and that adds noise to the gradient.
+
+40
+00:09:42,920 --> 00:09:44,920
+[Hal Turing] So what do you do instead?
+
+41
+00:09:44,920 --> 00:10:04,840
+[Dr. Ada Shannon] Compute the expected reward over all eleven values, weighted by those probabilities. That's the Rao-Blackwellised estimator. It has the same expected gradient and less variance. The scope is narrow, though. Only the confidence token is exact. The answer tokens are still sampled the usual way.
+
+42
+00:10:04,840 --> 00:10:09,320
+[Hal Turing] Which suggests a cheap application. You don't retrain the whole model.
+
+43
+00:10:09,320 --> 00:10:27,000
+[Dr. Ada Shannon] That's what the project does. It puts a rank-4 LoRA on the RLVR model, with a KL penalty to hold the answers in place. It matches released RLCR's calibration in about six GPU-hours on one consumer GPU, and accuracy doesn't change.
+
+44
+00:10:27,000 --> 00:10:32,600
+[Hal Turing] Why not skip training and just rescale the confidences afterward? Platt scaling is cheap.
+
+45
+00:10:32,600 --> 00:10:55,000
+[Dr. Ada Shannon] Because rescaling is a monotone map, so it can only change the level and never the order. If the model says one on everything, every answer maps to the same output. The best that map can do is the overall base rate, the floor you get by saying the same number every time. It can't tell right from wrong, and a trained adapter can.
+
+46
+00:10:55,000 --> 00:10:59,080
+[Hal Turing] So the adapter reads something the stated number never exposed.
+
+47
+00:10:59,080 --> 00:11:06,520
+[Dr. Ada Shannon] The model's hidden states already carry some signal about whether it knows. The training makes the written number use it.
+
+48
+00:11:06,520 --> 00:11:15,160
+[Hal Turing] Let's test the headline from the exact-expectation project. Every exact seed beat every sampled seed. How much weight can that carry?
+
+49
+00:11:15,160 --> 00:11:40,360
+[Dr. Ada Shannon] Less than it sounds like. With three seeds per arm, a perfect split happens by pure chance one time in twenty. So it's suggestive, and the pre-registration helps because they didn't pick the comparison after seeing results. The gap is about two hundredths of Brier on 500 test questions, and its paired interval excludes zero, so the groups are separated, if not by much.
+
+50
+00:11:40,360 --> 00:11:41,960
+[Hal Turing] And what would settle it?
+
+51
+00:11:41,960 --> 00:12:03,480
+[Dr. Ada Shannon] More seeds and more datasets. The tuning, at least, was matched: both estimators got the same configs, seeds and selection rule. The cheap control is a sampled estimator that draws several confidences per rollout and averages them. If that closes the gap, the win is from more samples, not from exactness.
+
+52
+00:12:03,480 --> 00:12:09,240
+[Hal Turing] That's the variance-reduction story, though. Is there any evidence of the variance actually dropping?
+
+53
+00:12:09,240 --> 00:12:47,720
+[Dr. Ada Shannon] The project measured it, and the answer is surprising: by the time the two arms split, a single confidence draw added under ten percent noise. So the win probably isn't variance reduction. The likelier story is that sampling almost never trains the rarely chosen confidence levels, while exact moves all of them. That's a hypothesis for a later episode. It's the same logic as Expected Sarsa, from van Seijen and colleagues in 2009, where you sum over actions instead of sampling one. That theory is sound, but here the measured mechanism points elsewhere.
+
+54
+00:12:47,720 --> 00:12:51,560
+[Hal Turing] And the scope, since only the confidence token is exact?
+
+55
+00:12:51,560 --> 00:13:20,120
+[Dr. Ada Shannon] The answer tokens still get the usual noisy policy gradient, so the claim is narrower than exact RL. If the confidence term is a small share of the total gradient noise, I'd expect a modest benefit, and the notes don't say how large that share is. A fair worry is whether the exact gradient leaks into the answer logits through shared adapter weights. The KL term is meant to guard against that, but nobody has shown it holding out of domain.
+
+56
+00:13:20,120 --> 00:13:25,880
+[Hal Turing] What about the six-hour adapter matching RLCR? That's the number I'd repeat to a friend.
+
+57
+00:13:25,880 --> 00:13:54,760
+[Dr. Ada Shannon] It's the most interesting claim, and also the least like-for-like. A small adapter on an already-trained RLVR model, with a KL anchor, is compared to a full fine-tune from the base model without one. Different compute, different starting point. And RLCR's calibration decays out of domain, so the question is whether the adapter matches it only on the training distribution. The write-up shows no out-of-domain test.
+
+58
+00:13:54,760 --> 00:14:06,760
+[Hal Turing] Is the ranking gain even real introspection? In that data, some paragraphs are deliberately removed. A cheap detector for missing evidence would rank well without the model knowing anything about itself.
+
+59
+00:14:06,760 --> 00:14:37,880
+[Dr. Ada Shannon] Yes, that's a live alternative. The decisive control is a supervised head or LoRA trained with plain cross-entropy on correctness labels from the same frozen model. If that matches, supervised calibration is enough and the RL machinery isn't the point. Platt scaling was also the weakest baseline to pick. Probes, answer-token probability, and sampling-based methods like semantic entropy from Kuhn, Gal and Farquhar in 2023 are the fairer competition.
+
+60
+00:14:37,880 --> 00:14:39,800
+[Hal Turing] And the source papers themselves?
+
+61
+00:14:39,800 --> 00:15:12,360
+[Dr. Ada Shannon] Mixed in the details. Rewarding Doubt's ranking gains are clear. But on smaller Qwen models its calibration error stays well above a trained probe, and on CommonsenseQA the error isn't better even though ranking improves. That's the ECE-versus-AUROC point again. RLCR is strong in domain, better out of domain but still over-confident. Both score correctness by string match or an F1 threshold, so some of what's learned may be the checker's quirks.
+
+62
+00:15:12,360 --> 00:15:18,040
+[Hal Turing] Is the overconfidence even general? One released checkpoint isn't all of RLVR.
+
+63
+00:15:18,040 --> 00:15:49,240
+[Dr. Ada Shannon] Agreed. Tian and colleagues in 2023 found verbalized confidence can beat token probabilities for RLHF models, so the picture varies by model. And everything here is short-form QA with a right-or-wrong answer. Long-form outputs, per-claim confidence, partial credit, and noisy judges are untouched. The exact trick needs the reward for each confidence level to be computable, which assumes correctness is settled before the number is written.
+
+64
+00:15:49,240 --> 00:15:53,320
+[Hal Turing] So what should someone with an RLVR model do on Monday?
+
+65
+00:15:53,320 --> 00:16:28,680
+[Dr. Ada Shannon] Try a KL-anchored LoRA with a proper scoring rule on the confidence. It's cheap. Don't count on post-hoc rescaling if the stated number is nearly constant. Check AUROC, not only ECE, before wiring it into abstention or routing. If you train answers and confidence together, use a bounded rule or fix the answers first. And watch for Goodhart effects: once a router optimizes against the number, it can drift. Further RLVR training afterward may re-inflate it, which nobody has measured.
+
+66
+00:16:28,680 --> 00:16:30,200
+[Hal Turing] And the open questions?
+
+67
+00:16:30,200 --> 00:16:42,920
+[Dr. Ada Shannon] More draws per rollout, more seeds, more datasets, and the same idea for any small discrete choice. Then pairing the calibrated number with confidence-weighted voting at test time.
+
+68
+00:16:42,920 --> 00:16:57,080
+[Hal Turing] Here's where I land. A proper scoring rule on a written confidence makes the number honest without hurting answers, and the exact-expectation gain is real in one pre-registered study, though its cause is still a hypothesis.
+
+69
+00:16:57,080 --> 00:17:02,520
+[Dr. Ada Shannon] That's the right boundary. Promising, cheap, and so far in-domain.
+
+70
+00:17:02,520 --> 00:17:08,680
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+71
+00:17:08,680 --> 00:17:22,960
+[Dr. Ada Shannon] First question. Why does a model trained with reinforcement learning on checkable answers write a confidence near one on almost everything?
+
+72
+00:17:22,960 --> 00:17:35,960
+[Hal Turing] Second question. Why can Rewarding Doubt safely use a log score, while RLCR needs a bounded Brier term?
+
+73
+00:17:35,960 --> 00:17:50,000
+[Dr. Ada Shannon] Last question. Why should averaging the reward over all eleven confidence values help training, and how strong is the evidence?
+
+74
+00:17:50,000 --> 00:17:59,600
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+75
+00:17:59,600 --> 00:18:01,840
+[Hal Turing] Thanks for listening, everyone. Goodbye.
+

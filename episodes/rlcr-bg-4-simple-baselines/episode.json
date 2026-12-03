@@ -1,0 +1,15 @@
+{
+ "slug": "rlcr-bg-4-simple-baselines",
+ "title": "RLCR background 4/7: Beating the Base Rate: Benchmarks for LLM Calibration Claims",
+ "summary": "This episode argues that beating an uncalibrated model proves little, and that a new LLM calibration method should be measured against the cheapest strong alternatives. It separates calibration (stated confidence matching actual accuracy) from ranking (right answers getting higher confidence than wrong ones). It explains why ECE alone can be gamed by a constant base-rate forecaster, and why Brier score and AUROC should be reported alongside it. It also shows that monotone post-hoc fixes like temperature, Platt and isotonic scaling adjust level but never reorder answers. The discussion lays out a ladder of baselines: base rate, token probabilities, verbalized confidence, rescaling, self-consistency and semantic entropy, P(True), linear probes, verifiers and fine-tuning. It then turns to two 2023\u201324 papers on prompting chat models for their own confidence, covering why RLHF degrades token-probability calibration and what a fair comparison must control.",
+ "date": "2026-12-03T15:04:00-08:00",
+ "duration": 1005.74,
+ "bytes": 13070793,
+ "sources": [
+  "https://arxiv.org/pdf/2305.14975",
+  "https://arxiv.org/pdf/2306.13063"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

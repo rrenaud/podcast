@@ -1,0 +1,14 @@
+{
+ "slug": "rlcr-bg-5-rao-blackwell-exact",
+ "title": "RLCR background 5/7: Exact Confidence Rewards: Rao-Blackwellizing RLCR Calibration Training",
+ "summary": "This episode explores a variance-reduction trick for training language models to report calibrated confidence with GRPO or PPO. In the RLCR setup, a model picks one of eleven confidence strings and is rewarded with a Brier term. The episode argues that sampling a single confidence per rollout wastes information, because the softmax already gives the probability of every level. It explains REINFORCE baselines and the Rao-Blackwell theorem, and uses the law of total variance to show that summing over all confidence levels cannot increase variance. It also describes a gradient split in which answer tokens are weighted by the expected reward and the confidence tokens get an exact analytic gradient. The discussion places the idea beside Expected Policy Gradients and related work. It also explains why the approach is practical only for small discrete choices with cheaply evaluable rewards, and it flags that the author's own measurements complicate the simple variance-reduction story.",
+ "date": "2026-12-03T15:05:00-08:00",
+ "duration": 1061.66,
+ "bytes": 13898660,
+ "sources": [
+  "https://rrenaud.github.io/rlcr-exact/"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

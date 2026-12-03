@@ -1,0 +1,14 @@
+{
+ "slug": "rlcr-bg-3-calibration-basics",
+ "title": "RLCR background 3/7: Calibration Metrics Toolkit and Guo et al.'s Temperature Scaling",
+ "summary": "This episode is a primer on the metrics used in neural-network calibration papers, built around Guo et al.'s \"On Calibration of Modern Neural Networks\" and its case for temperature scaling. It separates calibration (whether stated confidence matches how often the model is right) from discrimination (whether confidence ranks correct answers above wrong ones). It then explains why ECE, Brier score and AUROC can each mislead on their own. A base-rate forecaster scores near-perfect ECE while being useless. AUROC ignores overconfidence entirely. ECE is also sensitive to binning and sample size, and it is not a proper scoring rule, unlike Brier and log loss. The episode also covers the paper's motivating CIFAR-100 comparison, where a 110-layer ResNet is more accurate than LeNet but more overconfident. Its proposed mechanism is that cross-entropy keeps rewarding higher confidence after training examples are already classified correctly, which shows up as test NLL worsening while error improves. Listeners get the background to read calibration results critically, including the caveats about single-model comparisons and why calibration matters for selective prediction and deferral.",
+ "date": "2026-12-03T15:03:00-08:00",
+ "duration": 943.42,
+ "bytes": 12283964,
+ "sources": [
+  "https://arxiv.org/pdf/1706.04599"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "slug": "rlcr-bg-2-why-miscalibrated",
+ "title": "RLCR background 2/7: Why LLMs Hallucinate and Reward Calibration in RLHF",
+ "summary": "This episode examines why a pretrained language model's probabilities roughly track reality while the chat model built from it can sound certain about answers that are often wrong. It draws on two papers: one on why language models hallucinate, and one on reward calibration in RLHF. It first explains calibration, expected calibration error and AUC, and why next-token cross-entropy, a proper scoring rule, pushes base models toward honest probabilities. It then covers the evidence that post-training breaks this, including GPT-4's MMLU calibration plots and work on semantic calibration. The discussion goes through candidate causes of the breakdown. Reinforcement learning is mode-seeking and collapses the output distribution. Binary grading on benchmarks rewards bluffing over saying \"I don't know.\" The episode also stresses that some hallucination is statistically unavoidable, such as rare facts seen only once in training. Listeners who rely on model confidence, or who run RL on language models, will get a clear account of what to trust and why.",
+ "date": "2026-12-03T15:02:00-08:00",
+ "duration": 1033.34,
+ "bytes": 13459376,
+ "sources": [
+  "https://arxiv.org/pdf/2509.04664",
+  "https://arxiv.org/pdf/2410.09724"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}
