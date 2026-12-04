@@ -6,11 +6,11 @@
   <atom:link href="https://rrenaud.github.io/podcast/calibration/feed.xml" rel="self" type="application/rss+xml"/>
   <description>A focused series on calibrating language models: reinforcement learning on stated confidence, proper scoring rules, why sampled gradients starve rare confidence values and when to sum instead, and confidence that a downstream decision system can use. Each episode explains ideas rather than reciting benchmark numbers, and ends with a quiz you can grade with an AI tutor.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 04 Dec 2026 18:30:43 +0000</lastBuildDate>
+  <lastBuildDate>Fri, 04 Dec 2026 19:18:05 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>A focused series on calibrating language models: reinforcement learning on stated confidence, proper scoring rules, why sampled gradients starve rare confidence values and when to sum instead, and confidence that a downstream decision system can use. Each episode explains ideas rather than reciting benchmark numbers, and ends with a quiz you can grade with an AI tutor.</itunes:summary>
-  <itunes:image href="https://rrenaud.github.io/podcast/calibration/cover-8f5c448998.png"/>
-  <image><url>https://rrenaud.github.io/podcast/calibration/cover-8f5c448998.png</url><title>Efficient LLM Calibration</title><link>https://rrenaud.github.io/podcast/calibration/</link></image>
+  <itunes:image href="https://rrenaud.github.io/podcast/calibration/cover-45a8a72261.png"/>
+  <image><url>https://rrenaud.github.io/podcast/calibration/cover-45a8a72261.png</url><title>Efficient LLM Calibration</title><link>https://rrenaud.github.io/podcast/calibration/</link></image>
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
