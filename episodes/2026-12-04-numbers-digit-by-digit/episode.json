@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-04-numbers-digit-by-digit",
+ "title": "Decoding-Based Regression: Training Language Models to Write Numbers",
+ "summary": "This episode examines whether a language model can serve as a regression head by writing a number out digit by digit. It covers two papers: one on decoding-based regression, and a follow-up preprint that trains the same decoders with reinforcement learning (ReMax and GRPO), rewarding the error of the whole finished number. The discussion compares decoder heads with pointwise, Gaussian, mixture, and histogram heads. It explains how digits form a tree of progressively finer histograms, and contrasts normalized and floating-point-style tokenization. It also covers a key weakness of cross-entropy: it scores each token alone, so a prediction of 101 and one of 200 against a target of 100 get the same penalty, and an error in a leading digit counts the same as one in a trailing digit. The theory section shows a bias-variance tradeoff in the number of digits, with a sweet spot of about five bits at the larger sample size tested. Listeners get a clear explanation of why sequence-level rewards might beat token-level supervision for numeric prediction, such as reward scores or latency.",
+ "date": "2026-12-04T13:06:00-08:00",
+ "duration": 1343.1002494331067,
+ "bytes": 17581104,
+ "sources": [
+  "https://arxiv.org/pdf/2501.19383",
+  "https://arxiv.org/pdf/2512.06533"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

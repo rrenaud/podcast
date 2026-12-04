@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-04-confidence-prior-trap",
+ "title": "Can RL Teach Models What They Rarely Do?",
+ "summary": "This episode asks whether reinforcement learning can teach a model behaviors it almost never produces on its own. It pairs two papers: one on verbalized confidence in reasoning models, and one on whether RL with verifiable rewards (RLVR) can escape the base model's existing abilities. The first part defines verbalized confidence, which is a model stating its own chance of being right. It separates calibration (ECE, Brier score) from discrimination (AUROC), and shows how a model can be perfectly calibrated yet useless for abstaining or routing. It then covers why GRPO-style on-policy training struggles when off-the-shelf models cluster their stated confidence on a few high values. In the measurements discussed, fewer than one response in twenty falls below 50%. The second paper brings in pass@k and \"empirical support\" to ask whether RLVR only sharpens what a model can already solve. The hosts note that tying the two papers together is their own synthesis. Listeners get a clear look at the limits of on-policy RL and why a reward whose optimum is honest may still be out of the optimizer's reach.",
+ "date": "2026-12-04T13:02:00-08:00",
+ "duration": 1260.301247165533,
+ "bytes": 16401299,
+ "sources": [
+  "https://arxiv.org/pdf/2609.32470",
+  "https://arxiv.org/pdf/2507.14843"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

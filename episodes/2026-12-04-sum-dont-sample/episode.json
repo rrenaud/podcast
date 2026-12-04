@@ -1,0 +1,16 @@
+{
+ "slug": "2026-12-04-sum-dont-sample",
+ "title": "Summing Over Actions: Expected Policy Gradients and Variance Reduction in LLMs",
+ "summary": "This episode looks at why reinforcement learning for language models samples a single action, such as a low, medium or high confidence label, when the policy already knows every option's probability. It follows Expected Policy Gradients, The Weakest Link and The Optimal Token Baseline. These papers sum over actions exactly, then deal with the noise that remains. The hosts cover policy gradient basics, critics, advantages and baselines. They tie the idea to Expected SARSA and to Rao-Blackwellization, which keeps the gradient's average the same while lowering its variance. A main point is that sampling acts like a lottery for rare actions: they get no signal in most batches and a large, abrupt one when drawn. An exact sum gives them a steady, probability-weighted share on every step. The discussion also reaches continuous actions, where the sum becomes an integral and ties to deterministic policy gradients.",
+ "date": "2026-12-04T13:01:00-08:00",
+ "duration": 1199.74,
+ "bytes": 16231771,
+ "sources": [
+  "https://arxiv.org/pdf/1801.03326",
+  "https://arxiv.org/pdf/2610.00332",
+  "https://arxiv.org/pdf/2602.07078"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

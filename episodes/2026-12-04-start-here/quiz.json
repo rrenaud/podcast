@@ -1,0 +1,274 @@
+{
+ "title": "Honest Confidence: Calibration, Scoring Rules, and What RL Does to Them",
+ "ideas": [
+  {
+   "idea": "A useful confidence score needs two separate properties: calibration (honest numbers) and discrimination (a score that sorts right from wrong).",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean for a model to be calibrated?",
+     "reference_answer": "A model is calibrated when its stated confidence matches how often it is actually right. If you collect all answers labeled seventy percent and about seven in ten are correct, it is calibrated at that level. Five in ten means overconfident, nine in ten means underconfident.",
+     "key_points": [
+      "Stated confidence matches observed hit rate",
+      "Checked by grouping answers with the same confidence",
+      "Over- and underconfidence are mismatches in either direction"
+     ],
+     "misconceptions": [
+      "Calibrated means accurate: no, a weak model can be perfectly calibrated if it says it is weak.",
+      "Calibrated means the model always expresses high confidence: no, it is about matching the numbers to the hit rate."
+     ],
+     "hint": "Think about the answers the model labeled seventy percent and ask how many of them should be right.",
+     "choices": [
+      "It gives the same confidence on every question, which shows the model is stable and not swayed by how hard each question looks.",
+      "It is highly accurate, so its confident answers are almost always right and its uncertain answers are almost always wrong, which is why people trust its numbers.",
+      "It ranks correct answers above incorrect ones, so a randomly chosen right answer gets higher confidence than a wrong one.",
+      "Its stated confidence levels match how often its answers at those levels are actually correct."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: a uniform hedge can look calibrated but it is not what calibration means, and it gives no useful signal.",
+      "Wrong: accuracy and calibration are different axes, and a very accurate model can be badly calibrated.",
+      "Wrong: that describes discrimination (AUROC), not calibration.",
+      "Right: calibration is about stated numbers matching the real hit rate."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why isn't calibration enough on its own for a confidence score to be useful, and what does discrimination add?",
+     "reference_answer": "Calibration is about averages, so a model that right sixty percent of the time and always says sixty has zero calibration error. But it cannot tell easy questions from hard ones. Discrimination asks whether correct answers get higher confidence than wrong ones, which is what lets you route or escalate the shaky cases.",
+     "key_points": [
+      "Calibration is an average property",
+      "A uniform hedge is calibrated but uninformative",
+      "Discrimination measures whether the score sorts right above wrong",
+      "Sorting is what routing and escalation need"
+     ],
+     "misconceptions": [
+      "Zero calibration error means the score is ready to use: no, a constant score has zero error and no ranking ability.",
+      "Discrimination replaces calibration: no, you need both, tracked together."
+     ],
+     "hint": "Imagine a model that says the same number on every question."
+    },
+    {
+     "level": "stretch",
+     "question": "A team routes the lowest-confidence 20 percent of answers to humans. Their model has a very low calibration error. What else should they check before trusting the routing, and why?",
+     "reference_answer": "They should check a discrimination metric such as AUROC. Low calibration error can come from a model that gives nearly the same confidence everywhere, in which case the bottom 20 percent is effectively random. Routing only works if low-confidence answers really are the wrong ones.",
+     "key_points": [
+      "Check AUROC or a similar ranking metric",
+      "Low ECE can hide a flat, uninformative score",
+      "Routing depends on sorting, not on average honesty"
+     ],
+     "misconceptions": [
+      "A low ECE guarantees good routing: no, it is an average and says nothing about ordering.",
+      "Higher accuracy alone fixes the routing: no, a model can be accurate and still give confidence that does not rank."
+     ],
+     "hint": "Ask whether the escalated cases are actually the ones the model gets wrong."
+    }
+   ]
+  },
+  {
+   "idea": "A proper scoring rule makes honest probability reporting the best strategy, but it does not guarantee the model is good or that the optimizer reaches honesty.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a proper scoring rule?",
+     "reference_answer": "It is a way of scoring probability forecasts so your expected score is highest when you report your true belief. Shading your number up or down gains you nothing. Brier score and log loss are examples.",
+     "key_points": [
+      "Expected score is maximized by reporting true belief",
+      "Shading the number does not help",
+      "Brier and log loss are proper"
+     ],
+     "misconceptions": [
+      "A proper rule just rewards correct answers: no, it scores the stated probability.",
+      "Any reward that mentions confidence is proper: no, rewarding the gap to a smoothed accuracy estimate is not."
+     ],
+     "hint": "Think about the forecaster who is paid each day and whether lying about her belief could ever pay off.",
+     "choices": [
+      "A scoring rule that only checks whether the final answer is right or wrong, giving one for correct and zero otherwise.",
+      "A scoring rule whose expected payoff is highest when you report your true probability.",
+      "A scoring rule that pays the most whenever the model states high confidence, since confident answers are more useful to the people reading them downstream.",
+      "A scoring rule that penalizes the gap between stated confidence and a smoothed accuracy estimate, which makes the model's numbers track its record."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that is the RLVR reward, which says nothing about confidence.",
+      "Right: honesty is the optimal report under a proper rule.",
+      "Wrong: a reward for confidence alone would teach the model to say a hundred percent about everything.",
+      "Wrong: the episode gives this as a sensible-looking reward that is not proper, so nothing pushes the model toward honesty."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does using a proper scoring rule make honesty the best strategy, rather than just something we hope for?",
+     "reference_answer": "Under a proper rule, expected payout peaks at your true belief. A forecaster who believes thirty percent and reports fifty loses on average. So the incentive itself favors honest numbers, and the model gains nothing by shading.",
+     "key_points": [
+      "Expected score peaks at the true probability",
+      "Misreporting costs on average",
+      "Incentive aligns with honesty without relying on goodwill"
+     ],
+     "misconceptions": [
+      "Honesty is just encouraged by the prompt: no, the reward structure makes it optimal.",
+      "Shading up is safe because confidence looks good: no, it loses expected score."
+     ],
+     "hint": "Consider what happens to the average payout if she reports fifty when she believes thirty."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you train with a proper scoring rule on confidence. Name two reasons the model might still end up with poor, unhelpful confidence.",
+     "reference_answer": "Proper means honesty is the best report for a given answer, not that the optimizer actually reaches that optimum. It also says nothing about whether the model chooses good answers. And fixing calibration does not automatically fix ranking, so averages can look fine while the score still fails to sort.",
+     "key_points": [
+      "Optimum being honest does not mean it is reached",
+      "Proper rule is about reporting, not answer quality",
+      "Calibration can look fine while ranking stays weak"
+     ],
+     "misconceptions": [
+      "Proper rule guarantees an honest and good model: no, the episode calls this a misconception.",
+      "If the average numbers match, the score must be usable: no, a constant score still cannot sort."
+     ],
+     "hint": "Separate what the rule says about the best report from what the optimizer actually finds."
+    }
+   ]
+  },
+  {
+   "idea": "RL with verifiable rewards concentrates the output distribution: it can raise accuracy while shrinking the alternatives the model produces.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does pass@k measure?",
+     "reference_answer": "Pass@k counts a question as solved if at least one of k sampled attempts is correct. It shows what the model can reach given a sampling budget, not how it does on a single try.",
+     "key_points": [
+      "At least one of k samples is correct",
+      "Measures reachable ability given a budget",
+      "Not the same as single-try performance"
+     ],
+     "misconceptions": [
+      "High pass@k means a reliable model: no, one hit is enough, so it can hide a poor pass@1.",
+      "It measures the average correctness of all k samples: no, it only needs one success."
+     ],
+     "hint": "Think about a problem the model solves once in twenty tries.",
+     "choices": [
+      "Whether at least one of k sampled attempts is correct, showing what the model can reach with a sampling budget.",
+      "How many distinct correct answers appear among k samples, which reflects how varied the model's good solutions are.",
+      "How often the model's confidence ranks correct answers above wrong ones when it is allowed k attempts at each question.",
+      "The average accuracy across k sampled attempts, which tells you how reliable the model is on a typical single try at the problem."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: any single hit among k tries counts.",
+      "Wrong: that describes coverage, a related but different idea.",
+      "Wrong: ranking confidence is AUROC, which is unrelated to pass@k.",
+      "Wrong: that is closer to pass@1 or mean accuracy, and pass@k does not measure single-try reliability."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does RLVR tend to concentrate probability on one dominant answer, a pattern called entropy collapse?",
+     "reference_answer": "Policy gradient can only push up behavior that was sampled, and the reward only checks the final answer. The dominant answer is sampled most, so it gets the most pushes, while rarer correct options get fewer and a behavior that never appears is never reinforced. The imbalance compounds until one pattern dominates.",
+     "key_points": [
+      "Only sampled behavior can be reinforced",
+      "Dominant answers get more pushes",
+      "Rare options get little signal",
+      "Imbalance compounds"
+     ],
+     "misconceptions": [
+      "The minority answer is always pushed down because it is wrong: no, it is pushed up when right, just less often.",
+      "Entropy collapse means every token becomes deterministic: no, token entropy can rise while answer-level entropy falls."
+     ],
+     "hint": "Ask which answer gets sampled, and therefore rewarded, more often."
+    },
+    {
+     "level": "stretch",
+     "question": "An RL-trained model beats its base model at pass@1 but the base model catches up at large k. What does that suggest, and what would you want to know before concluding RL added no new ability?",
+     "reference_answer": "It is consistent with RL narrowing what the model produces rather than adding to it, making existing behavior more frequent. But the episode says the mechanism is still debated, so you would want comparisons showing whether the trained model solves problems the base model never solves at any k, for instance on rarely-sampled behaviors.",
+     "key_points": [
+      "Suggests narrowing rather than new abilities",
+      "Mechanism is still debated",
+      "Need evidence on problems unreachable by the base model"
+     ],
+     "misconceptions": [
+      "Higher pass@1 proves the model is simply better: no, accuracy can rise while alternatives are lost.",
+      "The finding is settled: no, the episode says the mechanism is debated."
+     ],
+     "hint": "Think about what a base model with enough samples can already reach."
+    }
+   ]
+  },
+  {
+   "idea": "Accuracy-only RLVR rewards teach a model to always commit, which wrecks confidence, and a reward with a proper-scoring term makes bluffing costly again.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why is guessing free under a right-or-wrong RLVR reward?",
+     "reference_answer": "A wrong answer and 'I don't know' both score zero, so the model loses nothing by committing to a guess. Every correct rollout gets the same push regardless of how sure the model was.",
+     "key_points": [
+      "Wrong and abstaining both score zero",
+      "Correct answers get equal reward regardless of certainty",
+      "So committing always is the best policy"
+     ],
+     "misconceptions": [
+      "Wrong answers are punished more than abstaining: no, both score zero.",
+      "The reward tracks confidence: no, it never mentions it."
+     ],
+     "hint": "Compare the reward for a wrong answer with the reward for hesitating.",
+     "choices": [
+      "Because a wrong answer and saying 'I don't know' both score zero, so committing costs nothing.",
+      "Because the model is penalized only for low confidence, which pushes its stated numbers upward until everything reads as a hundred percent.",
+      "Because the reward adds a bonus for every answer the model gives, which encourages it to respond to every question it sees in training.",
+      "Because the reward is computed by differentiating through the checker, which makes guesses look more informative than they really are."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: guessing carries no penalty relative to abstaining.",
+      "Wrong: the reward never mentions confidence at all.",
+      "Wrong: there is no bonus for answering; the point is the absence of a penalty for being wrong.",
+      "Wrong: the episode says you never differentiate through the environment or checker."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How does adding a Brier-style or log-based term to the reward fix the confident bluffer?",
+     "reference_answer": "The model now writes an answer and a probability, and the reward combines correctness with a proper-scoring term. A confident wrong answer is punished heavily, while an honest sixty percent on a hard question costs little. Bluffing stops being free, so confidence has to carry information.",
+     "key_points": [
+      "Model outputs answer plus probability",
+      "Confident wrong answers are penalized heavily",
+      "Honest hedging on hard questions is cheap",
+      "Bluffing no longer free"
+     ],
+     "misconceptions": [
+      "Rescaling afterward would do the same: no, verbalized confidence is text with no logit to rescale.",
+      "It just makes the model less confident overall: no, it makes confidence match correctness."
+     ],
+     "hint": "Compare the cost of a confident wrong answer with an honest sixty percent."
+    },
+    {
+     "level": "stretch",
+     "question": "A model trained with the new reward reports well-matched average confidence but a team still cannot use it to escalate hard cases. Diagnose the likely problem and say what you would measure.",
+     "reference_answer": "Calibration is about averages, so the model may be saying about the same number on every question, honest overall but unable to separate easy from hard. Measure discrimination, such as AUROC, alongside calibration. The episode notes some work found rankings stayed weak even when averages looked fine.",
+     "key_points": [
+      "Calibration can be fine while ranking is weak",
+      "Flat confidence cannot separate easy from hard",
+      "Measure AUROC next to calibration error"
+     ],
+     "misconceptions": [
+      "Better calibration automatically fixes ranking: no, the episode says it does not.",
+      "Applying temperature scaling will fix it: no, it cannot change which answers are right or apply to verbalized text."
+     ],
+     "hint": "Think about what a model that says seventy percent on every question looks like."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

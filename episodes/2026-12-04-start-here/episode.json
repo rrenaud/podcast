@@ -1,0 +1,12 @@
+{
+ "slug": "2026-12-04-start-here",
+ "title": "Start Here: Calibration and RL for Language Models",
+ "summary": "This episode introduces the basics of model confidence, asking whether a language model can say, in an actionable way, how far to trust a given answer. It explains why a confidence score works as a control signal for selective prediction (escalating the least-sure cases to a human) and for routing (sending hard questions to a stronger model). It then builds two properties such a score needs. Calibration means stated confidence matches the actual hit rate, and it is measured with expected calibration error, reliability diagrams and Brier score. Discrimination means correct answers outrank wrong ones, and it is measured with AUROC. Examples show the two coming apart: an accurate but overconfident model, and a forecaster who always says \"sixty percent\" and has zero calibration error but no usefulness. It ends by starting on where confidence numbers come from, beginning with token probabilities and verbalized confidence. Listeners get the vocabulary that later episodes in the series build on.",
+ "date": "2026-12-04T13:00:00-08:00",
+ "duration": 1309.82,
+ "bytes": 17742932,
+ "sources": [],
+ "tags": [
+  "calibration"
+ ]
+}

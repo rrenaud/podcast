@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-04-which-reward",
+ "title": "Reward Functions for Calibrating LLM Confidence with Reinforcement Learning",
+ "summary": "This episode examines how to reward language models for stating calibrated confidence, so that a stated \"70% sure\" is right about seven times in ten. It compares two 2026 papers, one on the effect of reward-function design in reinforcement learning and one on behaviorally calibrated training to curb hallucination. Both build on earlier work that pairs a correctness reward with a Brier score on the stated confidence. The discussion explains why correctness-only rewards produce confident bluffers, and why proper scoring rules like Brier and log loss make honest reporting optimal for a given answer. It then covers \"confidence reward hacking\": a Brier-only reward lets a model score perfectly by answering wrongly on purpose and admitting it, which drives accuracy toward zero. The key design question is how much the confidence term may affect the correctness payout. The episode ends by introducing a user-set risk threshold for answering or abstaining.",
+ "date": "2026-12-04T13:04:00-08:00",
+ "duration": 1163.02,
+ "bytes": 15110902,
+ "sources": [
+  "https://arxiv.org/pdf/2607.04332",
+  "https://arxiv.org/pdf/2512.19920"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

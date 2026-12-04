@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-04-confidence-for-decisions",
+ "title": "Calibration-Aware RL for Trustworthy LLM Confidence in Decisions",
+ "summary": "This episode looks at where usable confidence comes from when an LLM's answer feeds a system that decides whether to trust, defer or route. It centers on two papers: one that trains the probability on a model's final decision token with calibration-aware reinforcement learning, and one that rewards agreement across several sampled answers using semantic-level rewards. It separates calibration (stated confidence matches accuracy) from discrimination (correct answers score higher than wrong ones, measured by AUROC). It argues that discrimination matters most for selective prediction and deferral, and it explains why a guard model that says \"safe\" with near-total confidence gives a router nothing to sort on. Along the way it covers ECE and the difference between equal-width and equal-mass binning. It also compares token-probability, verbalized and sampling-based confidence, and explains why standard RL with verifiable rewards can leave models overconfident.",
+ "date": "2026-12-04T13:05:00-08:00",
+ "duration": 1258.14,
+ "bytes": 16453861,
+ "sources": [
+  "https://arxiv.org/pdf/2601.13284",
+  "https://arxiv.org/pdf/2605.15588"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

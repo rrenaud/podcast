@@ -1,0 +1,349 @@
+[
+ {
+  "speaker": "A",
+  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon.\n"
+ },
+ {
+  "speaker": "A",
+  "text": "Here's something that sounds slightly absurd. A language model is asked for a number, say a reward score or a predicted latency, and it writes that number out one digit at a time, like any other text. Is that a sane way to do regression? And if it is, can you train it to care about how wrong the finished number is, instead of how wrong each digit is?"
+ },
+ {
+  "speaker": "B",
+  "text": "Two papers take that on, and the second builds directly on the first. The first is Decoding-based Regression, by Xingyou Song and Dara Bahri at Google DeepMind, 2025. It asks whether digit-by-digit output is a principled regression head, and it has theory on how well such heads fit densities. The second is Beyond Token-level Supervision, by Ming Chen and colleagues at Nanjing University and the Chinese University of Hong Kong, Shenzhen, December 2025. It's a preprint marked as work in progress. It trains those same decoders with reinforcement learning, using ReMax and GRPO, and the reward comes from the whole finished number."
+ },
+ {
+  "speaker": "A",
+  "text": "So the question for the episode: if a model writes a number digit by digit, how good is that as a regression head? And does scoring the whole number beat scoring each digit?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. But first, why would anyone do this? A regression head is the last stage of a model, the part that turns a learned feature vector into a number. The default is a pointwise head. It outputs one scalar and trains on squared error. A Gaussian head outputs a mean and a variance. A mixture head outputs several Gaussians, so it can express two competing answers. A histogram head, sometimes called a Riemann head, outputs a probability for each of many bins."
+ },
+ {
+  "speaker": "A",
+  "text": "And the decoder head is a fourth option. It writes the number as tokens."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. The motivation is practical. LLM-as-judge scoring and generative reward models already emit ratings as text. Vacareanu and colleagues showed in 2024 that off-the-shelf LLMs can do regression from in-context examples, which is why this is no longer a curiosity. And the head can express a whole distribution, not just one guess."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, but how does a number become tokens? Walk me through it."
+ },
+ {
+  "speaker": "B",
+  "text": "Take a number between 0 and 1 and write it in binary. The first digit says left half or right half. The second says which half of that half. Digits 0, 1, 1 walk you down to the interval starting at three eighths. So a number is a path down a tree of digit choices, and every level is a histogram with twice as many bins as the one above."
+ },
+ {
+  "speaker": "A",
+  "text": "Why is that better than one big histogram?"
+ },
+ {
+  "speaker": "B",
+  "text": "A flat histogram needs a separate output for every bin. The tree reaches the same resolution through a few small choices, and neighbouring numbers share a path prefix. There's a boundary on that, though. Nothing in the vocabulary says that 7 is near 6. The model has to learn closeness from data. And rounding to the finest bin puts a floor on precision."
+ },
+ {
+  "speaker": "A",
+  "text": "You said normalized earlier. Is that the only way to write the digits?"
+ },
+ {
+  "speaker": "B",
+  "text": "There are two families. Normalized tokenization rescales the target into the range 0 to 1 and then writes fixed-length digits in some base, binary or decimal. Unnormalized tokenization writes sign, exponent and mantissa tokens, like floating point, so you need no prior range. Charton used schemes like that for transformers doing linear algebra in 2022."
+ },
+ {
+  "speaker": "A",
+  "text": "Now the suspicious part. The model trains with cross-entropy, right? What's wrong with that?"
+ },
+ {
+  "speaker": "B",
+  "text": "Cross-entropy scores each token by the probability it gave the correct token. That's all. Say the target is 100. A prediction of 101 and a prediction of 200 can each be wrong by one token, and cross-entropy gives them the same penalty. It never sees that 101 is nearly right and 200 is not."
+ },
+ {
+  "speaker": "A",
+  "text": "And position matters too. Get the first digit wrong and you're way off. Get the last one wrong and you barely moved."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, and cross-entropy treats those two mistakes alike. So the training signal and the thing we care about come apart. The first paper argues that it still works in practice. The head is learning a whole distribution, and the tree structure supplies some smoothness. The second paper argues that this leaves accuracy on the table."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me pin down the contrast, because the whole episode hangs on it."
+ },
+ {
+  "speaker": "B",
+  "text": "Cross-entropy is token-level. Each digit is graded alone against the true digit. A sequence-level reward grades the finished, decoded number by its actual error. Under that kind of reward, 101 against a target of 100 scores well, and 200 scores badly, even though each differs by one token. Distance-aware token losses fix the how-far part digit by digit. They still never see the completed number."
+ },
+ {
+  "speaker": "A",
+  "text": "So the plan is to see what the digit-tree head can do with plain cross-entropy, then what changes when you score the whole number."
+ },
+ {
+  "speaker": "B",
+  "text": "And later we'll ask whether you really need to sample a path for that reward, or whether you can sum over the whole tree."
+ },
+ {
+  "speaker": "A",
+  "text": "So cross-entropy has a blind spot. Does the first paper just accept that, or does it show the blind spot doesn't matter?"
+ },
+ {
+  "speaker": "B",
+  "text": "It argues mostly the second, with theory. Take a number between zero and one and fit a density with a k-digit head. The error splits into two parts. Bias falls as you add digits, because finer bins capture more of the curve. Variance rises, because the same training points are spread over more bins, so each bin gets noisier. That gives a sweet spot. At the larger sample size they test, it's about five bits."
+ },
+ {
+  "speaker": "A",
+  "text": "So more digits isn't automatically better."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. The decoder is also trained at every depth at once. Each level of the tree is a histogram, and the model learns all of them together. The paper's picture is that the decoder keeps refining its answer one digit at a time."
+ },
+ {
+  "speaker": "A",
+  "text": "And the empirical side? Does it hold up against ordinary heads?"
+ },
+ {
+  "speaker": "B",
+  "text": "On real tabular tasks, the decoder head ranks examples at least as well as a pointwise head on most tasks, and in a handful it's far better. It also beats the flat histogram head on most tasks. For density estimation it holds up against mixture heads, which can be great on one dataset and terrible on the next. One caveat now, and more later: the headline metric is a rank correlation. It scores ordering, not whether the magnitudes are right."
+ },
+ {
+  "speaker": "A",
+  "text": "What was the repetition trick?"
+ },
+ {
+  "speaker": "B",
+  "text": "A fix for outliers. Without normalization, there's a tiny chance the model emits a huge exponent, and one wild sample wrecks a mean over many samples. So they train the head to write each digit string several times, and at inference they vote position by position. The error then keeps improving as you draw more samples, instead of getting worse. Repeating too many times makes learning harder, though."
+ },
+ {
+  "speaker": "A",
+  "text": "Fine. So the first paper says cross-entropy works well enough. What does the second paper say is left over?"
+ },
+ {
+  "speaker": "B",
+  "text": "Magnitude. They treat the decoder as a policy in a reinforcement learning problem. Each digit choice is an action. The state is the input features plus the digits so far. Nothing happens until the last digit. Then the number is decoded, compared with the truth, and the reward is negative squared error, after rescaling the target. A prediction of 101 against a truth of 100 gets a high reward. A prediction of 200 gets a low one."
+ },
+ {
+  "speaker": "A",
+  "text": "But the decoding step isn't differentiable. How does the error get back to the digits?"
+ },
+ {
+  "speaker": "B",
+  "text": "A policy gradient. We cover this properly in 'Start Here: Calibration and RL for Language Models', so just the short version here. You sample a full number, score it, and push up the log-probability of every digit choice on that path, scaled by how good the outcome was, minus a baseline. That works even though decoding isn't differentiable, because the number is a deterministic function of the digits."
+ },
+ {
+  "speaker": "A",
+  "text": "And ReMax and GRPO differ in that baseline?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. ReMax uses the reward of the model's greedy output, its single most likely number, as the baseline. GRPO uses the average reward of a group of samples, and also divides by the spread of the rewards. That division matters later. One more piece: at inference you sample many numbers and aggregate. The mean suits squared error. The median suits absolute error and shrugs off a rare wild sample. And the RL doesn't start from scratch. It begins from the cross-entropy checkpoint."
+ },
+ {
+  "speaker": "A",
+  "text": "So what does it buy? Same kind of benchmark?"
+ },
+ {
+  "speaker": "B",
+  "text": "A different one. About a hundred tabular regression tasks. I'll use two metrics. Rank correlation scores whether predictions are ordered correctly and ignores scale. R squared scores how much of the target's variance you explain, so wrong magnitudes hurt. Higher is better for both. On R squared, the plain pointwise head is last, the cross-entropy decoder ties the histogram head, and the RL-tuned decoder with ReMax edges past both. A real gain, but a modest one."
+ },
+ {
+  "speaker": "A",
+  "text": "That's about three hundredths over the best baseline. Modest."
+ },
+ {
+  "speaker": "B",
+  "text": "Modest, yes. The token-level distance losses are the more telling comparison. NTL and DIST2 penalize how far a digit is from the right one, and they stay at roughly the cross-entropy level. They fix the distance for each digit but still don't see the finished number. Note that I wouldn't read the histogram comparison as a rout, since the base decoder's mean-aggregated score already edges past it."
+ },
+ {
+  "speaker": "A",
+  "text": "Did ReMax and GRPO behave the same?"
+ },
+ {
+  "speaker": "B",
+  "text": "No. They tie on rank correlation, but GRPO is fragile. As the digit base goes up, it degrades, and at base ten it falls below the base model. ReMax stays on top at every base. Their ablation points mainly at dividing the reward by its spread. The authors guess it biases the gradient, but they don't prove it."
+ },
+ {
+  "speaker": "A",
+  "text": "Now the mechanism. If the typical answer improves, what gets worse?"
+ },
+ {
+  "speaker": "B",
+  "text": "Diversity. They draw k samples and pick the one closest to the truth, an oracle that cheats but shows the model's reach. With one sample, the RL-tuned models win. As k grows, the base model overtakes them. The token-level methods hold their large-k performance. Average output entropy also falls by more than half during RL."
+ },
+ {
+  "speaker": "A",
+  "text": "So the RL model isn't reaching anywhere new. It's concentrating mass where the answer usually is."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the reading. The distribution gets narrower and more accurate near the truth, which helps squared error. But a narrower spread is also a worse picture of uncertainty. The authors say so themselves."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we get to what's next, I want to press on the parity claim. The first paper says the decoder head is as performant as a standard pointwise head. How solid is that?"
+ },
+ {
+  "speaker": "B",
+  "text": "Narrower than the wording suggests. The headline plot scores rank correlation, and the training sets are capped at ten thousand points. A rank metric doesn't care whether the magnitudes are right, and magnitude is what a squared-error head is trained for. The plot that does show magnitude covers only eight tasks, and the paper doesn't say how they were picked. I'm not accusing anyone of cherry-picking. We just don't know. What we'd want is aggregate RMSE or R\u00b2 on the same tasks, with a paired significance test. The source doesn't have it."
+ },
+ {
+  "speaker": "A",
+  "text": "And the pointwise baseline? Did it get the same tuning?"
+ },
+ {
+  "speaker": "B",
+  "text": "Not obviously. The decoder gets knobs for tokenization, temperature, number of samples, and which aggregate to use. The pointwise head needed a sigmoid patch and not much else. Neither paper compares against gradient-boosted trees either, which is what Grinsztajn and colleagues showed still win on medium tabular data. So \"competitive with pointwise\" could mean both sit behind trees."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the theory? You said the decoder beats its own risk curve at small sample sizes."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, and it's awkward. The theorem assumes the model can fit any distribution over the bit strings. A model like that would fit the noisy histogram and match the curve. Beating the curve means the decoder isn't universal in practice. It has an inductive bias that smooths. The authors say implicit smoothness, but they don't test it. A direct test would compare against an explicitly smoothed histogram, like the soft-label classification in Farebrother's Stop Regressing paper, or vary training length. The paper can't tell us which explanation holds. The theorem also never uses the autoregressive structure, so it says little about decoding specifically."
+ },
+ {
+  "speaker": "A",
+  "text": "One more from that paper?"
+ },
+ {
+  "speaker": "B",
+  "text": "A small one. The main experiments use a one-layer, thirty-two-unit head, while the size ablation starts from a much bigger default. Those setups need reconciling."
+ },
+ {
+  "speaker": "A",
+  "text": "Now the second paper. It starts from a trained checkpoint and runs more epochs. Is that a fair comparison?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the open question. The gains over the strongest baseline are modest. There are only a few seeds and no paired test. And there's no compute-matched baseline, even though RL draws many rollouts per example. So we can't separate \"RL helps\" from \"more training on the target metric helps.\" The natural control is the non-RL one. Lukasik and colleagues at Google, in Better Autoregressive Regression with LLMs, 2025, train on the expected value over the digit distribution, which also fixes the cross-entropy mismatch without sampling. That's the direct competitor, and it isn't run."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the token-level baselines? Zausinger's paper keeps coming up."
+ },
+ {
+  "speaker": "B",
+  "text": "Right, Regress, Don't Guess, from 2025, the number token loss. It matters because it's the main distance-aware baseline, so its tuning decides whether \"barely moves it\" is fair. And Lukasik's 2024 Regression Aware Inference paper already showed that taking the mean or median of sampled numbers beats greedy decoding. That's the cheap baseline the first paper's repetition trick should be compared with. It was only compared with the plain mean."
+ },
+ {
+  "speaker": "A",
+  "text": "Then there's the code task. That's the closest thing to a language-model setting."
+ },
+ {
+  "speaker": "B",
+  "text": "And the weakest. On the kernel-latency task, R\u00b2 stays near zero even after RL. The model ranks code by speed better than anything else tried, but its numbers are no better than guessing the average. Token-level fine-tuning there blows up. But RL also got stabilizers the baselines didn't: a quantile transform of the target and clipped rewards. And only one model was trained, so the error bars reflect inference seeds, not training variance. \"Less bad than the baselines\" is fair. \"Strong regressor\" isn't."
+ },
+ {
+  "speaker": "A",
+  "text": "So the reward needs care. And ReMax's win may be partly variance reduction from that greedy baseline."
+ },
+ {
+  "speaker": "B",
+  "text": "Plausibly. The reward is also outlier-sensitive, hence the z-score versus quantile choice. And RL cutting entropy cuts against the first paper's selling point, which was a full predictive distribution. Bereket and Leskovec found GRPO makes probabilistic predictions overconfident. Neither paper measures calibration after RL."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's what I keep circling. Sampling a path gives a noisy reward. Why not score the whole tree?"
+ },
+ {
+  "speaker": "B",
+  "text": "Neither paper does, so this is our idea, not a result. With squared error, the expected reward over every leaf depends only on the distribution's mean and variance, and those can be accumulated level by level. For a binary tree of modest depth that looks tractable. A base-ten tree gets too big to enumerate. And you'd lose the sampling noise that exploration relies on. It's plausible. Nobody has tested it."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me try to say where this leaves us. If I had to write one sentence for what's established, it's that a digit-by-digit head trained with ordinary cross-entropy is a viable regressor and density estimator. And scoring the finished number beats the token-level distance fixes on the benchmarks they tried."
+ },
+ {
+  "speaker": "B",
+  "text": "I'd keep that sentence and add the boundary right next to it. The evidence is mostly rank-based or modest in size. It comes from small MLP encoders, not modern tabular models. And the sequence-level reward buys a sharper typical answer by giving up width and calibration."
+ },
+ {
+  "speaker": "A",
+  "text": "So if someone is building this today, where do they start? I'm guessing not with RL."
+ },
+ {
+  "speaker": "B",
+  "text": "Not with RL. Start with a robust aggregator. Sample the decoder several times and take the median, not the mean. One wild sample, say a huge exponent, can wreck a mean, and the median shrugs it off. That's cheap, it needs no new training, and it's the baseline any fancier trick should have to beat."
+ },
+ {
+  "speaker": "A",
+  "text": "And if they do go to RL?"
+ },
+ {
+  "speaker": "B",
+  "text": "Prefer the baseline that's stable across digit bases. That's ReMax, from what the second paper shows. GRPO was fragile when the digit base changed, so unless you've tested your own base, it's the riskier pick. Then watch calibration. If your downstream use needs honest uncertainty, a model whose entropy has collapsed will quietly mislead you."
+ },
+ {
+  "speaker": "A",
+  "text": "What else should they report?"
+ },
+ {
+  "speaker": "B",
+  "text": "R\u00b2 or RMSE, not just rank correlation. Rank tells you whether predictions are ordered correctly. It says nothing about whether the magnitudes are right, and magnitude is what a squared-error user is paying for. The kernel-latency result is the reminder. A model can order things well and still be no better than guessing the average."
+ },
+ {
+  "speaker": "A",
+  "text": "Who does this actually matter to? Tabular people, or the reward-model crowd?"
+ },
+ {
+  "speaker": "B",
+  "text": "Mostly the second, I'd say, and anyone whose model already emits a number as text. Judge scores and generative reward models are the obvious cases. There the digit-by-digit format is already given, so the real question is how to train it well. For a plain tabular problem with a good pointwise baseline, I wouldn't switch on this evidence alone."
+ },
+ {
+  "speaker": "A",
+  "text": "Where does the research go next? The authors point at some of this themselves."
+ },
+ {
+  "speaker": "B",
+  "text": "Generative reward models and verifiers are the natural home, since the numbers there are the training signal for something else. They also name calibration-preserving RL, which is the direct answer to the sharpening problem. And modern tabular encoders, since everything here sits on small MLPs, and we don't know how the gains look on stronger feature extractors."
+ },
+ {
+  "speaker": "A",
+  "text": "And the whole-tree idea we floated."
+ },
+ {
+  "speaker": "B",
+  "text": "Still open, and still our suggestion, not a result. For squared error, scoring the expected error over every leaf may be computable level by level, at least for a binary tree of modest depth. But you'd lose the sampling noise that exploration depends on. Whether the exact signal beats a noisy one that explores is an empirical question nobody has answered."
+ },
+ {
+  "speaker": "A",
+  "text": "I like that it's a question where either answer would teach us something. If the exact reward wins, sampling was mostly noise. If it loses, the noise was doing real work."
+ },
+ {
+  "speaker": "B",
+  "text": "Agreed. That's a cleaner experiment than most."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, to close. A number can be written as a walk down a tree of digit choices, and plain cross-entropy does respectably, but it can't see how far off a finished number is. Scoring the whole number helps, at the price of a narrower, more overconfident model. Try the median first, report magnitudes, and be careful with RL."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "B",
+  "text": "First question. Why is writing a number as a path down a digit tree a better design than one big flat histogram?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Second question. Why can cross-entropy treat a prediction of 101 and a prediction of 200 the same, when the target is 100?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "Last one. How can an error on a decoded number, which isn't differentiable, still teach the model its digit choices?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it."
+ },
+ {
+  "speaker": "A",
+  "text": "Thanks for listening, and thanks to Ada for walking through the papers. Goodbye, everyone."
+ }
+]

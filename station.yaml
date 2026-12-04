@@ -3,6 +3,7 @@ tagline: Research papers, explained — then quizzed
 description: AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.
 author: rrenaud
 base_url: https://rrenaud.github.io/podcast/
+hidden_tags: [archive]
 channels:
   calibration:
     title: Efficient LLM Calibration
@@ -15,3 +16,12 @@ channels:
       episode explains ideas rather than reciting benchmark numbers, and
       ends with a quiz you can grade with an AI tutor.
     tags: [calibration]
+  archive:
+    title: "Paper Trail: Early Archive"
+    tagline: Original cuts, before the background material moved to its own episode.
+    description: >-
+      The first versions of the calibration series, as originally released.
+      Each episode re-explains its own background (calibration, scoring
+      rules, RLVR); the current versions point to "Start Here: Calibration
+      and RL for Language Models" instead.
+    tags: [archive]

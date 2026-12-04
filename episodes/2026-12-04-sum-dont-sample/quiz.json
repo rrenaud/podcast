@@ -1,0 +1,271 @@
+{
+ "title": "Summing Over Actions: Exact Sums, Leftover Noise, and Baselines",
+ "ideas": [
+  {
+   "idea": "Replacing a single sampled action with an exact probability-weighted sum over known actions keeps the gradient's average the same and lowers its variance (Rao-Blackwellization).",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In policy-gradient training, what does 'variance' of the update mean, and why is it a problem even when the update is unbiased?",
+     "reference_answer": "Variance is how much the update direction jumps around from batch to batch depending on which actions happened to be sampled, even when the average is correct. High variance means you need more samples or smaller steps to train reliably.",
+     "key_points": [
+      "Variance is batch-to-batch jumpiness of the update",
+      "Unbiased means the average is still the true gradient",
+      "High variance costs more samples or smaller steps"
+     ],
+     "misconceptions": [
+      "Variance means the gradient points in the wrong direction on average. It doesn't, because the update is unbiased.",
+      "Variance is the same thing as the baseline. The baseline is one tool for reducing it, not the definition."
+     ],
+     "hint": "Think about two batches that each draw a different option from the same policy.",
+     "choices": [
+      "How large the gradient magnitude is on average across a whole training run; it is a problem because large steps push the policy outside the region where the gradient estimate is trustworthy.",
+      "How far the average update direction is from the true gradient; it is a problem because the model systematically learns to prefer the wrong actions.",
+      "How much the update direction fluctuates from batch to batch depending on which actions happened to be sampled; it is a problem because reliable training then needs more samples or smaller steps.",
+      "How much the reward values differ between different states in the environment; it is a problem because the policy cannot learn from rewards on very different scales."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: variance is about the spread of the estimate across batches, not the average size of the gradient.",
+      "Wrong: that describes bias, and an unbiased update by definition has the right direction on average.",
+      "Correct: variance is batch-to-batch jitter of the update, which forces more samples or smaller steps even though the average is right.",
+      "Wrong: variance of the update concerns sampling noise in the gradient estimate, not differences in reward scale across states."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does summing over all the actions at a step give a steadier gradient than drawing one action, without changing the average?",
+     "reference_answer": "The policy already supplies the action probabilities and the critic can score every action, so the average over the current action is a small known sum. Sampling one action is a noisy estimate of that sum. Replacing the draw with the exact weighted average (Rao-Blackwellization) keeps the mean the same and cannot raise variance. It lowers it whenever the sampled choice actually varied.",
+     "key_points": [
+      "The action probabilities are known, so the average can be computed exactly",
+      "Replacing the random draw with its exact conditional average keeps the mean",
+      "Variance falls whenever the draw was actually varying"
+     ],
+     "misconceptions": [
+      "The sum is more accurate because it uses a better critic. The critic is the same, and only the action sampling noise is removed.",
+      "The sum changes the expected update to something more stable. The expected update is unchanged."
+     ],
+     "hint": "What do you already know at the moment the policy hands you its probabilities?"
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose one option has a very small probability. Compare what sampling and exact summing do for that option over many steps, and say whether summing makes it more important.",
+     "reference_answer": "Under sampling, most batches never draw the rare option, so it gets no signal. When it is drawn, its update is large and abrupt, so it is taught by lottery. The exact sum gives it a steady share on every step, weighted by its probability. The weight is the same as before. Only the dependence on luck is removed.",
+     "key_points": [
+      "Sampling gives the rare option no signal most of the time, then a spike",
+      "The sum pays every action a probability-weighted share each step",
+      "The importance weight is unchanged, and only the luck is removed"
+     ],
+     "misconceptions": [
+      "Summing boosts rare actions so they are learned faster. Their weight stays proportional to their probability.",
+      "Rare actions are simply ignored under summing. They get a small but steady share."
+     ],
+     "hint": "Consider how often a low-probability action shows up in a single batch."
+    }
+   ]
+  },
+  {
+   "idea": "The exact sum is only worth using when per-action scores are cheap, and it is only as good as the critic: it gives an exact, low-noise gradient of whatever the critic believes.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a critic, and what is the advantage that it helps compute?",
+     "reference_answer": "A critic is a learned scorer that estimates the return for a state and action. The advantage is that score minus the state's average score, so it says whether an action beat the typical one rather than whether it was good in absolute terms.",
+     "key_points": [
+      "A critic is a learned estimate of return for a state and action",
+      "Advantage is the action's score minus the state's average score",
+      "It measures better or worse than typical"
+     ],
+     "misconceptions": [
+      "The critic is the policy that chooses actions. It only scores them.",
+      "Advantage is the raw return. It is relative to the state's average."
+     ],
+     "hint": "Think of it as a scorer separate from the model that picks actions.",
+     "choices": [
+      "The network that selects actions during rollouts; the advantage is the critic's probability of the chosen action, showing how likely it was.",
+      "A learned scorer that estimates the return of a state and action; the advantage is that estimate minus the state's average estimate, showing whether an action beat the typical one.",
+      "A learned scorer that estimates the return of a state and action; the advantage is that estimate on its own, showing how good the action was in absolute terms, regardless of what other actions in that state would earn.",
+      "A fixed reward function written by hand; the advantage is the total episode return, showing the overall outcome."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the critic only scores actions and does not choose them, and the advantage is not an action probability.",
+      "Right: the critic scores state-action returns, and the advantage subtracts the state's average score to show relative performance.",
+      "Wrong: the critic part is correct, but the advantage is relative to the state's average, not the raw score in absolute terms.",
+      "Wrong: a critic is learned rather than hand-written, and the advantage is a relative measure, not the raw episode return."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the exact sum not protect you from a bad critic?",
+     "reference_answer": "The variance result covers only the inner action integral, and the result is unbiased for whatever critic you plug in, not for the true return. If the critic is wrong, you get an exact, low-noise gradient of the wrong thing. Summing removes sampling noise and does nothing about critic error.",
+     "key_points": [
+      "The variance result covers only the action integral",
+      "It is unbiased for the plugged-in critic, not the true return",
+      "A wrong critic yields a precise but wrong gradient"
+     ],
+     "misconceptions": [
+      "Lower variance means the gradient is closer to the truth. It is only less noisy, and it can be precisely wrong.",
+      "Averaging over all actions corrects the critic's errors. It just uses the critic's scores more exactly."
+     ],
+     "hint": "Ask what exactly the exact sum is exact about."
+    },
+    {
+     "level": "stretch",
+     "question": "You are choosing whether to sum over actions in three settings: a short confidence menu with scores in hand, a vocabulary scored by one forward pass of a frozen teacher, and a case where each alternative needs its own simulated future. Which are worth it, and why?",
+     "reference_answer": "The short menu is nearly free, so summing is worth it. The vocabulary case is also cheap because one forward pass scores every token. The simulated-future case is not worth it, because each alternative costs a rollout and the sum then costs as much as sampling many times. The deciding question is what the per-action score costs.",
+     "key_points": [
+      "Summing is worth it when per-action scores are nearly free",
+      "One forward pass can score a whole vocabulary",
+      "Needing a simulated future per action makes the sum as costly as heavy sampling"
+     ],
+     "misconceptions": [
+      "A big vocabulary always makes summing too expensive. A single forward pass of a frozen teacher keeps it cheap.",
+      "Summing is always cheaper than sampling because it is exact. The cost depends on how the scores are obtained."
+     ],
+     "hint": "Focus on what it costs to get the score for each alternative action."
+    }
+   ]
+  },
+  {
+   "idea": "For language models, the gradient splits into an exact immediate-step term summed over the vocabulary plus a sampled long-term term, and putting the constraint penalty at the worst prefix places it in the immediate reward where the exact sum can absorb it.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In the Weakest Link setup, what is the student trying to do, and what constraint is it under?",
+     "reference_answer": "A small student model is trained with RL to succeed at a task while staying close to a larger teacher's reasoning. The reward is task success under a constraint on divergence from the teacher.",
+     "key_points": [
+      "A small student learns from a big teacher",
+      "Reward is task success",
+      "A constraint keeps the student close to the teacher"
+     ],
+     "misconceptions": [
+      "The student is trained only to copy the teacher's tokens with no task reward. The RL reward is task success.",
+      "The teacher is also being updated. It is frozen and used to score tokens."
+     ],
+     "hint": "Two goals are in tension: succeeding at the task and resembling someone else's reasoning.",
+     "choices": [
+      "A small student model is trained purely to reproduce a larger teacher's tokens, with the objective being to minimize divergence and no task reward being used.",
+      "A small student model and a larger teacher are trained jointly with RL so that both improve at the task while keeping their reasoning close to each other.",
+      "A small student model is trained with RL to succeed at a task while staying close to a larger teacher's reasoning, with reward being task success under a divergence constraint.",
+      "A small student model is trained with RL to maximize task success alone, using the larger teacher only afterward to evaluate how far the student's final reasoning drifted."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the RL reward is task success, so this is not pure imitation of teacher tokens.",
+      "Wrong: the teacher is frozen and used to score tokens, not updated alongside the student.",
+      "Correct: the student optimizes task success subject to a constraint on divergence from the teacher's reasoning.",
+      "Wrong: the divergence from the teacher is a constraint applied during training, not a post-hoc evaluation."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does constraining the worst prefix, rather than the whole-sequence average, make the exact vocabulary sum useful?",
+     "reference_answer": "An average lets one terrible step hide among many fine ones, while the worst-prefix version triggers the penalty at the token where the boundary is crossed. That puts the penalty in the immediate per-step reward instead of at the end of the sequence. The exact sum over the vocabulary can then absorb that variance, whereas a sequence-level penalty leaves it trapped in the sampled long-term return.",
+     "key_points": [
+      "Averages hide a single bad step",
+      "The worst-prefix penalty lands at the offending token",
+      "Immediate reward is what the exact sum can handle, and sequence-level penalties stay in the sampled term"
+     ],
+     "misconceptions": [
+      "The prefix constraint makes the sum cheaper to compute. It changes where the penalty sits, not the cost.",
+      "The penalty only matters at the end of the sequence. The point is that it appears per step."
+     ],
+     "hint": "Where in the sequence does the constraint information show up under each design?"
+    },
+    {
+     "level": "stretch",
+     "question": "The student scored well and stayed faithful to the teacher. What experiment would show whether the exact per-step sum deserves the credit, and why can't the reported results settle it?",
+     "reference_answer": "You would turn the exact per-step term on and off while holding the constraint fixed. The reported results back the constraint design, but they do not include that ablation, so the gain could come from the reward design rather than from the variance reduction. It would also help to measure how much of the total gradient variance the immediate-step term accounts for, since with a sparse final reward the long-term term may dominate.",
+     "key_points": [
+      "Ablate the exact term while holding the constraint fixed",
+      "Current results cannot separate reward design from variance reduction",
+      "The share of variance from the immediate term is unmeasured"
+     ],
+     "misconceptions": [
+      "Good results prove the exact sum helped. The sum and the constraint were not separated.",
+      "Comparing against pure RL isolates the sum. That comparison changes the constraint too."
+     ],
+     "hint": "You need to change one ingredient while the other stays fixed."
+    }
+   ]
+  },
+  {
+   "idea": "After summing, the noise left in the sampled future can be reduced by a better baseline: the optimal token baseline weights reward-to-go by accumulated gradient size, estimated cheaply from forward-pass probabilities.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a baseline in policy gradients, and why can it reduce noise without changing the average update?",
+     "reference_answer": "A baseline is a number subtracted from the score so the update asks whether the outcome beat expectations. It may depend on the state but not on the action, which is why the average gradient stays the same while the noise shrinks.",
+     "key_points": [
+      "It is subtracted from the score",
+      "It can depend on the state but not the action",
+      "That restriction keeps the expected gradient unchanged"
+     ],
+     "misconceptions": [
+      "A baseline changes which actions are best. It only shifts the reference level.",
+      "A baseline can depend on the chosen action. That would change the average gradient."
+     ],
+     "hint": "The update should ask 'better than what we expected?'",
+     "choices": [
+      "A number subtracted from the score that can be chosen separately for each action taken, which lets it track how good each particular action is, and still leaves the average gradient exactly the same while the noise shrinks.",
+      "A term that reshapes which actions count as best by changing the reward ordering, so the average gradient points toward a different optimum with less noise.",
+      "A number added to the score to encourage exploration, which leaves the average gradient unchanged because the extra term averages out to zero over time.",
+      "A number subtracted from the score so the update asks whether the outcome beat expectations; it may depend on the state but not the action, so the average gradient is unchanged."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: a baseline that depends on the chosen action would bias the average gradient, so it must not depend on the action.",
+      "Wrong: a baseline only shifts the reference level and does not change which actions are best or the optimum.",
+      "Wrong: a baseline is subtracted to reduce variance, not added to encourage exploration.",
+      "Right: a state-dependent, action-independent baseline leaves the expected gradient unchanged while reducing variance."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why might a baseline that weights sequences by accumulated gradient size beat the plain group average, and how can that size be estimated cheaply?",
+     "reference_answer": "Noise accumulates along a chain, so a sequence that has already taken many high-gradient steps contributes more variance and should count more when setting the reference level. The plain group mean treats every sequence equally. The size is estimated using the gradient at the output logits, which depends only on forward-pass probabilities, so no extra backward pass is needed: confident tokens get little weight and uncertain ones get more.",
+     "key_points": [
+      "Variance accumulates along the sequence",
+      "Group mean weights all sequences equally",
+      "The logit gradient depends only on forward-pass probabilities, so it is cheap"
+     ],
+     "misconceptions": [
+      "The weights come from a full backward pass at every token. A logit-level proxy avoids that.",
+      "Tokens the model was nearly certain about carry the most weight. They carry almost none."
+     ],
+     "hint": "Which tokens produce a large gradient, the confident ones or the uncertain ones?"
+    },
+    {
+     "level": "stretch",
+     "question": "The better baseline let a small group of responses match a much larger group. What should you doubt about that claim, and what assumption does the cheap weighting rest on?",
+     "reference_answer": "The scores were the best reached during training, which flatters methods whose rivals spike and then collapse, and the excerpt showed no seed counts or intervals. The collapse is also blamed on gradient noise, though other work blames rollout mismatch, so fixes might help rivals too. The cheap weighting assumes that gradient size at the logits tracks gradient size over the whole network, which is stated, not proven.",
+     "key_points": [
+      "Best-during-training scores flatter variance claims",
+      "No seeds or intervals were reported, and the cause of rival collapse is debated",
+      "The logit-gradient proxy is an unproven assumption"
+     ],
+     "misconceptions": [
+      "Matching a larger group proves variance is solved in general. The evidence is against listed baselines on modest tasks.",
+      "The proxy was proven to match the full gradient. It is a stated assumption."
+     ],
+     "hint": "Look at how the reported scores were chosen and what the proxy stands in for."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

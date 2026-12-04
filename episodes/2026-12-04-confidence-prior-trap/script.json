@@ -1,0 +1,373 @@
+[
+ {
+  "speaker": "A",
+  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's the question for today. Suppose you train a model with reinforcement learning, and the thing you want it to learn is something it almost never does on its own. Can RL fix that? Or can it only polish what the model already does?"
+ },
+ {
+  "speaker": "B",
+  "text": "Two papers get at this from different directions. The first is \"On the Pitfalls of Verbalized Confidence Priors for Calibrating Large Reasoning Models,\" by Shuoyuan Wang and colleagues, from Southern University of Science and Technology with collaborators. It's a 2026 preprint. The second is \"The Invisible Leash? Why RLVR May or May Not Escape Its Origin,\" by Fang Wu and colleagues at Stanford, the University of Tokyo and RIKEN, the University of Washington, and NVIDIA, with Yejin Choi as senior author. It first appeared in 2025 and has since been revised."
+ },
+ {
+  "speaker": "A",
+  "text": "One is about confidence and the other is about answers. Why put them in the same episode?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because the hook is the same. If the model only learns from what it samples itself, then whatever it rarely produces gets almost no feedback. In the confidence paper, that's confidence values like thirty percent. In the leash paper, that's correct solutions the base model almost never reaches. I should be clear that the link is our synthesis. Neither paper makes it. They study different settings and measure different things."
+ },
+ {
+  "speaker": "A",
+  "text": "Fair. Let's start with confidence, because I think the term hides a lot."
+ },
+ {
+  "speaker": "B",
+  "text": "We cover this properly in 'Start Here: Calibration and RL for Language Models', so just the short version. Verbalized confidence is the model writing its own probability of being right as part of its output, and people use it to abstain or route. The catch for this episode is that it's generated text, so there's no logit to rescale afterward. The number comes out of the same policy that writes the reasoning, and the only way to change it is to train the model to say something different."
+ },
+ {
+  "speaker": "A",
+  "text": "Then we need to pin down what \"good\" means here, calibration versus discrimination."
+ },
+ {
+  "speaker": "B",
+  "text": "Calibration is stated confidence matching the hit rate, tracked with ECE and Brier, where lower is better. Discrimination is whether correct answers get higher confidence than incorrect ones, tracked with AUROC, where higher is better. A model can be calibrated on average and still not rank anything, so you have to track both."
+ },
+ {
+  "speaker": "A",
+  "text": "And Brier is a proper scoring rule, so honest reporting should be optimal."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. But the optimum being honest doesn't tell you the optimizer can reach it. That gap is basically the episode."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, so the training side. RLVR."
+ },
+ {
+  "speaker": "B",
+  "text": "Reinforcement learning with verifiable rewards, with GRPO as the common algorithm. It scores a group of sampled responses per question and pushes each up or down relative to the group average. The key word is on-policy. The model only learns from responses it sampled itself."
+ },
+ {
+  "speaker": "A",
+  "text": "So if a behavior never shows up in the group, it never gets pushed up."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Now add confidence. RLCR, from Damani and colleagues, ICLR 2026, is the baseline here. Its reward is correctness minus the squared confidence error. The model gets paid for being right and for saying a number that matches how likely it was to be right."
+ },
+ {
+  "speaker": "A",
+  "text": "That sounds like it should just work. The reward explicitly punishes overconfidence."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the puzzle the first paper takes on. Its starting observation is about what they call the confidence prior: the distribution of confidence values the model states before RL begins. For off-the-shelf reasoning models, that distribution piles onto a few high values. In their measurements, fewer than one response in twenty has a confidence below one half. And that's true whether the answer is right or wrong."
+ },
+ {
+  "speaker": "A",
+  "text": "So the dial has a lot of settings, and the model lives on a few of them."
+ },
+ {
+  "speaker": "B",
+  "text": "Roughly. And the prior decides which values RL ever gets to see. We'll get into why that matters mechanically in a moment."
+ },
+ {
+  "speaker": "A",
+  "text": "Before that, the second paper's vocabulary. It's about answers, not confidence."
+ },
+ {
+  "speaker": "B",
+  "text": "Start with pass@k, where a question counts as solved if at least one of k tries is correct. Then the authors define empirical support: the set of questions where a model gets at least one verified success under a stated sampling budget. Notice the phrase practical access. A solution with a one-in-a-billion chance technically has nonzero probability, but you'll never sample it, so it isn't in the support in any useful sense."
+ },
+ {
+  "speaker": "A",
+  "text": "And they compare a base model to its RL-trained version on the same questions."
+ },
+ {
+  "speaker": "B",
+  "text": "Question by question, at the same budget, which gives four groups. Both succeed: that's preservation. Only the RL model succeeds: expansion. Only the base model succeeds: shrinkage. Neither succeeds: out of support. If RL really extends what a model can do, expansion should be large. If it mostly sharpens, preservation dominates and shrinkage can outweigh expansion."
+ },
+ {
+  "speaker": "A",
+  "text": "So there's a clean test for \"RL made it smarter\" versus \"RL made it more reliable at what it already knew.\""
+ },
+ {
+  "speaker": "B",
+  "text": "Within the limits of finite sampling, yes. So the two questions for the rest of the episode. First, why does RL on confidence stay stuck near its starting distribution, and what does a fix look like? Second, does the same leash show up for answers, where pass@1 can go up even as the set of reachable questions goes down?"
+ },
+ {
+  "speaker": "A",
+  "text": "Let's start with the dial. If the model nearly always says \"very sure,\" why doesn't a reward that punishes overconfidence just push it off that setting?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because of how the gradient is built. Treat the confidence as a choice among a handful of values, made by a softmax in one fixed context. The paper's first result, Proposition 1, says the push on any value is proportional to how often that value is sampled. If one value takes almost all the probability, the total push on everything else is capped by the small leftover mass."
+ },
+ {
+  "speaker": "A",
+  "text": "So the reward can say \"be less sure on hard questions,\" but the model almost never tries a lower setting."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. A lower setting that never gets tried never gets scored. I'd keep the boundary in view, though. The proof covers one softmax over a few values in one context. A real model updates every token through shared parameters, so this is an argument for why the effect should exist, not a measurement of it in a full network."
+ },
+ {
+  "speaker": "A",
+  "text": "What's the second theoretical claim?"
+ },
+ {
+  "speaker": "B",
+  "text": "It's about the destination. Say a question has some true chance of being answered correctly. If the policy rarely samples confidence values near that chance, the expected Brier risk stays above its irreducible floor. So a concentrated prior is a calibration problem on its own terms, not only a slow-learning problem."
+ },
+ {
+  "speaker": "A",
+  "text": "Does the practice match the theory?"
+ },
+ {
+  "speaker": "B",
+  "text": "Qualitatively, yes. They train with RLCR, and the calibration error falls during training. The ranking quality, AUROC, does not improve, and the entropy on the confidence token stays low. The number of distinct confidence values sampled per question tracks that entropy. So the model shuffles probability among a few dominant values and lowers the average gap. It doesn't learn which questions are hard."
+ },
+ {
+  "speaker": "A",
+  "text": "The difficulty comparison is where that becomes concrete, right?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Going from Math500 to the much harder MinervaMath, pass@1 drops about thirty-nine points. The model's mean stated confidence drops only about ten. It barely registers the change in difficulty. The figure shows that the pattern persists, but it doesn't prove gradient suppression is the cause."
+ },
+ {
+  "speaker": "A",
+  "text": "So what's the fix? Change the RL algorithm?"
+ },
+ {
+  "speaker": "B",
+  "text": "No, they change the starting distribution. CalibSFT is a supervised stage before RL, and the RL that follows runs unchanged. First, sample many rollouts per question to estimate its success rate. Second, build each response's confidence target by mixing that question-level rate with whether that particular response was correct. They prove the mix keeps the optimal confidence under any strictly proper scoring rule, so it doesn't distort what you're optimizing."
+ },
+ {
+  "speaker": "A",
+  "text": "Why mix at all? Why not just use the response's own correctness?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because then most targets would be exactly zero or one, which is the same cliff the model already sits on. Using the success rate puts targets in the middle too. Third, they balance the training data across target values, so low, middle and high confidence each get comparable airtime. The point is that every value you want RL to consider has a real chance of being sampled at the start."
+ },
+ {
+  "speaker": "A",
+  "text": "And the supervised loss itself?"
+ },
+ {
+  "speaker": "B",
+  "text": "It's correctness-conditional. Confidence is supervised on all responses, but the reasoning is supervised only on correct ones. The model learns to say low confidence on a wrong solution without being trained to imitate that wrong solution."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, the results. Does the warm start do anything RL doesn't?"
+ },
+ {
+  "speaker": "B",
+  "text": "This is the comparison to remember. In distribution, the base model's calibration error is in the mid-thirties. CalibSFT alone brings it to about fourteen, roughly where RLCR lands. So the warm start by itself does about as much for average calibration as RL does."
+ },
+ {
+  "speaker": "A",
+  "text": "Then why bother with RL?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because stacking helps. Adding CalibSFT before RLCR takes the error from about fourteen and a half to about nine, and ranking quality improves too. RL's job looks like sharpening discrimination between right and wrong, once it has a spread of values to work with. And there's a cost on the SFT side. On out-of-distribution tasks, CalibSFT alone loses some ranking quality relative to the base model."
+ },
+ {
+  "speaker": "A",
+  "text": "So it's not a free lunch."
+ },
+ {
+  "speaker": "B",
+  "text": "No. The gains hold across several RL methods, other confidence formats and a second model family, but the main tables are one backbone with math training, and I didn't see seed variation in the main text."
+ },
+ {
+  "speaker": "A",
+  "text": "Let's move to answers. What does the Invisible Leash paper report?"
+ },
+ {
+  "speaker": "B",
+  "text": "Using those four groups, it reports retention, meaning how many of the base model's solved questions the RL model still solves, and net change, meaning gains minus losses."
+ },
+ {
+  "speaker": "A",
+  "text": "Why the fixed budget? Doesn't any model have some tiny chance of solving anything?"
+ },
+ {
+  "speaker": "B",
+  "text": "Nominally, yes. A softmax gives everything some probability. So support here means practical access: at least one verified success within the budget you can afford to sample. That's also the paper's weakness. A rare success can be missed, so a loss might be a success hiding below the sampling budget."
+ },
+ {
+  "speaker": "A",
+  "text": "What did they find?"
+ },
+ {
+  "speaker": "B",
+  "text": "Preservation dominates. Most of what the base model could solve, the RL model still solves. But shrinkage beats expansion. For the main ProRL model, about 163 questions lost a verified success and only about 36 gained one. That's roughly four and a half losses per gain, while average accuracy per sample rose."
+ },
+ {
+  "speaker": "A",
+  "text": "So pass@1 going up tells you nothing about reach."
+ },
+ {
+  "speaker": "B",
+  "text": "It can mislead. RL makes the usual solution paths more reliable, and some questions the base model solved only through a rare path drop out. Intermediate checkpoints sometimes show a temporary expansion that falls back below the starting coverage later in training. The pattern isn't only math. It shows up in code, factual question answering and logic tasks too."
+ },
+ {
+  "speaker": "A",
+  "text": "Any exceptions? That sounds suspiciously tidy."
+ },
+ {
+  "speaker": "B",
+  "text": "There's a small OLMo model where expansion is much larger, close to the number of losses. So it isn't uniform. And these are whole-recipe comparisons. The paper can't say which training component causes the loss."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me try the link between the two papers. In both, the reward only shapes what's already sampled."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the synthesis, and it's ours. For confidence, the leash is a low sampling probability on unvisited values. For answers, it's the base model's distribution over solution paths. The kind of remedy also rhymes: change what the starting policy samples, here with a broad-support warm start, instead of hoping reward alone drags it there. But the confidence paper shows a fix for confidence. Nobody here shows the answer-side equivalent."
+ },
+ {
+  "speaker": "A",
+  "text": "So the analogy suggests a remedy but doesn't deliver one."
+ },
+ {
+  "speaker": "B",
+  "text": "Exactly. It's a hypothesis worth testing, not a result."
+ },
+ {
+  "speaker": "A",
+  "text": "Let's test the theory against the evidence. Proposition 1 explains why a peaked confidence distribution gets little gradient. Does it actually explain why RL stays stuck in their main figure?"
+ },
+ {
+  "speaker": "B",
+  "text": "It's consistent with it. I wouldn't say it's shown. Real GRPO updates every token through shared parameters, and the confidence token's logits aren't free parameters you can push independently. So the bound is a stylized picture of the real training run."
+ },
+ {
+  "speaker": "A",
+  "text": "Is there a rival explanation that fits the same curves?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. The reward is correctness minus a squared confidence error, and the squared-error term is small next to the correctness term. GRPO also normalizes advantages within each group of responses. Together, those could wash out the calibration signal even if the confidence values were well explored. Then the model stays concentrated because the signal is weak, not because the values are rarely sampled. The paper doesn't separate the two."
+ },
+ {
+  "speaker": "A",
+  "text": "What experiment would separate them?"
+ },
+ {
+  "speaker": "B",
+  "text": "Force exploration during RL. Add an entropy bonus on the confidence tokens, or raise the sampling temperature only on those tokens, or just weight the calibration reward more heavily. If forced exploration closes the gap, then suppression or exploration is the real issue. If it doesn't, the reward scale, or something the supervised stage teaches directly, is the story. Right now we can't tell."
+ },
+ {
+  "speaker": "A",
+  "text": "That bears on the warm start too, since it alone got calibration close to full RL."
+ },
+ {
+  "speaker": "B",
+  "text": "On in-distribution average calibration, yes. So much of that gain arrives before RL starts. The 'broad support lets RL explore' story rests on the combined result and on flatter post-RL distributions. It isn't a controlled test. The fair comparison is the warm start against RL with explicit confidence-token exploration, at matched compute. The warm start needs many rollouts per question to build its targets, and the plain RL baseline doesn't get that budget."
+ },
+ {
+  "speaker": "A",
+  "text": "And the targets come from the base model's success rate on each training question."
+ },
+ {
+  "speaker": "B",
+  "text": "Which is a confound. RL never sees those per-question rates directly. So the model might learn to guess difficulty from the question text, which works in distribution. That's different from reading its own reasoning trace. The drop in out-of-distribution discrimination for the warm start alone points that way. A cleaner metric is discrimination within a question: do correct responses to the same prompt get higher confidence than incorrect ones? The paper doesn't report it."
+ },
+ {
+  "speaker": "A",
+  "text": "There's also the correct-only reasoning supervision. Could that alone explain the accuracy gains?"
+ },
+ {
+  "speaker": "B",
+  "text": "It's a fair worry. Training on only correct reasoning resembles rejection-sampling fine-tuning, which can help RL regardless of confidence. A control with the same correct-only reasoning but unmodified confidence targets would separate the two. I'd also want error bars, because several of the per-method differences are small and I can't say they're distinguishable from noise."
+ },
+ {
+  "speaker": "A",
+  "text": "Scope matters too. What was actually tested?"
+ },
+ {
+  "speaker": "B",
+  "text": "One math training set, one main backbone, one RL framework. The out-of-distribution sets are mostly factual question answering, where verbal confidence tracks knowledge more than reasoning. So 'large reasoning models' in the title is broader than the evidence. The selective prediction and routing benefits are the paper's stated claim, made in appendices, and I wouldn't lean on them here."
+ },
+ {
+  "speaker": "A",
+  "text": "The entropy idea is the obvious fix, though. Low entropy on the confidence token, so add entropy."
+ },
+ {
+  "speaker": "B",
+  "text": "Entropy collapse in RLVR is documented. The entropy-mechanism paper by Cui and colleagues, 2025, shows policy entropy dropping as training proceeds, which fits the low confidence-token entropy here. But the Invisible Leash gives a warning. For ProRL, average token entropy goes up while answer entropy roughly halves. The model gets less sure at each step of writing, yet more committed to one final answer."
+ },
+ {
+  "speaker": "A",
+  "text": "So token entropy isn't outcome diversity."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. An entropy bonus can look like exploration without widening what's reachable. For answers, that's a real problem. For the confidence token, the entropy is the outcome, since the token is the confidence value. So the ablation is more direct there. The two entropies are different measurements, though."
+ },
+ {
+  "speaker": "A",
+  "text": "What else limits the leash paper's conclusions?"
+ },
+ {
+  "speaker": "B",
+  "text": "Beyond whole-recipe comparisons and finite sampling, verifiers often check only the final answer. And shrinkage looks recipe-dependent: supervised fine-tuning didn't shrink support in their comparison. Matched ablations of KL, clipping and exploration schemes, measured on support counts, would settle it."
+ },
+ {
+  "speaker": "A",
+  "text": "Practically, what should someone do differently?"
+ },
+ {
+  "speaker": "B",
+  "text": "If you train a model to state confidence with RL, check how many distinct confidence values it actually emits, early in training. If it's a handful, consider a warm start that covers the range, and compare against forced exploration before crediting the prior. If you evaluate RLVR, report support retention and net change, not just pass@1. Otherwise a model whose reach shrank looks like a win."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me try the takeaways. On-policy RL leans heavily on its starting distribution. That's measurable for confidence values, where a few high values dominate, and for solved questions, where more are lost than gained even as single-attempt accuracy rises. A warm start with broad support helps in the confidence setting. But neither paper isolates the mechanism with matched exploration interventions, and the link between them is our analogy, not a result."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the right boundary."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "A",
+  "text": "First one. Why can a model be perfectly calibrated on average and still be useless for abstaining or routing?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "Next. Why does a reward that punishes overconfidence fail to move a model that nearly always says it's very sure?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Last one. How can RL raise accuracy per sample while the number of questions the model can solve goes down?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right."
+ },
+ {
+  "speaker": "A",
+  "text": "Thanks for listening."
+ },
+ {
+  "speaker": "B",
+  "text": "Thanks, everyone. Goodbye."
+ }
+]

@@ -1,0 +1,320 @@
+1
+00:00:02,899 --> 00:00:11,060
+[Hal Turing] Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon.
+
+2
+00:00:11,060 --> 00:00:26,739
+[Hal Turing] Here's a question that sounds almost too simple. Say a model has to state its confidence from a short menu: low, medium, or high. When you train it with reinforcement learning, why do we draw one of those three and nudge on it, when we could just add up all three?
+
+3
+00:00:26,739 --> 00:01:11,779
+[Ada Shannon] Usually the answer is habit. Three papers go after exactly that question. The original idea is Expected Policy Gradients, by Kamil Ciosek and Shimon Whiteson, in the Journal of Machine Learning Research, 2020. The LLM version is The Weakest Link, by Matthieu Zimmer, Xiaotong Ji and colleagues at Huawei Noah's Ark Lab, 2026. It splits the language-model gradient into an exact sum over the vocabulary plus a sampled remainder. The third is The Optimal Token Baseline, by Yingru Li, Jiawei Xu, Ziniu Li and colleagues, ICML 2026. It goes after the noise that's left once you've summed.
+
+4
+00:01:11,779 --> 00:01:23,299
+[Hal Turing] So the research question for the episode is: how much gradient noise can you delete by summing over actions exactly, how much noise survives, and when is the sum cheap enough to bother with?
+
+5
+00:01:23,299 --> 00:01:47,459
+[Ada Shannon] Yes. Quick setup, and we cover the basics properly in 'Start Here: Calibration and RL for Language Models', so just the short version. Standard policy gradients draw one action, score it with a critic's estimate, and push its log-probability up or down. That's unbiased but noisy, and a baseline shrinks the noise without changing the average.
+
+6
+00:01:47,459 --> 00:01:54,339
+[Hal Turing] Right, and that's what bothers me. Even with a perfect baseline, I'm still drawing one of three options.
+
+7
+00:01:54,339 --> 00:02:13,059
+[Ada Shannon] Exactly. And at that step you already know the probabilities, because the policy just told you. The critic can score all three. So the average over the current action is a small known sum, and sampling one option is a noisy way to estimate something you can compute outright.
+
+8
+00:02:13,059 --> 00:02:16,499
+[Hal Turing] There's a precedent for this, right? Expected SARSA.
+
+9
+00:02:16,499 --> 00:02:49,859
+[Ada Shannon] Yes. SARSA is a value-learning method whose target uses the next action the agent actually took. That action is a random draw, so the target is noisy. Expected SARSA, analyzed by van Seijen, van Hasselt, Whiteson and Wiering in 2009, replaces that single draw with the probability-weighted average over all next actions. Same information, less noise. Expected Policy Gradients moves that same averaging out of the critic's target and into the actor's gradient.
+
+10
+00:02:49,859 --> 00:02:54,739
+[Hal Turing] Was it the first to do that? I'd guess someone tried summing in the gradient before.
+
+11
+00:02:54,739 --> 00:03:21,539
+[Ada Shannon] Several people had touched it. Bahdanau and colleagues, 2016, summed over the vocabulary in an actor-critic for sequence prediction. Mean Actor Critic, by Asadi, Allen, Roderick, Mohamed, Konidaris and Littman in 2017, did the discrete-action version at the same time. What Ciosek and Whiteson add is one general theorem and the extension to continuous actions.
+
+12
+00:03:21,539 --> 00:03:26,339
+[Hal Turing] What's the formal name for replacing a noisy draw with its exact average?
+
+13
+00:03:26,339 --> 00:03:49,139
+[Ada Shannon] Rao-Blackwellization. Take a random estimate, replace part of its randomness with the exact conditional average, and the mean stays the same. The variance can't go up, and it goes down whenever the replaced part was actually varying. In our example, the draw of low, medium or high was varying, so the sum is strictly steadier.
+
+14
+00:03:49,139 --> 00:03:56,579
+[Hal Turing] Here's the part I find most retellable. Say high confidence has a small probability. What happens to it under sampling?
+
+15
+00:03:56,579 --> 00:04:16,659
+[Ada Shannon] Most batches never draw it. In those batches it gets no signal at all. When it does show up, its update is big and abrupt. So sampling is a lottery on which actions get taught. The exact sum pays every action a share on every step, weighted by how likely the policy says it is.
+
+16
+00:04:16,659 --> 00:04:20,339
+[Hal Turing] So the sum doesn't make the rare action more important.
+
+17
+00:04:20,339 --> 00:04:28,899
+[Ada Shannon] No. It only stops the signal from depending on luck. The weight is the same. It just arrives steadily instead of in spikes.
+
+18
+00:04:28,899 --> 00:04:35,620
+[Hal Turing] What about continuous actions, like torques on a robot arm? You can't add up infinitely many options.
+
+19
+00:04:35,620 --> 00:05:07,060
+[Ada Shannon] For those you need an integral, and that's where the deterministic policy gradient comes in, from Silver and colleagues in 2014. The policy outputs one action, and you follow the critic's slope with respect to that action. It's low variance, but you have to add exploration noise from outside. Expected Policy Gradients treats the deterministic case as the limit where the action distribution collapses to a single point. So the two classic methods become two ways of handling the same integral.
+
+20
+00:05:07,060 --> 00:05:11,220
+[Hal Turing] And the catch is that the integral needs a form you can actually compute.
+
+21
+00:05:11,220 --> 00:05:32,580
+[Ada Shannon] That's the cost question. A sum over three options is free. A sum over a whole vocabulary is a softmax-sized pass at every position. For continuous actions, a closed form exists only in special cases. And an exact sum only helps if the critic's scores are good. We'll get to that.
+
+22
+00:05:32,580 --> 00:05:36,100
+[Hal Turing] So what does the algorithm actually do at each state?
+
+23
+00:05:36,100 --> 00:05:59,939
+[Ada Shannon] It takes the inner integral. Instead of using the one action the trajectory happened to take, it adds up the push over every action, each weighted by the policy's probability and scored by the critic. Their Lemma 4 says that has the same average as the sampled version and strictly lower variance, provided the integral is exact and the sampled term actually varied.
+
+24
+00:05:59,939 --> 00:06:03,699
+[Hal Turing] And for continuous actions, where you can't enumerate a menu?
+
+25
+00:06:03,699 --> 00:06:24,180
+[Ada Shannon] You need a closed form. If the policy is Gaussian and the critic is quadratic in the action, the integral is analytic. The mean update then comes out the same as a deterministic policy gradient step, and the policy's own noise supplies the exploration. We'll come back to how fragile that quadratic assumption is.
+
+26
+00:06:24,180 --> 00:06:30,420
+[Hal Turing] Fine, that's the original. Now bring it to language models, where the menu is the whole vocabulary.
+
+27
+00:06:30,420 --> 00:06:57,139
+[Ada Shannon] The Weakest Link does that. It's a distillation setup: a small student learns to reason like a big teacher. The RL reward is task success under a constraint that the student stays close to the teacher. The weakest-link idea is that a reasoning chain is only as good as its worst step. So they constrain the worst prefix average of divergence from the teacher, not the average over the whole sequence.
+
+28
+00:06:57,139 --> 00:07:01,219
+[Hal Turing] Why does it matter whether it's the worst prefix or the whole average?
+
+29
+00:07:01,219 --> 00:07:27,619
+[Ada Shannon] An average lets one terrible step hide among many fine ones. A student can wander off the teacher's reasoning for a moment, then compensate and still look fine overall. The prefix version triggers the penalty at the exact token where the boundary is crossed. That is also what makes the exact sum useful, because the penalty now sits in the immediate reward for that step instead of at the end of the sequence.
+
+30
+00:07:27,619 --> 00:07:30,419
+[Hal Turing] So the decomposition is what?
+
+31
+00:07:30,419 --> 00:07:54,419
+[Ada Shannon] The gradient splits in two. One term is the immediate per-step reward, summed exactly over the vocabulary. The other is a sampled long-term term carrying everything that comes after. The exact sum is affordable because scoring every candidate token needs only one forward pass of the frozen teacher. There's no environment step and no rollout.
+
+32
+00:07:54,419 --> 00:07:59,619
+[Hal Turing] That's the cost question from earlier. The per-action score is nearly free here.
+
+33
+00:07:59,619 --> 00:08:17,779
+[Ada Shannon] Right. And their claim is specific. If you penalize at the sequence level, the constraint information only appears at the end, so all that variance stays trapped in the sampled long-term return. Moving the penalty into the immediate reward is what lets the exact term absorb it.
+
+34
+00:08:17,779 --> 00:08:19,779
+[Hal Turing] So what noise is left?
+
+35
+00:08:19,779 --> 00:08:53,699
+[Ada Shannon] The long-term term, and the baseline. In a long reasoning chain, most of the noise now lives in the sampled future. The usual baseline in GRPO or leave-one-out methods is the average reward of a group of answers to the same prompt. The Optimal Token Baseline asks which baseline actually minimizes variance at each token. The answer is a weighted average of reward-to-go, meaning the reward collected from that token onward, where the weights are what they call realized energy.
+
+36
+00:08:53,699 --> 00:08:54,979
+[Hal Turing] Energy meaning?
+
+37
+00:08:54,979 --> 00:09:14,179
+[Ada Shannon] How much gradient size a sequence has piled up by that token. Noise accumulates along the chain. A sequence that has already taken many high-gradient steps contributes more variance, so it should count for more when you set the reference level. The plain group mean treats every sequence equally.
+
+38
+00:09:14,179 --> 00:09:19,379
+[Hal Turing] But measuring gradient size per token sounds like a backward pass for every token.
+
+39
+00:09:19,379 --> 00:09:48,820
+[Ada Shannon] That's the trick. They use the gradient with respect to the output logits as a proxy, and it depends only on the forward-pass probabilities. A token the model was nearly certain about has almost no gradient, so it gets almost no weight. An uncertain token gets more. No extra backward pass is needed. The assumption is that the size of the full-network gradient tracks the size at the logits. That is a stated assumption, not a proof.
+
+40
+00:09:48,820 --> 00:09:50,020
+[Hal Turing] Does it pay off?
+
+41
+00:09:50,020 --> 00:10:17,700
+[Ada Shannon] The headline is about group size. A group of four responses per prompt trained about as well as a group of thirty-two, with about two-thirds fewer generated tokens. Sampling more answers is the brute-force way to cut baseline noise, and they buy it back with a smarter baseline. They also report that the plain group baselines can blow up, with gradient norms surging and scores collapsing, while this one stays stable.
+
+42
+00:10:17,700 --> 00:10:19,860
+[Hal Turing] What should I be suspicious of there?
+
+43
+00:10:19,860 --> 00:10:37,060
+[Ada Shannon] The table scores are the best reached during training, which flatters any method's variance. I also saw no seed counts or intervals in the excerpt. So I read it as evidence of stability and efficiency against the listed baselines, not a statement about variance in general.
+
+44
+00:10:37,060 --> 00:10:38,900
+[Hal Turing] And the Weakest Link results?
+
+45
+00:10:38,900 --> 00:10:59,700
+[Ada Shannon] The clearest case is a small Qwen student on math word problems. Pure RL got about 76 percent of answers right, and the constrained method matched it. But the pure RL student almost never stayed faithful to the teacher, around one percent of test problems. The constrained one stayed above 80 percent.
+
+46
+00:10:59,700 --> 00:11:02,180
+[Hal Turing] So the exact sum gave us that.
+
+47
+00:11:02,180 --> 00:11:32,020
+[Ada Shannon] Not demonstrably. That table backs the constraint design. I saw no ablation that turns the exact per-step term on and off while holding the constraint fixed. Their variance theorem covers the immediate-step term, and it's plausible it helps, but this result doesn't isolate it. They also report that a too-strict constraint hurts accuracy, and on the Llama setup the teacher consistency trailed some soft baselines. So it isn't a uniform win.
+
+48
+00:11:32,020 --> 00:11:38,740
+[Hal Turing] So across the three, the sum removes the immediate-step noise, and the baseline work goes after what's left.
+
+49
+00:11:38,740 --> 00:11:44,900
+[Ada Shannon] Yes. They are different pieces of the same estimator, and neither one touches the other's share.
+
+50
+00:11:44,900 --> 00:11:56,340
+[Hal Turing] Now I have a worry about the proof. It says the sum is cheaper in variance and still correct on average. Correct for what, exactly? A neural critic isn't quadratic in the action.
+
+51
+00:11:56,340 --> 00:12:16,020
+[Ada Shannon] That's the first boundary. The variance result covers only the inner action integral, and it assumes you compute that integral exactly. It's also unbiased for whatever critic you plug in, not for the true return. If the critic is wrong, you get an exact, low-noise gradient of the wrong thing.
+
+52
+00:12:16,020 --> 00:12:19,780
+[Hal Turing] And the Gaussian closed form needs that quadratic critic.
+
+53
+00:12:19,780 --> 00:12:55,700
+[Ada Shannon] Right. So the paper takes a local quadratic around the policy mean, and in practice a diagonal Hessian. That's accurate when exploration is narrow. As the covariance widens, the expansion gets worse. The text doesn't quantify how fast. What's known is that it's local. What's unknown is how large the bias gets on a real network. There's also a hidden assumption. A ReLU critic is piecewise linear, so its Hessian is zero almost everywhere. You'd need smooth activations or an explicit quadratic head.
+
+54
+00:12:55,700 --> 00:13:01,860
+[Hal Turing] Is there a precedent for this trade? Using a Taylor-expanded critic and integrating it analytically.
+
+55
+00:13:01,860 --> 00:13:26,659
+[Ada Shannon] Q-Prop, by Shixiang Gu and colleagues, 2017. It uses a Taylor-expanded critic as a control variate whose expectation is analytic. The difference matters. Q-Prop keeps a sampled correction term, so it stays unbiased even when the expansion is poor. EPG puts the approximation straight into the gradient. That's the bias-variance contrast.
+
+56
+00:13:26,659 --> 00:13:34,819
+[Hal Turing] Second worry. You said the Gaussian mean update equals the deterministic policy gradient. So what is EPG adding?
+
+57
+00:13:34,819 --> 00:13:57,859
+[Ada Shannon] For the mean, nothing. That's Corollary 7. Whatever gain EPG shows over DDPG has to come from one of two places. One is variance reduction, the headline claim. The other is exploration shaping, because the covariance grows where the critic's curvature is positive. Those are tangled together.
+
+58
+00:13:57,859 --> 00:13:59,459
+[Hal Turing] What would untangle them?
+
+59
+00:13:59,459 --> 00:14:25,539
+[Ada Shannon] DDPG, or its stronger successor TD3 from Scott Fujimoto and colleagues, 2018, run with the same exploration covariance. Same noise, then see if the gap survives. The excerpt I have doesn't contain that experiment, so I can't say it's established. The comparison I can see is against DDPG with Ornstein-Uhlenbeck noise, which is a dated baseline.
+
+60
+00:14:25,539 --> 00:14:32,819
+[Hal Turing] There's also the circularity. The exploration comes from the critic's Hessian, and early on the critic is bad.
+
+61
+00:14:32,819 --> 00:15:07,779
+[Ada Shannon] Yes. Positive curvature means the critic believes it's sitting at a minimum, so the rule explores widest where the critic is least reliable. And the exploration scale has a reward-sensitive constant that needs tuning per task. So I'd ask whether it's principled exploration or a re-parameterized noise knob. I can't answer that from the text. I'd also want seed counts and per-task failures, since Henderson and colleagues, 2018, in Deep Reinforcement Learning that Matters, showed how much seed variance hides in these benchmarks.
+
+62
+00:15:07,779 --> 00:15:17,059
+[Hal Turing] Now the language-model side. The Weakest Link takes the trick and uses it on the vocabulary. You flagged earlier that the table doesn't isolate the sum.
+
+63
+00:15:17,059 --> 00:15:47,379
+[Ada Shannon] Its variance theorem is about the immediate-step term only. The headline result comes from the worst-case constraint, a dense per-prefix signal. The table doesn't turn the exact term on and off while holding the constraint fixed. So credit could belong to the reward design, not the Rao-Blackwellization. And nobody measures how much of total gradient variance the immediate-step term accounts for. With a sparse final-answer reward, the long-term sampled term may dominate.
+
+64
+00:15:47,379 --> 00:15:52,100
+[Hal Turing] What about the judge? Whether a reasoning step is flawed is a judgment call.
+
+65
+00:15:52,100 --> 00:16:36,500
+[Ada Shannon] That's my other concern. The constraint treats low teacher likelihood as a sign of a bad step. A student might find a simpler valid path that the teacher finds unlikely, and the constraint penalizes it. The reasoning-success judge is an LLM, checked only on a small subset, and it may favor teacher-like style, which is exactly what the constraint optimizes. Process reward models, as in Let's Verify Step by Step from Hunter Lightman and colleagues at OpenAI, 2023, would test whether likelihood tracks correctness. The gains over the best soft baseline are small, without reported intervals, and the strictness setting was chosen looking at test results.
+
+66
+00:16:36,500 --> 00:16:38,659
+[Hal Turing] And the Optimal Token Baseline?
+
+67
+00:16:38,659 --> 00:17:16,740
+[Ada Shannon] Similar discipline. Its scores are peaks during training, which flatters any method whose rivals spike and then collapse. The collapse is also attributed to gradient noise, while other work blames training-rollout mismatch, such as Feng Yao and colleagues in 2025. Learning-rate decay or importance-sampling fixes might help rivals too. And the proxy assumes gradient size on the logits tracks gradient size on the whole network. The tests are verifiable math and tool-assisted math at modest lengths. Learned reward models and longer horizons are untested.
+
+68
+00:17:16,740 --> 00:17:20,259
+[Hal Turing] So when is the exact sum actually worth it?
+
+69
+00:17:20,259 --> 00:17:50,579
+[Ada Shannon] Ask what the per-action score costs. A short menu, like the confidence values, with scores you already have, is nearly free. A closed form is free. A frozen teacher's per-token likelihood from one forward pass is cheap, even across a big vocabulary. It stops being cheap when each alternative needs its own simulated future. Then the sum costs as much as sampling many times. And the Gaussian case is exact only for a quadratic critic.
+
+70
+00:17:50,579 --> 00:17:54,819
+[Hal Turing] Practical version, for someone training an LLM with RL.
+
+71
+00:17:54,819 --> 00:18:25,460
+[Ada Shannon] First, if you have a small action set with scores in hand, such as a stated confidence, sum over it instead of drawing one. The rarely chosen options then get a steady share of the signal, not a lottery ticket. Second, choose the baseline by gradient size, not only the group mean, and treat group size as a cost you can trade against. Third, expect the rest-of-trajectory noise to remain. Summing the current step won't fix a sparse outcome reward.
+
+72
+00:18:25,460 --> 00:18:26,660
+[Hal Turing] What's still open?
+
+73
+00:18:26,660 --> 00:18:47,860
+[Ada Shannon] A measurement nobody made: how much total gradient variance comes from the action term versus the return term, in LLM training. Without it you can't predict when this helps. Also, fair exploration baselines for the continuous case, and whether the teacher-likelihood proxy holds up against step-level correctness.
+
+74
+00:18:47,860 --> 00:18:59,780
+[Hal Turing] So to wrap up. Summing over a known, cheap action set removes a real source of noise. What's left lives in the future and in the baseline. And none of it repairs a bad critic.
+
+75
+00:18:59,780 --> 00:19:06,020
+[Hal Turing] Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+76
+00:19:06,020 --> 00:19:19,900
+[Ada Shannon] First question. Why does summing over all the actions at a step give a steadier gradient than drawing one, without changing the average?
+
+77
+00:19:19,900 --> 00:19:33,220
+[Hal Turing] Second one. Why does constraining the worst prefix, instead of the whole-sequence average, make the exact vocabulary sum useful?
+
+78
+00:19:33,220 --> 00:19:47,900
+[Ada Shannon] Last one. Why might a baseline weighted by accumulated gradient size beat the plain group average, and how is that size estimated cheaply?
+
+79
+00:19:47,900 --> 00:19:57,260
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it.
+
+80
+00:19:57,260 --> 00:19:59,740
+[Hal Turing] Thanks for listening, everyone. See you next time.
+

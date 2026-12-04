@@ -1,0 +1,218 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This is the series' background episode. If you're new, start here. The other episodes will point back to it for the basics, so we'll build the vocabulary slowly.
+
+Hal Turing: Let me open with something that happens a lot. You ask a model a medical or legal question. It gives a crisp, fluent answer in a very sure tone, and the answer is wrong. Nothing in the text warns you.
+
+Ada Shannon: Right, and the fluency is the problem. Wrong answers and right answers often read the same. So the question for this episode is whether the model can tell you, in a way you can act on, how much to trust a given answer.
+
+Hal Turing: Why is that more than a nice extra? Plenty of products print a confidence next to the answer, and I mostly ignore it.
+
+Ada Shannon: That's the misconception. A confidence number isn't decoration. It's a control signal. Take a support bot that answers the easy questions and escalates the twenty percent it's least sure about to a human. That's selective prediction: answer only when confidence clears a threshold, otherwise abstain or hand off.
+
+Hal Turing: And if the confidence is meaningless?
+
+Ada Shannon: Then the escalations are effectively random. The humans get a mix of easy and hard cases, and the bot keeps its own mistakes. A bad confidence signal is worse than none, because people build workflows on it. Routing is the same idea with a different destination. A cheap model answers first, and low-confidence questions go to a stronger, pricier model.
+
+Hal Turing: So both of those depend on the score doing a particular job.
+
+Ada Shannon: Yes. The score has to sort the questions, so the shaky ones land at the bottom. And the numbers themselves have to be honest. Those are the two properties we'll build first: honest numbers, and a score that sorts.
+
+Hal Turing: Start with honest numbers. What does that mean precisely?
+
+Ada Shannon: That's calibration. Collect every answer the model labeled seventy percent. If about seven in ten are right, it's calibrated at that level. If five in ten are right, it's overconfident. If nine in ten, it's underconfident. It's about whether the stated numbers match the hit rate.
+
+Hal Turing: Then isn't a more accurate model automatically better calibrated?
+
+Ada Shannon: No, accuracy and calibration are different axes. Picture a very accurate model that says ninety-nine percent on everything and is right ninety percent of the time. It's badly calibrated. Now picture a weak model that's right forty percent of the time and says forty percent. That one is perfectly calibrated, because it knows it's weak. Bigger, more accurate networks can even be more overconfident.
+
+Hal Turing: Okay, but that weak model sounds useless. Calibrated and useless.
+
+Ada Shannon: You've just found the second property. Honest on average isn't enough. Discrimination asks whether correct answers get higher confidence than incorrect ones. The standard measure is AUROC. It's the chance that a randomly chosen correct answer outscores a randomly chosen wrong one. Higher is better, and a coin flip gives one half.
+
+Hal Turing: Give me a picture of calibration and discrimination coming apart.
+
+Ada Shannon: Two forecasters. One ranks every rainy day above every dry day, but says 'certain' each time. She discriminates perfectly and is badly calibrated. The other says seventy percent, and it rains on about seventy percent of those days. Calibrated. But if she says seventy every single day, her forecast gives you nothing to plan around.
+
+Hal Turing: Like a triage nurse who tells every patient, 'I'm ninety-nine percent sure you're fine.'
+
+Ada Shannon: Right. He may be correct on average and still give the clinic nothing to route on. The cleanest case is a model that's right sixty percent of the time and always says sixty. Its calibration error is zero and its ranking ability is zero.
+
+Hal Turing: So a uniform hedge looks calibrated and tells you nothing.
+
+Ada Shannon: Exactly, so you always track a discrimination metric next to the calibration one. There's a within-question version too. If a model gives two candidate answers at fifty percent each, that can be perfectly calibrated and still can't pick the right one.
+
+Hal Turing: How do people actually measure the calibration side?
+
+Ada Shannon: Expected calibration error, or ECE. Sort predictions into confidence bins. In each bin, compare the average confidence to the actual accuracy. Then average those gaps, weighted by how many predictions fall in each bin. A reliability diagram draws the same thing, and a calibrated model sits on the diagonal.
+
+Hal Turing: Walk me through a tiny one.
+
+Ada Shannon: Three bins: low, middle, high. Say the ninety percent bin is right only seventy percent of the time. That bin contributes a twenty-point gap, scaled by how much of the data lives there. Do that for each bin and add up. Don't worry about the formula. The picture is what matters.
+
+Hal Turing: And the sixty-percent forecaster?
+
+Ada Shannon: Everything lands in one bin, confidence matches accuracy, and ECE is zero. That's why ECE alone can mislead. It also depends on binning. Equal-width bins and equal-mass bins, with the same number of predictions in each, can change how methods rank. The Brier score is the other common measure. It's the squared gap between stated confidence and the zero-or-one outcome, per response. Lower is better for both, but Brier mixes calibration and sharpness together. So treat these as complementary, not as one score.
+
+Hal Turing: Now the practical question. Where does the confidence number come from in the first place?
+
+Ada Shannon: Three places. First, token probability: read the model's probability on the answer token. It's free, and it's why guard models can simply be thresholded. Second, verbalized confidence: the model writes 'Answer: 42. Confidence: 85 percent' in its own output. One generation, works through any API with only black-box access.
+
+Hal Turing: What's the catch?
+
+Ada Shannon: That number is generated text, from the same policy that writes the reasoning. There's no separate gauge. The only way to change it is to train the model to say something different. The third source is sample agreement. Ask the same question many times and group answers by meaning, which is semantic entropy. Ask a capital-city question ten times. Ten Parises is one group, low entropy, a stable belief. Paris, Rome and Berlin spread across several groups, and that signals confabulation. It works well, but it costs many generations.
+
+Hal Turing: For classifiers there's a standard fix, temperature scaling. Why not use that?
+
+Ada Shannon: Guo and colleagues, in the 2017 paper 'On Calibration of Modern Neural Networks', divide the logits by one learned scalar. That fixes much of the overconfidence without changing the ranking. But verbalized confidence has no logit to rescale. And rescaling can't change which answers the model gets right anyway.
+
+Hal Turing: So that's the gap training has to fill?
+
+Ada Shannon: Yes. One more twist: pretrained models can be reasonably well calibrated, and post-training can make them worse. That's what motivates the rest of this episode.
+
+Hal Turing: So training has to fill the gap. The obvious move is to reward the model for good confidence numbers. How do you design that reward so the model can't cheat it?
+
+Ada Shannon: You use a proper scoring rule. A rule is proper if your expected score is highest when you report your true probability. Shading up or down gains you nothing. So honesty is the optimal strategy, not just something we hope for.
+
+Hal Turing: Back to the weather forecaster. How does that work for her?
+
+Ada Shannon: Pay her each day based on her rain forecast and what actually happened. Under a proper rule, her average payout peaks when she reports what she really believes. If she believes thirty percent and says fifty, she loses on average. Brier is proper. So is log loss, the cross-entropy that pretrains every language model.
+
+Hal Turing: So language models already train on a proper rule.
+
+Ada Shannon: Yes, and that's part of why pretrained models can be reasonably calibrated. Now take a reward that looks sensible but isn't proper. Say it pays the negative gap between stated confidence and a smoothed accuracy estimate. Nothing in that reward pushes the model toward honesty. And a reward that only paid for confidence would teach the model to say a hundred percent about everything.
+
+Hal Turing: Fine. So if I use a proper rule, I get an honest and good model?
+
+Ada Shannon: That's the misconception. Proper means that for a given answer, honest reporting is the best report. It says nothing about whether the model chooses to give a good answer. And the optimum being honest doesn't mean the optimizer can reach it. That gap is what the later episodes are about. 'Reward Functions for Calibrating LLM Confidence with Reinforcement Learning' is one of them.
+
+Hal Turing: You said reinforcement learning. I know the word, but what's actually happening mechanically?
+
+Ada Shannon: A policy gradient. The policy gives a probability to each action. You sample an action, score the outcome, and raise or lower that action's log-probability in proportion to how good the outcome was. The image is: tug on the choices that led to a good result, harder when the result was better.
+
+Hal Turing: What's an action for a language model?
+
+Ada Shannon: One token choice. A full answer is a path of them, and every choice on the sampled path gets nudged. Say a model writes a number digit by digit and the number is scored. Every digit choice on that path is pushed up or down by that one score.
+
+Hal Turing: But to push anything, don't you need to differentiate through the scorer? Through the whole world?
+
+Ada Shannon: No, and that's the misconception. You never differentiate through the environment. You only need the sampled actions and their scores. So the reward can be a programmatic check, or a fact-checker, or anything that returns a number.
+
+Hal Turing: Two terms I keep hearing: critic and advantage.
+
+Ada Shannon: A critic is a learned scorer that estimates how good a situation is. The advantage is an action's score minus the typical score in that situation. It tells you whether this action beat the usual one, not just whether the outcome was good.
+
+Hal Turing: Why subtract anything? A good outcome is a good outcome.
+
+Ada Shannon: Because of variance. The sampled update is unbiased, meaning it averages to the true gradient. But any single batch depends on which options happened to come up. Variance is how much the update direction jumps around between batches. High variance means you need more samples or smaller steps.
+
+Hal Turing: And the subtraction fixes that?
+
+Ada Shannon: Think of grading on a curve. If every answer scores between point eight and point nine, pushing all of them up equally is mostly noise. Subtract the class average and what's left is the signal about which answers were better. That subtracted number is a baseline.
+
+Hal Turing: It feels like you're changing the question. Doesn't the model learn something different?
+
+Ada Shannon: No. As long as the baseline doesn't depend on the action taken, the expected direction is unchanged. It only shrinks the noise. If it did depend on the action, you'd bias the update. Common choices are the reward of the greedy output, which is ReMax. Or the group average, as in GRPO and leave-one-out. Or a learned critic. 'Summing Over Actions: Expected Policy Gradients and Variance Reduction in LLMs' goes much further on this theme.
+
+Hal Turing: You mentioned GRPO. Where does that fit?
+
+Ada Shannon: It's the workhorse of reinforcement learning with verifiable rewards, or RLVR. An automatic checker gives reward one for right and zero for wrong, like a math answer matching the key. GRPO samples a group of responses per prompt and pushes each up or down relative to the group average. There's no separate value network. It's the recipe behind recent reasoning models such as DeepSeek-R1.
+
+Hal Turing: Make it concrete.
+
+Ada Shannon: The model samples eight solutions to one problem. Three match the key. Those three get pushed up, and the other five get pushed down. It learns only from what it sampled itself, which is what on-policy means.
+
+Hal Turing: How is that different from ordinary fine-tuning on labeled answers?
+
+Ada Shannon: Supervised fine-tuning imitates labeled outputs with cross-entropy. That's a proper scoring rule, so it tends to stay calibrated. RLVR's reward is only right or wrong. Every correct rollout gets the same push, however sure the model was.
+
+Hal Turing: And a wrong answer costs the same as saying 'I don't know'?
+
+Ada Shannon: Yes. Both score zero, so guessing is free. The model learns to always commit. That's the confident bluffer, and it's the problem the rest of this series tries to fix.
+
+Hal Turing: You said the bluffer is the problem. Before we fix it, how do we even see what RL does to a model? I keep hearing about pass@k.
+
+Ada Shannon: Pass@k counts a question as solved if at least one of k sampled attempts is correct. It measures what the model can reach given a sampling budget. It doesn't measure what the model does on a single try.
+
+Hal Turing: Give me a case.
+
+Ada Shannon: Say a model solves some problem on one attempt in twenty. Its pass@1 looks poor. But give it twenty tries and some sample usually succeeds, so pass@20 is high. Now take a solution the model would produce one time in a billion. Technically possible, but out of practical reach. We'd say it isn't in the model's empirical support, meaning the set of behaviors you actually see when you sample.
+
+Hal Turing: And coverage?
+
+Ada Shannon: A related idea. It counts how many distinct correct answers a set of samples contains, not just whether one hit.
+
+Hal Turing: So high pass@k means a reliable model?
+
+Ada Shannon: No, that's the misconception. It rewards any single hit. High pass@k with low pass@1 means the ability exists but is rarely used. That gap is the useful part, because it sets up a comparison. We can ask whether training adds new abilities or just makes existing ones more frequent. 'Can RL Teach Models What They Rarely Do?' takes up that question directly.
+
+Hal Turing: So what does RLVR do to the output distribution?
+
+Ada Shannon: It concentrates it. Policy gradient can only push up behavior that was sampled, and the reward only checks the final answer. So probability flows toward whatever already dominates, and rare options get little signal.
+
+Hal Turing: Walk me through it.
+
+Ada Shannon: Picture a model diagnosing abdominal pain. Appendicitis is right sixty percent of the time and kidney stone thirty. Each time it samples appendicitis and gets rewarded, that answer is reinforced. Kidney stone is pushed down, because betting on it loses more often than it wins. Over training, one answer takes over.
+
+Hal Turing: But kidney stone was right a decent share of the time. Doesn't it get pushed up when it's right?
+
+Ada Shannon: Sometimes, yes. But it's sampled less, so it gets fewer pushes, and the dominant answer gets more. The imbalance compounds. And a behavior that never shows up in the group never gets pushed up at all.
+
+Hal Turing: What's the term for that?
+
+Ada Shannon: Entropy collapse. Entropy is how spread out the outputs are. Collapse means the spread shrinks until one pattern dominates. One nuance: per-token entropy can actually rise while answer-level entropy falls. The wording can stay varied while the final answers converge.
+
+Hal Turing: So where does pass@k come in?
+
+Ada Shannon: Some papers report that an RL-trained model beats its base model at a few attempts. But with many attempts, the base model catches up. The reading is that RL narrows what the model produces rather than adding to it. I should be plain here. That's a finding some papers report, and its mechanism is still debated.
+
+Hal Turing: Still, accuracy went up. Isn't that just a better model?
+
+Ada Shannon: That's the second misconception: higher accuracy means better behaved. Accuracy can rise while the model loses alternatives and any sense of when to hedge. For one answer it's fine. For anything where you want several candidates, or a signal of doubt, it's a loss.
+
+Hal Turing: Now confidence. Does RLVR hurt that too?
+
+Ada Shannon: It can. A pretrained model can be reasonably well calibrated, since it trained on log loss. Then RLVR buys accuracy, and the confidence histogram piles up against a hundred percent. The reward never mentions confidence. And there's no calibrated, hesitant sample for it to prefer, because hesitation scores the same as being wrong.
+
+Hal Turing: Make that concrete.
+
+Ada Shannon: A model gets ninety percent of questions right but says ninety-nine percent on nearly everything. Its confidence can't separate the questions it knows from the ones it's guessing. So its AUROC, which measures how well confidence ranks right answers above wrong ones, is poor. You can't use its scores to route anything, like sending doubtful cases to a human.
+
+Hal Turing: And the fix is the proper scoring rule from earlier, now inside the reward.
+
+Ada Shannon: Right. The model writes an answer and a probability. The reward combines correctness with a Brier-style term, or a log-based term that punishes a confident wrong claim very hard. Now a confident wrong answer costs a lot. An honest 'sixty percent' on a hard question costs little. Bluffing stops being free.
+
+Hal Turing: Why does it have to be training? Couldn't we just rescale afterward, like temperature scaling?
+
+Ada Shannon: For verbalized confidence there's no logit to rescale. The number is text the model wrote. So it's trained behavior, and a reward that ignores it won't produce a good one. That's the misconception, that calibration is a cosmetic post-hoc step. It also ties the series together. Training changes the weights, so it can change both accuracy and confidence, which temperature scaling can't.
+
+Hal Turing: So the problem's solved.
+
+Ada Shannon: Two caveats, and they matter. A proper rule makes honesty the optimum. It doesn't prove the optimizer reaches it. And fixing calibration doesn't automatically fix ranking. Some work found the rankings stayed weak even when the average numbers looked fine.
+
+Hal Turing: Why can calibration look fine while ranking is weak?
+
+Ada Shannon: Because calibration is about averages. If the model says seventy percent and is right seventy percent of the time overall, that's calibrated. But if it says seventy on every question, it still can't tell easy from hard. Honest on average, useless for sorting.
+
+Hal Turing: Let me try the whole thing in one breath. Accuracy-only rewards make a model right and sure of itself. We want confidence that's both honest and useful, so we have to reward it.
+
+Ada Shannon: Yes. A confidence number is only worth something if it's honest and it sorts. A model trained only on right-or-wrong answers learns to be right without ever learning to say how sure it is.
+
+Hal Turing: If you want to go deeper, try 'Reward Functions for Calibrating LLM Confidence with Reinforcement Learning', then 'Calibration-Aware RL for Trustworthy LLM Confidence in Decisions'. After those, 'Teaching Language Models to Report Several Answers With Calibrated Confidence', 'Can RL Teach Models What They Rarely Do?', and 'Do Language Models Know What They Know? Calibration and Confidence'.
+
+Ada Shannon: Good order. Start with the reward design, then see where it breaks.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+Ada Shannon: First question. Why isn't calibration enough on its own for a confidence score to be useful?
+
+Hal Turing: Second one. Why does a proper scoring rule make honesty the best strategy?
+
+Ada Shannon: Last one. How does adding a proper-scoring term to the reward stop the confident bluffer?
+
+Hal Turing: We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+Hal Turing: Thanks for listening, everyone.
+
+Ada Shannon: Thanks, and see you next time.
+

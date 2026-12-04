@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Paper Trail: Early Archive</title>
+  <link>https://rrenaud.github.io/podcast/archive/</link>
+  <atom:link href="https://rrenaud.github.io/podcast/archive/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>The first versions of the calibration series, as originally released. Each episode re-explains its own background (calibration, scoring rules, RLVR); the current versions point to "Start Here: Calibration and RL for Language Models" instead.</description>
+  <language>en-us</language>
+  <lastBuildDate>Fri, 04 Dec 2026 23:26:05 +0000</lastBuildDate>
+  <itunes:author>rrenaud</itunes:author>
+  <itunes:summary>The first versions of the calibration series, as originally released. Each episode re-explains its own background (calibration, scoring rules, RLVR); the current versions point to "Start Here: Calibration and RL for Language Models" instead.</itunes:summary>
+  <itunes:image href="https://rrenaud.github.io/podcast/archive/cover-81519946b3.png"/>
+  <image><url>https://rrenaud.github.io/podcast/archive/cover-81519946b3.png</url><title>Paper Trail: Early Archive</title><link>https://rrenaud.github.io/podcast/archive/</link></image>
+  <itunes:category text="Technology"/>
+  <itunes:explicit>false</itunes:explicit>
+  <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Teaching Language Models to Report Several Answers With Calibrated Confidence</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-beyond-the-mode</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-beyond-the-mode/</link>
+    <pubDate>Fri, 27 Nov 2026 13:07:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode explores how reinforcement learning can teach language models to report several possible answers, or many separately checkable claims, with honest confidence, rather than a single best guess. It uses two papers as a frame: one on set-valued answers like a differential diagnosis, and one on long-form text where each claim gets its own confidence. The discussion explains why training on verifiable rewards leads to mode collapse. Rewarding only the single most likely answer squeezes out runner-up answers, and the base model can overtake RL-trained models when many attempts are allowed. It introduces coverage as a metric, verbalized confidence, and the Brier score as a proper scoring rule that makes honest probabilities the best policy. It also contrasts these approaches with self-consistency voting, which needs many full generations, and previews a skeptical look at how much of the reported gain comes from the new objective rather than weak baselines.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-beyond-the-mode/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-beyond-the-mode/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2603.24844">https://arxiv.org/pdf/2603.24844</a><br>- <a href="https://arxiv.org/pdf/2505.23912">https://arxiv.org/pdf/2505.23912</a></p>]]></description>
+    <itunes:summary>This episode explores how reinforcement learning can teach language models to report several possible answers, or many separately checkable claims, with honest confidence, rather than a single best guess. It uses two papers as a frame: one on set-valued answers like a differential diagnosis, and one on long-form text where each claim gets its own confidence. The discussion explains why training on verifiable rewards leads to mode collapse. Rewarding only the single most likely answer squeezes out runner-up answers, and the base model can overtake RL-trained models when many attempts are allowed. It introduces coverage as a metric, verbalized confidence, and the Brier score as a proper scoring rule that makes honest probabilities the best policy. It also contrasts these approaches with self-consistency voting, which needs many full generations, and previews a skeptical look at how much of the reported gain comes from the new objective rather than weak baselines.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-beyond-the-mode/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2603.24844
+- https://arxiv.org/pdf/2505.23912</itunes:summary>
+    <itunes:duration>0:22:01</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-beyond-the-mode/audio.mp3" length="17348836" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-beyond-the-mode/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Decoding-Based Regression: Training Language Models to Write Numbers</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-numbers-digit-by-digit</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-numbers-digit-by-digit/</link>
+    <pubDate>Fri, 27 Nov 2026 13:06:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines whether a language model can serve as a regression head by writing a number out digit by digit. It covers two papers: one on decoding-based regression, and a follow-up preprint that trains the same decoders with reinforcement learning (ReMax and GRPO), rewarding the error of the whole finished number. The discussion compares decoder heads with pointwise, Gaussian, mixture, and histogram heads. It explains how digits form a tree of progressively finer histograms, and contrasts normalized and floating-point-style tokenization. It also covers a key weakness of cross-entropy: it scores each token alone, so a prediction of 101 and one of 200 against a target of 100 get the same penalty, and an error in a leading digit counts the same as one in a trailing digit. The theory section shows a bias-variance tradeoff in the number of digits, with a sweet spot of about five bits at the larger sample size tested. Listeners get a clear explanation of why sequence-level rewards might beat token-level supervision for numeric prediction, such as reward scores or latency.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-numbers-digit-by-digit/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-numbers-digit-by-digit/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2501.19383">https://arxiv.org/pdf/2501.19383</a><br>- <a href="https://arxiv.org/pdf/2512.06533">https://arxiv.org/pdf/2512.06533</a></p>]]></description>
+    <itunes:summary>This episode examines whether a language model can serve as a regression head by writing a number out digit by digit. It covers two papers: one on decoding-based regression, and a follow-up preprint that trains the same decoders with reinforcement learning (ReMax and GRPO), rewarding the error of the whole finished number. The discussion compares decoder heads with pointwise, Gaussian, mixture, and histogram heads. It explains how digits form a tree of progressively finer histograms, and contrasts normalized and floating-point-style tokenization. It also covers a key weakness of cross-entropy: it scores each token alone, so a prediction of 101 and one of 200 against a target of 100 get the same penalty, and an error in a leading digit counts the same as one in a trailing digit. The theory section shows a bias-variance tradeoff in the number of digits, with a sweet spot of about five bits at the larger sample size tested. Listeners get a clear explanation of why sequence-level rewards might beat token-level supervision for numeric prediction, such as reward scores or latency.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-numbers-digit-by-digit/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2501.19383
+- https://arxiv.org/pdf/2512.06533</itunes:summary>
+    <itunes:duration>0:22:15</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-numbers-digit-by-digit/audio.mp3" length="17443924" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-numbers-digit-by-digit/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Calibration-Aware RL for Trustworthy LLM Confidence in Decisions</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-confidence-for-decisions</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/</link>
+    <pubDate>Fri, 27 Nov 2026 13:05:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at where usable confidence comes from when an LLM&#x27;s answer feeds a system that decides whether to trust, defer or route. It centers on two papers: one that trains the probability on a model&#x27;s final decision token with calibration-aware reinforcement learning, and one that rewards agreement across several sampled answers using semantic-level rewards. It separates calibration (stated confidence matches accuracy) from discrimination (correct answers score higher than wrong ones, measured by AUROC). It argues that discrimination matters most for selective prediction and deferral, and it explains why a guard model that says &quot;safe&quot; with near-total confidence gives a router nothing to sort on. Along the way it covers ECE and the difference between equal-width and equal-mass binning. It also compares token-probability, verbalized and sampling-based confidence, and explains why standard RL with verifiable rewards can leave models overconfident.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2601.13284">https://arxiv.org/pdf/2601.13284</a><br>- <a href="https://arxiv.org/pdf/2605.15588">https://arxiv.org/pdf/2605.15588</a></p>]]></description>
+    <itunes:summary>This episode looks at where usable confidence comes from when an LLM's answer feeds a system that decides whether to trust, defer or route. It centers on two papers: one that trains the probability on a model's final decision token with calibration-aware reinforcement learning, and one that rewards agreement across several sampled answers using semantic-level rewards. It separates calibration (stated confidence matches accuracy) from discrimination (correct answers score higher than wrong ones, measured by AUROC). It argues that discrimination matters most for selective prediction and deferral, and it explains why a guard model that says "safe" with near-total confidence gives a router nothing to sort on. Along the way it covers ECE and the difference between equal-width and equal-mass binning. It also compares token-probability, verbalized and sampling-based confidence, and explains why standard RL with verifiable rewards can leave models overconfident.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2601.13284
+- https://arxiv.org/pdf/2605.15588</itunes:summary>
+    <itunes:duration>0:22:24</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/audio.mp3" length="17625177" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-for-decisions/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Reward Functions for Calibrating LLM Confidence with Reinforcement Learning</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-which-reward</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-which-reward/</link>
+    <pubDate>Fri, 27 Nov 2026 13:04:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines how to reward language models for stating calibrated confidence, so that a stated &quot;70% sure&quot; is right about seven times in ten. It compares two 2026 papers, one on the effect of reward-function design in reinforcement learning and one on behaviorally calibrated training to curb hallucination. Both build on earlier work that pairs a correctness reward with a Brier score on the stated confidence. The discussion explains why correctness-only rewards produce confident bluffers, and why proper scoring rules like Brier and log loss make honest reporting optimal for a given answer. It then covers &quot;confidence reward hacking&quot;: a Brier-only reward lets a model score perfectly by answering wrongly on purpose and admitting it, which drives accuracy toward zero. The key design question is how much the confidence term may affect the correctness payout. The episode ends by introducing a user-set risk threshold for answering or abstaining.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-which-reward/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-which-reward/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2607.04332">https://arxiv.org/pdf/2607.04332</a><br>- <a href="https://arxiv.org/pdf/2512.19920">https://arxiv.org/pdf/2512.19920</a></p>]]></description>
+    <itunes:summary>This episode examines how to reward language models for stating calibrated confidence, so that a stated "70% sure" is right about seven times in ten. It compares two 2026 papers, one on the effect of reward-function design in reinforcement learning and one on behaviorally calibrated training to curb hallucination. Both build on earlier work that pairs a correctness reward with a Brier score on the stated confidence. The discussion explains why correctness-only rewards produce confident bluffers, and why proper scoring rules like Brier and log loss make honest reporting optimal for a given answer. It then covers "confidence reward hacking": a Brier-only reward lets a model score perfectly by answering wrongly on purpose and admitting it, which drives accuracy toward zero. The key design question is how much the confidence term may affect the correctness payout. The episode ends by introducing a user-set risk threshold for answering or abstaining.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-which-reward/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2607.04332
+- https://arxiv.org/pdf/2512.19920</itunes:summary>
+    <itunes:duration>0:20:14</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-which-reward/audio.mp3" length="15774620" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-which-reward/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Do Language Models Know What They Know? Calibration and Confidence</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-does-it-already-know</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-does-it-already-know/</link>
+    <pubDate>Fri, 27 Nov 2026 13:03:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines whether a language model&#x27;s reported confidence is something training teaches it or something it reads out from what it already has. It draws on three works: Anthropic&#x27;s study of P(True) and P(IK), which separates a model&#x27;s judgment of its own answers from its prediction of whether it knows a question. A Nature paper uses disagreement in meaning across sampled answers (semantic entropy) to catch confabulation. A 2025 Apple paper argues that base models are calibrated as a byproduct of next-token prediction and that RL-style post-training breaks this. Along the way it explains why calibration (stated probabilities matching hit rates) differs from accuracy and from discrimination (ranking right answers above wrong ones). It illustrates the difference with two weather forecasters. It also covers why earlier overconfident deep nets needed temperature scaling, and how verbalized-uncertainty fine-tuning differs from reading probabilities off tokens. Listeners get a clear vocabulary and a framework for judging whether a model&#x27;s &quot;I&#x27;m 70 percent sure&quot; can be trusted.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-does-it-already-know/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-does-it-already-know/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2207.05221">https://arxiv.org/pdf/2207.05221</a><br>- <a href="https://www.nature.com/articles/s41586-024-07421-0.pdf">https://www.nature.com/articles/s41586-024-07421-0.pdf</a><br>- <a href="https://arxiv.org/pdf/2511.04869">https://arxiv.org/pdf/2511.04869</a></p>]]></description>
+    <itunes:summary>This episode examines whether a language model's reported confidence is something training teaches it or something it reads out from what it already has. It draws on three works: Anthropic's study of P(True) and P(IK), which separates a model's judgment of its own answers from its prediction of whether it knows a question. A Nature paper uses disagreement in meaning across sampled answers (semantic entropy) to catch confabulation. A 2025 Apple paper argues that base models are calibrated as a byproduct of next-token prediction and that RL-style post-training breaks this. Along the way it explains why calibration (stated probabilities matching hit rates) differs from accuracy and from discrimination (ranking right answers above wrong ones). It illustrates the difference with two weather forecasters. It also covers why earlier overconfident deep nets needed temperature scaling, and how verbalized-uncertainty fine-tuning differs from reading probabilities off tokens. Listeners get a clear vocabulary and a framework for judging whether a model's "I'm 70 percent sure" can be trusted.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-does-it-already-know/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2207.05221
+- https://www.nature.com/articles/s41586-024-07421-0.pdf
+- https://arxiv.org/pdf/2511.04869</itunes:summary>
+    <itunes:duration>0:22:14</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-does-it-already-know/audio.mp3" length="17409146" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-does-it-already-know/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Can RL Teach Models What They Rarely Do?</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-confidence-prior-trap</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/</link>
+    <pubDate>Fri, 27 Nov 2026 13:02:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode asks whether reinforcement learning can teach a model behaviors it almost never produces on its own. It pairs two papers: one on verbalized confidence in reasoning models, and one on whether RL with verifiable rewards (RLVR) can escape the base model&#x27;s existing abilities. The first part defines verbalized confidence, which is a model stating its own chance of being right. It separates calibration (ECE, Brier score) from discrimination (AUROC), and shows how a model can be perfectly calibrated yet useless for abstaining or routing. It then covers why GRPO-style on-policy training struggles when off-the-shelf models cluster their stated confidence on a few high values. In the measurements discussed, fewer than one response in twenty falls below 50%. The second paper brings in pass@k and &quot;empirical support&quot; to ask whether RLVR only sharpens what a model can already solve. The hosts note that tying the two papers together is their own synthesis. Listeners get a clear look at the limits of on-policy RL and why a reward whose optimum is honest may still be out of the optimizer&#x27;s reach.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2609.32470">https://arxiv.org/pdf/2609.32470</a><br>- <a href="https://arxiv.org/pdf/2507.14843">https://arxiv.org/pdf/2507.14843</a></p>]]></description>
+    <itunes:summary>This episode asks whether reinforcement learning can teach a model behaviors it almost never produces on its own. It pairs two papers: one on verbalized confidence in reasoning models, and one on whether RL with verifiable rewards (RLVR) can escape the base model's existing abilities. The first part defines verbalized confidence, which is a model stating its own chance of being right. It separates calibration (ECE, Brier score) from discrimination (AUROC), and shows how a model can be perfectly calibrated yet useless for abstaining or routing. It then covers why GRPO-style on-policy training struggles when off-the-shelf models cluster their stated confidence on a few high values. In the measurements discussed, fewer than one response in twenty falls below 50%. The second paper brings in pass@k and "empirical support" to ask whether RLVR only sharpens what a model can already solve. The hosts note that tying the two papers together is their own synthesis. Listeners get a clear look at the limits of on-policy RL and why a reward whose optimum is honest may still be out of the optimizer's reach.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2609.32470
+- https://arxiv.org/pdf/2507.14843</itunes:summary>
+    <itunes:duration>0:22:44</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/audio.mp3" length="17817317" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-confidence-prior-trap/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Summing Over Actions: Expected Policy Gradients and Variance Reduction in LLMs</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-sum-dont-sample</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/</link>
+    <pubDate>Fri, 27 Nov 2026 13:01:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at why reinforcement learning for language models samples a single action, such as a low, medium or high confidence label, when the policy already knows every option&#x27;s probability. It follows Expected Policy Gradients, The Weakest Link and The Optimal Token Baseline. These papers sum over actions exactly, then deal with the noise that remains. The hosts cover policy gradient basics, critics, advantages and baselines. They tie the idea to Expected SARSA and to Rao-Blackwellization, which keeps the gradient&#x27;s average the same while lowering its variance. A main point is that sampling acts like a lottery for rare actions: they get no signal in most batches and a large, abrupt one when drawn. An exact sum gives them a steady, probability-weighted share on every step. The discussion also reaches continuous actions, where the sum becomes an integral and ties to deterministic policy gradients.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/#quiz">https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/1801.03326">https://arxiv.org/pdf/1801.03326</a><br>- <a href="https://arxiv.org/pdf/2610.00332">https://arxiv.org/pdf/2610.00332</a><br>- <a href="https://arxiv.org/pdf/2602.07078">https://arxiv.org/pdf/2602.07078</a></p>]]></description>
+    <itunes:summary>This episode looks at why reinforcement learning for language models samples a single action, such as a low, medium or high confidence label, when the policy already knows every option's probability. It follows Expected Policy Gradients, The Weakest Link and The Optimal Token Baseline. These papers sum over actions exactly, then deal with the noise that remains. The hosts cover policy gradient basics, critics, advantages and baselines. They tie the idea to Expected SARSA and to Rao-Blackwellization, which keeps the gradient's average the same while lowering its variance. A main point is that sampling acts like a lottery for rare actions: they get no signal in most batches and a large, abrupt one when drawn. An exact sum gives them a steady, probability-weighted share on every step. The discussion also reaches continuous actions, where the sum becomes an integral and ties to deterministic policy gradients.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/#quiz
+
+Sources:
+- https://arxiv.org/pdf/1801.03326
+- https://arxiv.org/pdf/2610.00332
+- https://arxiv.org/pdf/2602.07078</itunes:summary>
+    <itunes:duration>0:21:27</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/audio.mp3" length="17583881" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-11-27-sum-dont-sample/transcript.srt" type="application/srt" language="en"/>
+  </item>
+</channel>
+</rss>

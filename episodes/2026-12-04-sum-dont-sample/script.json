@@ -1,0 +1,325 @@
+[
+ {
+  "speaker": "A",
+  "text": "Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's a question that sounds almost too simple. Say a model has to state its confidence from a short menu: low, medium, or high. When you train it with reinforcement learning, why do we draw one of those three and nudge on it, when we could just add up all three?"
+ },
+ {
+  "speaker": "B",
+  "text": "Usually the answer is habit. Three papers go after exactly that question. The original idea is Expected Policy Gradients, by Kamil Ciosek and Shimon Whiteson, in the Journal of Machine Learning Research, 2020. The LLM version is The Weakest Link, by Matthieu Zimmer, Xiaotong Ji and colleagues at Huawei Noah's Ark Lab, 2026. It splits the language-model gradient into an exact sum over the vocabulary plus a sampled remainder. The third is The Optimal Token Baseline, by Yingru Li, Jiawei Xu, Ziniu Li and colleagues, ICML 2026. It goes after the noise that's left once you've summed."
+ },
+ {
+  "speaker": "A",
+  "text": "So the research question for the episode is: how much gradient noise can you delete by summing over actions exactly, how much noise survives, and when is the sum cheap enough to bother with?"
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Quick setup, and we cover the basics properly in 'Start Here: Calibration and RL for Language Models', so just the short version. Standard policy gradients draw one action, score it with a critic's estimate, and push its log-probability up or down. That's unbiased but noisy, and a baseline shrinks the noise without changing the average."
+ },
+ {
+  "speaker": "A",
+  "text": "Right, and that's what bothers me. Even with a perfect baseline, I'm still drawing one of three options."
+ },
+ {
+  "speaker": "B",
+  "text": "Exactly. And at that step you already know the probabilities, because the policy just told you. The critic can score all three. So the average over the current action is a small known sum, and sampling one option is a noisy way to estimate something you can compute outright."
+ },
+ {
+  "speaker": "A",
+  "text": "There's a precedent for this, right? Expected SARSA."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. SARSA is a value-learning method whose target uses the next action the agent actually took. That action is a random draw, so the target is noisy. Expected SARSA, analyzed by van Seijen, van Hasselt, Whiteson and Wiering in 2009, replaces that single draw with the probability-weighted average over all next actions. Same information, less noise. Expected Policy Gradients moves that same averaging out of the critic's target and into the actor's gradient."
+ },
+ {
+  "speaker": "A",
+  "text": "Was it the first to do that? I'd guess someone tried summing in the gradient before."
+ },
+ {
+  "speaker": "B",
+  "text": "Several people had touched it. Bahdanau and colleagues, 2016, summed over the vocabulary in an actor-critic for sequence prediction. Mean Actor Critic, by Asadi, Allen, Roderick, Mohamed, Konidaris and Littman in 2017, did the discrete-action version at the same time. What Ciosek and Whiteson add is one general theorem and the extension to continuous actions."
+ },
+ {
+  "speaker": "A",
+  "text": "What's the formal name for replacing a noisy draw with its exact average?"
+ },
+ {
+  "speaker": "B",
+  "text": "Rao-Blackwellization. Take a random estimate, replace part of its randomness with the exact conditional average, and the mean stays the same. The variance can't go up, and it goes down whenever the replaced part was actually varying. In our example, the draw of low, medium or high was varying, so the sum is strictly steadier."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's the part I find most retellable. Say high confidence has a small probability. What happens to it under sampling?"
+ },
+ {
+  "speaker": "B",
+  "text": "Most batches never draw it. In those batches it gets no signal at all. When it does show up, its update is big and abrupt. So sampling is a lottery on which actions get taught. The exact sum pays every action a share on every step, weighted by how likely the policy says it is."
+ },
+ {
+  "speaker": "A",
+  "text": "So the sum doesn't make the rare action more important."
+ },
+ {
+  "speaker": "B",
+  "text": "No. It only stops the signal from depending on luck. The weight is the same. It just arrives steadily instead of in spikes."
+ },
+ {
+  "speaker": "A",
+  "text": "What about continuous actions, like torques on a robot arm? You can't add up infinitely many options."
+ },
+ {
+  "speaker": "B",
+  "text": "For those you need an integral, and that's where the deterministic policy gradient comes in, from Silver and colleagues in 2014. The policy outputs one action, and you follow the critic's slope with respect to that action. It's low variance, but you have to add exploration noise from outside. Expected Policy Gradients treats the deterministic case as the limit where the action distribution collapses to a single point. So the two classic methods become two ways of handling the same integral."
+ },
+ {
+  "speaker": "A",
+  "text": "And the catch is that the integral needs a form you can actually compute."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the cost question. A sum over three options is free. A sum over a whole vocabulary is a softmax-sized pass at every position. For continuous actions, a closed form exists only in special cases. And an exact sum only helps if the critic's scores are good. We'll get to that."
+ },
+ {
+  "speaker": "A",
+  "text": "So what does the algorithm actually do at each state?"
+ },
+ {
+  "speaker": "B",
+  "text": "It takes the inner integral. Instead of using the one action the trajectory happened to take, it adds up the push over every action, each weighted by the policy's probability and scored by the critic. Their Lemma 4 says that has the same average as the sampled version and strictly lower variance, provided the integral is exact and the sampled term actually varied."
+ },
+ {
+  "speaker": "A",
+  "text": "And for continuous actions, where you can't enumerate a menu?"
+ },
+ {
+  "speaker": "B",
+  "text": "You need a closed form. If the policy is Gaussian and the critic is quadratic in the action, the integral is analytic. The mean update then comes out the same as a deterministic policy gradient step, and the policy's own noise supplies the exploration. We'll come back to how fragile that quadratic assumption is."
+ },
+ {
+  "speaker": "A",
+  "text": "Fine, that's the original. Now bring it to language models, where the menu is the whole vocabulary."
+ },
+ {
+  "speaker": "B",
+  "text": "The Weakest Link does that. It's a distillation setup: a small student learns to reason like a big teacher. The RL reward is task success under a constraint that the student stays close to the teacher. The weakest-link idea is that a reasoning chain is only as good as its worst step. So they constrain the worst prefix average of divergence from the teacher, not the average over the whole sequence."
+ },
+ {
+  "speaker": "A",
+  "text": "Why does it matter whether it's the worst prefix or the whole average?"
+ },
+ {
+  "speaker": "B",
+  "text": "An average lets one terrible step hide among many fine ones. A student can wander off the teacher's reasoning for a moment, then compensate and still look fine overall. The prefix version triggers the penalty at the exact token where the boundary is crossed. That is also what makes the exact sum useful, because the penalty now sits in the immediate reward for that step instead of at the end of the sequence."
+ },
+ {
+  "speaker": "A",
+  "text": "So the decomposition is what?"
+ },
+ {
+  "speaker": "B",
+  "text": "The gradient splits in two. One term is the immediate per-step reward, summed exactly over the vocabulary. The other is a sampled long-term term carrying everything that comes after. The exact sum is affordable because scoring every candidate token needs only one forward pass of the frozen teacher. There's no environment step and no rollout."
+ },
+ {
+  "speaker": "A",
+  "text": "That's the cost question from earlier. The per-action score is nearly free here."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. And their claim is specific. If you penalize at the sequence level, the constraint information only appears at the end, so all that variance stays trapped in the sampled long-term return. Moving the penalty into the immediate reward is what lets the exact term absorb it."
+ },
+ {
+  "speaker": "A",
+  "text": "So what noise is left?"
+ },
+ {
+  "speaker": "B",
+  "text": "The long-term term, and the baseline. In a long reasoning chain, most of the noise now lives in the sampled future. The usual baseline in GRPO or leave-one-out methods is the average reward of a group of answers to the same prompt. The Optimal Token Baseline asks which baseline actually minimizes variance at each token. The answer is a weighted average of reward-to-go, meaning the reward collected from that token onward, where the weights are what they call realized energy."
+ },
+ {
+  "speaker": "A",
+  "text": "Energy meaning?"
+ },
+ {
+  "speaker": "B",
+  "text": "How much gradient size a sequence has piled up by that token. Noise accumulates along the chain. A sequence that has already taken many high-gradient steps contributes more variance, so it should count for more when you set the reference level. The plain group mean treats every sequence equally."
+ },
+ {
+  "speaker": "A",
+  "text": "But measuring gradient size per token sounds like a backward pass for every token."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the trick. They use the gradient with respect to the output logits as a proxy, and it depends only on the forward-pass probabilities. A token the model was nearly certain about has almost no gradient, so it gets almost no weight. An uncertain token gets more. No extra backward pass is needed. The assumption is that the size of the full-network gradient tracks the size at the logits. That is a stated assumption, not a proof."
+ },
+ {
+  "speaker": "A",
+  "text": "Does it pay off?"
+ },
+ {
+  "speaker": "B",
+  "text": "The headline is about group size. A group of four responses per prompt trained about as well as a group of thirty-two, with about two-thirds fewer generated tokens. Sampling more answers is the brute-force way to cut baseline noise, and they buy it back with a smarter baseline. They also report that the plain group baselines can blow up, with gradient norms surging and scores collapsing, while this one stays stable."
+ },
+ {
+  "speaker": "A",
+  "text": "What should I be suspicious of there?"
+ },
+ {
+  "speaker": "B",
+  "text": "The table scores are the best reached during training, which flatters any method's variance. I also saw no seed counts or intervals in the excerpt. So I read it as evidence of stability and efficiency against the listed baselines, not a statement about variance in general."
+ },
+ {
+  "speaker": "A",
+  "text": "And the Weakest Link results?"
+ },
+ {
+  "speaker": "B",
+  "text": "The clearest case is a small Qwen student on math word problems. Pure RL got about 76 percent of answers right, and the constrained method matched it. But the pure RL student almost never stayed faithful to the teacher, around one percent of test problems. The constrained one stayed above 80 percent."
+ },
+ {
+  "speaker": "A",
+  "text": "So the exact sum gave us that."
+ },
+ {
+  "speaker": "B",
+  "text": "Not demonstrably. That table backs the constraint design. I saw no ablation that turns the exact per-step term on and off while holding the constraint fixed. Their variance theorem covers the immediate-step term, and it's plausible it helps, but this result doesn't isolate it. They also report that a too-strict constraint hurts accuracy, and on the Llama setup the teacher consistency trailed some soft baselines. So it isn't a uniform win."
+ },
+ {
+  "speaker": "A",
+  "text": "So across the three, the sum removes the immediate-step noise, and the baseline work goes after what's left."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. They are different pieces of the same estimator, and neither one touches the other's share."
+ },
+ {
+  "speaker": "A",
+  "text": "Now I have a worry about the proof. It says the sum is cheaper in variance and still correct on average. Correct for what, exactly? A neural critic isn't quadratic in the action."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the first boundary. The variance result covers only the inner action integral, and it assumes you compute that integral exactly. It's also unbiased for whatever critic you plug in, not for the true return. If the critic is wrong, you get an exact, low-noise gradient of the wrong thing."
+ },
+ {
+  "speaker": "A",
+  "text": "And the Gaussian closed form needs that quadratic critic."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. So the paper takes a local quadratic around the policy mean, and in practice a diagonal Hessian. That's accurate when exploration is narrow. As the covariance widens, the expansion gets worse. The text doesn't quantify how fast. What's known is that it's local. What's unknown is how large the bias gets on a real network. There's also a hidden assumption. A ReLU critic is piecewise linear, so its Hessian is zero almost everywhere. You'd need smooth activations or an explicit quadratic head."
+ },
+ {
+  "speaker": "A",
+  "text": "Is there a precedent for this trade? Using a Taylor-expanded critic and integrating it analytically."
+ },
+ {
+  "speaker": "B",
+  "text": "Q-Prop, by Shixiang Gu and colleagues, 2017. It uses a Taylor-expanded critic as a control variate whose expectation is analytic. The difference matters. Q-Prop keeps a sampled correction term, so it stays unbiased even when the expansion is poor. EPG puts the approximation straight into the gradient. That's the bias-variance contrast."
+ },
+ {
+  "speaker": "A",
+  "text": "Second worry. You said the Gaussian mean update equals the deterministic policy gradient. So what is EPG adding?"
+ },
+ {
+  "speaker": "B",
+  "text": "For the mean, nothing. That's Corollary 7. Whatever gain EPG shows over DDPG has to come from one of two places. One is variance reduction, the headline claim. The other is exploration shaping, because the covariance grows where the critic's curvature is positive. Those are tangled together."
+ },
+ {
+  "speaker": "A",
+  "text": "What would untangle them?"
+ },
+ {
+  "speaker": "B",
+  "text": "DDPG, or its stronger successor TD3 from Scott Fujimoto and colleagues, 2018, run with the same exploration covariance. Same noise, then see if the gap survives. The excerpt I have doesn't contain that experiment, so I can't say it's established. The comparison I can see is against DDPG with Ornstein-Uhlenbeck noise, which is a dated baseline."
+ },
+ {
+  "speaker": "A",
+  "text": "There's also the circularity. The exploration comes from the critic's Hessian, and early on the critic is bad."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. Positive curvature means the critic believes it's sitting at a minimum, so the rule explores widest where the critic is least reliable. And the exploration scale has a reward-sensitive constant that needs tuning per task. So I'd ask whether it's principled exploration or a re-parameterized noise knob. I can't answer that from the text. I'd also want seed counts and per-task failures, since Henderson and colleagues, 2018, in Deep Reinforcement Learning that Matters, showed how much seed variance hides in these benchmarks."
+ },
+ {
+  "speaker": "A",
+  "text": "Now the language-model side. The Weakest Link takes the trick and uses it on the vocabulary. You flagged earlier that the table doesn't isolate the sum."
+ },
+ {
+  "speaker": "B",
+  "text": "Its variance theorem is about the immediate-step term only. The headline result comes from the worst-case constraint, a dense per-prefix signal. The table doesn't turn the exact term on and off while holding the constraint fixed. So credit could belong to the reward design, not the Rao-Blackwellization. And nobody measures how much of total gradient variance the immediate-step term accounts for. With a sparse final-answer reward, the long-term sampled term may dominate."
+ },
+ {
+  "speaker": "A",
+  "text": "What about the judge? Whether a reasoning step is flawed is a judgment call."
+ },
+ {
+  "speaker": "B",
+  "text": "That's my other concern. The constraint treats low teacher likelihood as a sign of a bad step. A student might find a simpler valid path that the teacher finds unlikely, and the constraint penalizes it. The reasoning-success judge is an LLM, checked only on a small subset, and it may favor teacher-like style, which is exactly what the constraint optimizes. Process reward models, as in Let's Verify Step by Step from Hunter Lightman and colleagues at OpenAI, 2023, would test whether likelihood tracks correctness. The gains over the best soft baseline are small, without reported intervals, and the strictness setting was chosen looking at test results."
+ },
+ {
+  "speaker": "A",
+  "text": "And the Optimal Token Baseline?"
+ },
+ {
+  "speaker": "B",
+  "text": "Similar discipline. Its scores are peaks during training, which flatters any method whose rivals spike and then collapse. The collapse is also attributed to gradient noise, while other work blames training-rollout mismatch, such as Feng Yao and colleagues in 2025. Learning-rate decay or importance-sampling fixes might help rivals too. And the proxy assumes gradient size on the logits tracks gradient size on the whole network. The tests are verifiable math and tool-assisted math at modest lengths. Learned reward models and longer horizons are untested."
+ },
+ {
+  "speaker": "A",
+  "text": "So when is the exact sum actually worth it?"
+ },
+ {
+  "speaker": "B",
+  "text": "Ask what the per-action score costs. A short menu, like the confidence values, with scores you already have, is nearly free. A closed form is free. A frozen teacher's per-token likelihood from one forward pass is cheap, even across a big vocabulary. It stops being cheap when each alternative needs its own simulated future. Then the sum costs as much as sampling many times. And the Gaussian case is exact only for a quadratic critic."
+ },
+ {
+  "speaker": "A",
+  "text": "Practical version, for someone training an LLM with RL."
+ },
+ {
+  "speaker": "B",
+  "text": "First, if you have a small action set with scores in hand, such as a stated confidence, sum over it instead of drawing one. The rarely chosen options then get a steady share of the signal, not a lottery ticket. Second, choose the baseline by gradient size, not only the group mean, and treat group size as a cost you can trade against. Third, expect the rest-of-trajectory noise to remain. Summing the current step won't fix a sparse outcome reward."
+ },
+ {
+  "speaker": "A",
+  "text": "What's still open?"
+ },
+ {
+  "speaker": "B",
+  "text": "A measurement nobody made: how much total gradient variance comes from the action term versus the return term, in LLM training. Without it you can't predict when this helps. Also, fair exploration baselines for the continuous case, and whether the teacher-likelihood proxy holds up against step-level correctness."
+ },
+ {
+  "speaker": "A",
+  "text": "So to wrap up. Summing over a known, cheap action set removes a real source of noise. What's left lives in the future and in the baseline. And none of it repairs a bad critic."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "B",
+  "text": "First question. Why does summing over all the actions at a step give a steadier gradient than drawing one, without changing the average?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Second one. Why does constraining the worst prefix, instead of the whole-sequence average, make the exact vocabulary sum useful?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "Last one. Why might a baseline weighted by accumulated gradient size beat the plain group average, and how is that size estimated cheaply?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it."
+ },
+ {
+  "speaker": "A",
+  "text": "Thanks for listening, everyone. See you next time."
+ }
+]

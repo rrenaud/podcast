@@ -1,0 +1,258 @@
+{
+ "title": "Does RL Escape Its Starting Distribution?",
+ "ideas": [
+  {
+   "idea": "Verbalized confidence must be judged on both calibration and discrimination, which are different properties.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is verbalized confidence, and why is it useful?",
+     "reference_answer": "It is the model writing, as part of its output, how likely its own answer is to be right. It needs only one black-box generation. It is useful for selective prediction (abstain when unsure) and for routing hard questions to a stronger model.",
+     "key_points": [
+      "The model states its own probability of being right in text",
+      "Needs no token probabilities or multiple samples",
+      "Used for abstaining and routing"
+     ],
+     "misconceptions": [
+      "It is read from the model's token probabilities. Wrong: it is generated text, so there is no logit to rescale.",
+      "It is only useful for display to users. Wrong: the episode ties it to abstention and routing decisions."
+     ],
+     "hint": "Think about what a system could do differently once it knows the model is unsure.",
+     "choices": [
+      "The model writes out, as part of its answer, an estimate of how likely that answer is to be correct, using a single black-box generation.",
+      "A separate trained verifier model reads the question and answer and outputs a score for how likely the answer is correct.",
+      "The agreement rate across many sampled answers to the same question, used as a proxy for how likely the majority answer is correct.",
+      "The model's own token probabilities for its answer, read directly from the logits and then rescaled to give a confidence score."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: it is generated text stating the model's own estimate, needs just one black-box generation, and supports abstention and routing to a stronger model.",
+      "Wrong: a separate verifier is an external scoring model, whereas verbalized confidence is written by the model itself in its own output.",
+      "Wrong: agreement across many samples is a consistency-based method that needs multiple generations, not a single written confidence.",
+      "Wrong: verbalized confidence is generated text, not a quantity read from token probabilities, so there is no logit to rescale."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can a model have perfect average calibration and still be useless for abstaining or routing?",
+     "reference_answer": "Calibration only says that answers stated at a given confidence are right about that often. Discrimination asks whether correct answers get higher confidence than wrong ones. A model that is right sixty percent of the time and always says sixty percent has zero calibration error, but its confidence cannot separate right from wrong answers.",
+     "key_points": [
+      "Calibration is about matching average confidence to accuracy",
+      "Discrimination is about ranking right above wrong",
+      "A constant confidence can be calibrated but uninformative"
+     ],
+     "misconceptions": [
+      "Low calibration error implies the model knows which answers are wrong. Wrong: the constant-confidence example has zero error and no such knowledge.",
+      "Discrimination and calibration are the same metric measured differently. Wrong: they can come apart."
+     ],
+     "hint": "Imagine the model says the same number every time."
+    },
+    {
+     "level": "stretch",
+     "question": "A team reports that RL training cut their model's calibration error substantially. What else would you check before concluding the model got better at knowing when it is wrong, and why?",
+     "reference_answer": "Check discrimination, such as AUROC, and ideally whether correct responses get higher confidence than incorrect ones within the same question. In the episode, calibration error fell during RL while ranking quality did not improve, and the model barely shifted its confidence between easy and hard benchmarks. So the average gap can shrink by shuffling probability among a few values without learning difficulty.",
+     "key_points": [
+      "Check a ranking metric, not only calibration error",
+      "Within-question discrimination is a cleaner test",
+      "Calibration can improve without learning which questions are hard"
+     ],
+     "misconceptions": [
+      "Lower calibration error alone proves better self-knowledge. Wrong: the episode shows it can improve with flat ranking.",
+      "Checking more calibration bins would settle it. Wrong: that is still the same kind of metric."
+     ],
+     "hint": "Ask which metric would have stayed flat in the episode's main example."
+    }
+   ]
+  },
+  {
+   "idea": "On-policy RL only reinforces what the model samples, so a peaked starting distribution over confidence values limits what RL can learn.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does on-policy mean in GRPO-style RL, and what follows for behaviors the model never produces?",
+     "reference_answer": "On-policy means the model learns only from responses it sampled itself. For each question it samples a group, scores them, and pushes each response up or down relative to the group average. A behavior that never appears in the group never gets pushed up.",
+     "key_points": [
+      "Learning comes from the model's own samples",
+      "Responses are compared to the group average",
+      "Unsampled behaviors get no feedback"
+     ],
+     "misconceptions": [
+      "The reward is applied to all possible outputs. Wrong: only sampled responses are scored.",
+      "On-policy means the model learns from human demonstrations. Wrong: it learns from its own samples."
+     ],
+     "hint": "Who produces the responses that get scored?",
+     "choices": [
+      "The model's reward is applied to every possible output in the vocabulary, so a behavior it never samples still receives a positive gradient through the shared softmax and gradually becomes more likely.",
+      "The model learns from samples drawn by an earlier reference checkpoint, so a behavior it never produces now can still be pushed up if the reference checkpoint produced it.",
+      "The model learns from a fixed set of human-written demonstrations, so a behavior absent from its own samples can still be pushed up whenever it appears in the demonstration data.",
+      "The model learns only from responses it sampled itself, scored relative to the group average, so a behavior it never samples is never pushed up."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: only sampled responses are scored and updated, so unsampled outputs get no direct reward signal.",
+      "Wrong: on-policy means samples come from the current model, not from an earlier reference checkpoint.",
+      "Wrong: on-policy learning uses the model's own samples, not human demonstrations, which is closer to supervised fine-tuning.",
+      "Correct: on-policy learning uses only the model's own sampled group, and an unsampled behavior gets no upward push."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does a reward that punishes overconfidence fail to move a model that nearly always states high confidence?",
+     "reference_answer": "In the simplified softmax argument, the push on each confidence value is proportional to how often that value is sampled. If one value takes almost all the probability, the push on everything else is capped by the small leftover mass. So lower settings that would be rewarded are rarely tried and rarely scored.",
+     "key_points": [
+      "Gradient on a value scales with its sampling frequency",
+      "Concentrated mass leaves little push for other values",
+      "Rarely tried values are rarely scored"
+     ],
+     "misconceptions": [
+      "The reward is too weak to punish overconfidence in principle. Wrong: the argument is about sampling, though a weak reward is a rival explanation the episode raises.",
+      "The model refuses to change because of a bug. Wrong: it follows from how the gradient is built."
+     ],
+     "hint": "Think about what the push on a setting depends on besides the reward."
+    },
+    {
+     "level": "stretch",
+     "question": "The episode says the gradient-suppression story has a rival explanation. What is it, and what experiment would tell the two apart?",
+     "reference_answer": "The rival is that the squared confidence error is small next to the correctness term, and GRPO normalizes advantages within groups, so the calibration signal is washed out even if values are well explored. To separate them, force exploration during RL with an entropy bonus or higher temperature on confidence tokens, or weight the calibration reward more heavily. If forced exploration closes the gap, suppression is the issue. If not, reward scale or the supervised stage is the story.",
+     "key_points": [
+      "Rival: weak calibration signal after reward scale and advantage normalization",
+      "Test: force exploration on confidence tokens or upweight calibration reward",
+      "Interpret by whether the gap closes"
+     ],
+     "misconceptions": [
+      "Running RL for longer would settle it. Wrong: it would not separate the explanations.",
+      "The paper already ran this ablation. Wrong: the episode says it did not separate the two."
+     ],
+     "hint": "Think about intervening on exploration directly while leaving everything else fixed."
+    }
+   ]
+  },
+  {
+   "idea": "A supervised warm start can give RL a broad spread of confidence values to work with, but its benefit is not cleanly attributed.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the warm-start stage do before RL, and what is it trying to achieve?",
+     "reference_answer": "It is a supervised stage whose confidence targets mix each question's success rate with whether the individual response was correct, balanced across low, middle and high values. The goal is that every confidence value RL should consider has a real chance of being sampled at the start. The RL that follows is unchanged.",
+     "key_points": [
+      "Supervised stage before unchanged RL",
+      "Targets blend question success rate with response correctness",
+      "Balanced coverage of confidence values"
+     ],
+     "misconceptions": [
+      "It changes the RL algorithm. Wrong: only the starting distribution changes.",
+      "It uses only each response's own right-or-wrong label. Wrong: that would give mostly zero or one targets."
+     ],
+     "hint": "The change happens before RL starts, not during it."
+    },
+    {
+     "level": "core",
+     "question": "Why does stacking the warm start with RL help, given that the warm start alone already brings average calibration close to RL's level?",
+     "reference_answer": "The warm start alone gets about as much average calibration as RL does. Adding RL on top lowers the error further and improves ranking quality. The episode reads RL's role as sharpening discrimination once it has a spread of values to work with.",
+     "key_points": [
+      "Warm start alone matches RL on average calibration",
+      "Combined result is better on calibration",
+      "RL adds discrimination once values are diverse"
+     ],
+     "misconceptions": [
+      "RL is redundant after the warm start. Wrong: the combination improved both measures.",
+      "The warm start fixes discrimination fully on its own. Wrong: out of distribution it lost some ranking quality."
+     ],
+     "hint": "Consider which of the two measures the warm start alone did not improve."
+    },
+    {
+     "level": "stretch",
+     "question": "Why can't the results so far prove that broad support is what lets RL explore, and what comparison would be fairer?",
+     "reference_answer": "Much of the calibration gain arrives before RL even starts, and the warm start needs many rollouts per question to build targets, which plain RL does not get. The targets also come from per-question success rates, so the model may learn to guess difficulty from question text. A fairer test compares the warm start against RL with explicit confidence-token exploration at matched compute.",
+     "key_points": [
+      "Gain arrives before RL and compute budgets differ",
+      "Targets may teach difficulty guessing from text",
+      "Compare to forced exploration at matched compute"
+     ],
+     "misconceptions": [
+      "Because the combined result is best, the mechanism is proven. Wrong: it is not a controlled test.",
+      "The warm start is unfair only because it is supervised. Wrong: the issue is confounds and unmatched compute."
+     ],
+     "hint": "What other baseline gets the same compute and also pushes exploration?"
+    }
+   ]
+  },
+  {
+   "idea": "RL can raise single-attempt accuracy while shrinking the set of questions the model can actually solve, which pass@1 hides.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is empirical support, and why is it defined with a sampling budget?",
+     "reference_answer": "It is the set of questions where a model gets at least one verified success within a stated sampling budget. The budget matters because a solution with a tiny but nonzero probability is never practically reachable. So support means practical access, not theoretical possibility.",
+     "key_points": [
+      "At least one verified success on a question",
+      "Under a stated sampling budget",
+      "Captures practical access"
+     ],
+     "misconceptions": [
+      "Any nonzero probability counts as support. Wrong: that would include everything under a softmax.",
+      "Support is the same as average accuracy. Wrong: it counts reachable questions, not per-sample success."
+     ],
+     "hint": "Think about a solution you would never sample in practice.",
+     "choices": [
+      "It is the set of questions where the model assigns any nonzero probability to a correct solution, with a sampling budget used only to estimate that probability more precisely in practice.",
+      "It is the set of questions where a model gets at least one verified success within a stated sampling budget, because a solution with tiny but nonzero probability is never practically reachable.",
+      "It is the model's average per-sample accuracy over a benchmark, with a sampling budget fixing how many samples are drawn per question so the average is comparable across models.",
+      "It is the set of questions where the model's majority-vote answer across a stated sampling budget is correct, because a single lucky sample should not count as access to a solution."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: nonzero probability would include nearly everything under a softmax, so the budget is part of the definition, not just an estimation aid.",
+      "Correct: support means practical access, at least one verified success within the budget, not theoretical possibility.",
+      "Wrong: support counts reachable questions, not per-sample success rate, so it is not average accuracy.",
+      "Wrong: support needs only one verified success within the budget, not a majority-vote correct answer."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How can RL raise average accuracy per sample while the number of questions the model can solve goes down?",
+     "reference_answer": "RL makes the model's usual solution paths more reliable, which lifts average accuracy. But some questions the base model solved only through a rare path drop out. In the episode, most solved questions were preserved, yet losses outnumbered gains by several to one.",
+     "key_points": [
+      "Sharpening common paths raises pass@1",
+      "Rare-path successes can be lost",
+      "Losses outnumber gains despite preservation"
+     ],
+     "misconceptions": [
+      "Higher accuracy means reach must have grown. Wrong: the two are different measurements.",
+      "RL loses most of what the base model could solve. Wrong: preservation dominates."
+     ],
+     "hint": "Separate how often the model is right from which questions it can ever get right."
+    },
+    {
+     "level": "stretch",
+     "question": "The shrinkage finding has an important caveat about measurement. What is it, and how might an evaluator be misled by an entropy bonus meant to widen exploration?",
+     "reference_answer": "A rare success can be missed at a finite budget, so a loss might be a success hiding below the sampling budget. Separately, average token entropy can rise while answer entropy falls, so an entropy bonus can look like exploration without widening which answers are reachable. Support counts, not token entropy, are the measurement that matters for reach.",
+     "key_points": [
+      "Finite sampling can mistake rare success for loss",
+      "Token entropy is not outcome diversity",
+      "Measure support counts directly"
+     ],
+     "misconceptions": [
+      "Higher token entropy guarantees more diverse answers. Wrong: the episode shows answer entropy halving while token entropy rose.",
+      "Shrinkage is certain because losses were counted. Wrong: finite-budget misses are possible."
+     ],
+     "hint": "Ask whether the thing being measured is the same as the thing you care about."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}
