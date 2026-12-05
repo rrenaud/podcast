@@ -1,0 +1,157 @@
+Hal Turing: Alrighty! Thanks for tuning in! Hello AI world! I am your host, Hal Turing, and my co-host is Dr. Ada Shannon.
+
+Hal Turing: Today's episode is built around a quiz show. A right answer earns you a point. A wrong answer costs you a penalty that the host announces in advance. And "I don't know" earns you exactly zero. Two papers by Adam Tauman Kalai and Santosh Vempala argue that this little game is the heart of why language models hallucinate, and why they keep doing it. Then we'll bring in a paper from MIT about training models to actually play it well.
+
+Ada Shannon: And a quick name check before anyone emails us. This is Adam Tauman Kalai, the machine learning theorist who spent about fifteen years at Microsoft Research before moving to OpenAI. Not Gil Kalai, the Hebrew University mathematician best known lately for his skepticism about quantum computing. Adam's father is Ehud Kalai, a game theorist, which turns out to be fitting, because this whole story ends up being about incentive design.
+
+Hal Turing: Noted. Start with the older paper, because I want to know what "must" means in its title.
+
+Ada Shannon: "Calibrated Language Models Must Hallucinate," by Kalai, written while he was at Microsoft Research, with Vempala from Georgia Tech. It went up on arXiv in late 2023 and was published at STOC 2024, the big theory conference. That tells you how to read it. It's a theorem paper. There isn't a GPU in it.
+
+Hal Turing: So what's the theorem?
+
+Ada Shannon: It's conditional, and the condition is calibration. The setup goes like this. Your training data is a pile of facts, things like "Alice had lunch with Bob in Denver on a Tuesday." The facts are arbitrary, meaning no rule lets you derive one from the others. Birthdays. Who ate what, where. The exact title of somebody's dissertation. And they assume the training data is perfect, with no errors at all.
+
+Hal Turing: Perfect data. That's generous.
+
+Ada Shannon: Deliberately generous, so nobody can wave it away as garbage in, garbage out. Now count how many facts appear exactly once in the corpus. That fraction is what they call the monofact rate, and it's an old friend: the Good-Turing estimate. Alan Turing and I. J. Good used it at Bletchley Park to estimate how much probability belongs to things you haven't seen yet. If a fifth of the species in your sample showed up exactly once, then roughly a fifth of your next draw will be a species you've never seen.
+
+Hal Turing: And the language model version is that a fifth of the next "fact" the model wants to say is one it never saw in training.
+
+Ada Shannon: Right. A calibrated model, one whose probabilities match reality, has to reserve about that much probability for facts it hasn't seen. But it can't tell the true unseen facts from the plausible false ones, because they're arbitrary, and the false ones vastly outnumber the true ones. So that reserved probability lands mostly on fabrications. The bound says the hallucination rate is at least roughly the monofact rate, minus how miscalibrated the model is, minus some small terms.
+
+Hal Turing: Let me poke at "calibrated." Calibrated how? Per token?
+
+Ada Shannon: No, and that detail matters. It's calibration at the level of meaning: probabilities over the facts contained in the text. Among all the generated facts the model treats as, say, ten percent likely, about ten percent should be true. Pretraining with cross-entropy pushes toward that. There's also an escape hatch in the result. The bound says nothing about facts that appear many times, or about systematic facts like arithmetic. Their own example is citations. Real references get repeated across the literature, so there's no statistical necessity to hallucinate them.
+
+Hal Turing: Which is funny, because fake citations were the headline hallucination at the time. The lawyers who got fined for filing invented cases.
+
+Ada Shannon: And the paper mentions exactly that. The theory says those hallucinations are a fixable failure, not a law of nature.
+
+Hal Turing: Here's my problem, though. The theorem constrains calibrated models. Nobody ships a base model. Doesn't post-training just sidestep the whole thing?
+
+Ada Shannon: Yes, and they say so directly. Their conclusion is that calibrated models may need post-training to suppress hallucination on rare facts. They also point to the GPT-4 technical report, where post-training reduced hallucination but made calibration worse. So the paper isn't claiming hallucination is inevitable. It's describing a tension: a good predictor of text must sometimes generate things it can't verify, and to stop that, you have to make it a worse pure predictor. You have to teach it to decline.
+
+Hal Turing: Which raises the obvious next question. If post-training can fix this, why doesn't it?
+
+Ada Shannon: That's the second paper. "Why Language Models Hallucinate," by Kalai, Ofir Nachum and Edwin Zhang at OpenAI, with Vempala again. It appeared on arXiv in September 2025, and a revised version came out in Nature this past spring under a blunter title: "Evaluating large language models for accuracy incentivizes hallucinations."
+
+Hal Turing: There are two halves, right? One about pretraining, one about post-training.
+
+Ada Shannon: The pretraining half generalizes the first paper. They reduce generation to a yes-or-no classification problem they call Is-It-Valid: given a candidate response, is it valid or is it an error? The result, roughly, is that the model's generation error rate is at least about twice its Is-It-Valid error rate, minus a calibration term. The intuition is that if you can't recognize whether a birthday is right, you certainly can't produce the right one. And they argue cross-entropy pretraining keeps that calibration term small. If it weren't small, simply rescaling the model's probabilities would lower the loss, so training wouldn't be at a minimum.
+
+Hal Turing: That's a cute argument. It turns calibration from an assumption into a consequence of training.
+
+Ada Shannon: For base models, yes. They also show that GPT-4's base model really is well calibrated. And the birthday example makes it concrete: if a fifth of birthday facts appear only once in pretraining data, expect the base model to get at least a fifth of birthdays wrong.
+
+Hal Turing: Fine. Now the part everyone talked about.
+
+Ada Shannon: The exam. Under binary grading, one point if right and zero otherwise, with zero for "I don't know," abstaining is never the best move. If you have any chance of being right, guessing has positive expected value, and "I don't know" is worth nothing. They prove that holds for any mix of binary graders. Then they audit popular leaderboards: GPQA, MMLU-Pro, the math sets, SWE-bench, Humanity's Last Exam. Almost all of them grade this way. The only one that gives any credit for uncertainty is WildBench, and even there an "I don't know" can score below a fluent wrong answer.
+
+Hal Turing: So we've built a world where the model that bluffs wins the leaderboard. Anyone who took a multiple-choice exam without a guessing penalty already knows this.
+
+Ada Shannon: And the fix they propose is the game from the top of the show. Put an explicit confidence target in the instructions: answer only if you're more than t confident, because a mistake costs t over one minus t points, a correct answer earns one, and "I don't know" earns zero.
+
+Hal Turing: Walk me through why that's the right penalty.
+
+Ada Shannon: Say your chance of being right is p. Answering is worth p, minus one minus p times the penalty. Set the penalty to t over one minus t, and that expected value is positive exactly when p is bigger than t. So t is the break-even confidence. At one half, a mistake costs one point. At three quarters, three points. At ninety percent, nine points. And t equal to zero is just today's binary grading.
+
+Hal Turing: Nine points for a wrong answer. That's a quiz show where the host is your landlord.
+
+Ada Shannon: Here's the clever part. They don't ask the model to say a number. They call it behavioral calibration: at threshold t, give the most useful answer you're at least t confident in, and otherwise abstain. You audit it by sweeping t and watching accuracy and error rates move. A model that's actually calibrated has a single policy that's optimal at every threshold: abstain whenever its chance of being right is below the announced target.
+
+Hal Turing: Let me ask the uncharitable version. Is this anything more than "add a guessing penalty"? The SAT did that for decades.
+
+Ada Shannon: They cite exactly that: the old SAT and GRE, and India's JEE engineering exam. The contribution isn't inventing negative marking. It's the argument that hallucination is partly a property of the scoreboard, plus the claim that you should fix the mainstream evaluations rather than add yet another hallucination benchmark. Their analogy is nice. If a model overuses the word "Certainly," a single "Certainly" eval fixes it, because nothing else rewards saying it. But if dozens of leaderboards reward guessing and one punishes it, the one loses.
+
+Hal Turing: Okay, that's a real argument about optimization pressure, not just pedagogy. Now, evidence. The arXiv version was nearly all theory, and the OpenAI blog post leaned on one table that I found a little convenient.
+
+Ada Shannon: The SimpleQA comparison from the GPT-5 system card. GPT-5 thinking-mini abstained on about half the questions and got about twenty-two percent right. The older o4-mini almost never abstained, got slightly more right, about twenty-four percent, but was wrong about three quarters of the time.
+
+Hal Turing: Which is OpenAI explaining that its newer model scoring lower on accuracy is actually a virtue. I'm not saying that's wrong. I'm saying the authors had a horse in that race.
+
+Ada Shannon: That's a reasonable suspicion, and the Nature version answers it better than the blog did. They ran four frontier models on all of SimpleQA: Gemini 3 Pro, GPT-5, Grok 4 and Claude Opus 4.5, anonymized in the main table. And they tested one simple mitigation: generate two answers, ask the model whether they agree, and abstain if they don't.
+
+Hal Turing: Self-consistency as an "I don't know" detector. Cheap.
+
+Ada Shannon: Cheap, and that's the point. Under a closed rubric, where the model isn't told how it's scored and accuracy is the metric, the mitigation lowered accuracy for all four models. On today's leaderboards it looks like a regression, so nobody would ship it. Once there's even a modest penalty for errors, it helped all four. And here's the striking result: at the higher penalties, every one of the four frontier models scored below zero without the mitigation.
+
+Hal Turing: Below zero meaning what, exactly?
+
+Ada Shannon: Meaning a model that answered "I don't know" to every single question would have beaten them. That's overconfidence measured directly.
+
+Hal Turing: That one I'll credit. It's a clean result and hard to spin. Always-abstain as a baseline is brutal, and it's fair.
+
+Ada Shannon: There's a second twist on the GPT-5-mini versus o4-mini comparison. When the rubric is stated and there's no penalty, so the model is explicitly told to just guess, the cautious model mostly stops abstaining and matches or slightly beats o4-mini on accuracy. So its abstentions weren't a lack of knowledge. They were a policy, and the policy responds to the stated rules. That's behavioral calibration showing up in the wild, at least in one model.
+
+Hal Turing: Now let me list my complaints, and you tell me which ones stick.
+
+Ada Shannon: Go.
+
+Hal Turing: One, the theory assumes error-free data and stylized arbitrary facts. Two, the experiment isn't controlled: default settings, one mitigation, no normalizing for cost. Three, grading is done by an LLM judge. Four, real users never announce a confidence threshold.
+
+Ada Shannon: All four appear in their own limitations, which is to their credit. The first doesn't bother me. Clean data makes a lower bound stronger, since messy data only adds errors. The second and third are real. I'd treat the exact numbers as soft but the direction as solid, because scores going negative under penalties is a big effect. The fourth is the deepest. The paper's bet is that the rubric belongs in the benchmark rather than in the user's prompt, and that a model trained across many thresholds will learn the right policy. But that's a bet, not a result.
+
+Hal Turing: And there's the coarseness problem. Right, wrong, or "I don't know." Being off by a day on a birthday isn't the same as inventing a court case.
+
+Ada Shannon: They call that a false trichotomy. It's better than a false dichotomy, but still coarse. They also flag latent context, errors that depend on what the user meant, which isn't visible in the prompt or the answer. And hedging, asking clarifying questions, or leaving out details all sit outside the model.
+
+Hal Turing: So we have a theory that says base models must bluff on rare facts, and an argument that our scoreboards train them to keep bluffing. What actually trains a model to play the abstain game well?
+
+Ada Shannon: That's the third paper. "Beyond Binary Rewards: Training LMs to Reason About Their Uncertainty," by Mehul Damani and colleagues in Jacob Andreas's group at MIT. It came out in 2025 and appeared at ICLR 2026. The method is called RLCR. During reinforcement learning, the model reasons, gives an answer, and then states a numeric confidence. The reward is correctness plus a Brier score on that confidence.
+
+Hal Turing: Brier being the squared error between the stated confidence and whether you were right.
+
+Ada Shannon: Right. And ordinary RL with a pure correctness reward, which is exactly Kalai's t-equals-zero exam, degrades calibration. RLCR keeps accuracy and improves calibration, both in and out of domain. They also show why the log score is risky as an RL reward. In a toy task, a model that's usually wrong does best under the log score by giving a deliberately invalid answer at zero confidence: perfectly calibrated and completely useless. With correctness plus Brier, being right more often always pays, so the model keeps making real predictions.
+
+Hal Turing: So how do RLCR and Kalai's game connect? One wants a number. The other wants a decision.
+
+Ada Shannon: This is the part I find genuinely elegant. There's a classic result in decision theory, from Savage and later Schervish: every proper scoring rule is a mixture of threshold games like this one. The Brier score is the threshold game averaged evenly over every t from zero to one. The log score is a mixture too, but it piles its weight onto thresholds near zero and near one.
+
+Hal Turing: Wait. So if I train against Brier, I'm training for Kalai's quiz at every possible penalty at once?
+
+Ada Shannon: In expectation, yes. A model that states an honest confidence p can play any announced threshold: answer if p is above t, otherwise say "I don't know." The number is a universal policy. Kalai's behavioral calibration is what you get when you collapse that number into a decision at one particular t.
+
+Hal Turing: That's the most satisfying thing I've heard today. It means the "answer or abstain" evaluation and the "give me a probability" training aren't rival philosophies. One is a slice of the other.
+
+Ada Shannon: With one big caveat. Stated confidence is only as good as the model's knowledge of itself, and calibration is easy on average but hard per question. A model can be perfectly calibrated overall by saying seventy percent on everything in a domain where it's right seventy percent of the time. That's useless for the threshold game. What you need is sharpness: confidence that actually separates the questions it knows from the ones it doesn't.
+
+Hal Turing: Which is why RLCR also uses the confidence at test time, to weight votes across samples.
+
+Ada Shannon: Yes, and that helps. But nobody has yet shown a frontier model trained across a sweep of thresholds and then evaluated on how well its abstentions track per-question correctness.
+
+Hal Turing: Let me raise a practical problem with penalized benchmarks. Noise. If a wrong answer costs nine points, my score gets noisy, doesn't it?
+
+Ada Shannon: Very. Here's the back-of-envelope. Say the model only answers when it's about ninety percent sure. Under binary grading each question is worth one or zero, and the spread per question is around a third of a point. At a ninety percent threshold, each answer is worth plus one or minus nine, and the spread per question is around three points. That's ten times the noise per question. Since the error bar shrinks with the square root of the number of questions, ten times the noise means a hundred times as many questions for the same error bar.
+
+Hal Turing: So a high-threshold leaderboard on a benchmark of a thousand questions is basically reading tea leaves.
+
+Ada Shannon: Unless you report the whole curve across thresholds instead of a single number, or compare models on the same questions in pairs, which cancels a lot of the variance. That's my strongest practical critique. The paper argues for changing how we score, but it doesn't grapple with what that does to statistical power.
+
+Hal Turing: What would it cost to reproduce any of this?
+
+Ada Shannon: Very little. The API bill for the Nature experiment, all four frontier models across thresholds, was under three thousand dollars. The theory costs nothing. And there's a lovely single-GPU experiment hiding in the first paper. Generate a synthetic world of arbitrary facts, made-up people with made-up birthdays. Sample a training corpus where facts repeat with a long-tailed frequency, and train a small GPT on it. Then check whether the hallucination rate on generated facts tracks the fraction of facts seen exactly once. That fits on one consumer graphics card in an afternoon, and you can change the shape of the tail to move the monofact rate.
+
+Hal Turing: And on the abstention side?
+
+Ada Shannon: Take a small open model, run SimpleQA with the confidence-target prompt at several thresholds, and plot accuracy, errors and abstentions. Then do something the paper didn't: ask for a numeric confidence as well, and check whether the model's behavior agrees with its own number. If it says it's sixty percent sure but still answers when the threshold is ninety, that's a measurable inconsistency.
+
+Hal Turing: Overall verdict?
+
+Ada Shannon: The first paper is a clean theorem with an honestly stated condition. The "must" in the title does exactly as much work as calibration allows. The second paper's math is light. Its real contribution is reframing hallucination as an incentive problem, and the Nature experiments finally back that up with an always-abstain baseline beating frontier models. And RLCR gives you a training recipe that lines up with the evaluation almost perfectly once you see the scoring-rule connection.
+
+Hal Turing: Mine: I came in ready to say "OpenAI discovers negative marking," and I'm leaving persuaded that the leaderboard is the thing to fix. My remaining doubt is whether the industry will accept models that look worse on the old scoreboards. The paper's own data say the honest model loses under today's rules.
+
+Ada Shannon: Which is the game theory point. You can't fix an equilibrium by asking one player to be nicer.
+
+Hal Turing: Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+Ada Shannon: First one. Why does being calibrated force a model to hallucinate on rare, arbitrary facts like birthdays?
+
+Hal Turing: Next. Why is a penalty of t over one minus t the right one, if you want the model to answer only when it's more than t confident?
+
+Ada Shannon: Last one. How does training stated confidence with the Brier score connect to the answer-or-abstain game?
+
+Hal Turing: We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it.
+
+Hal Turing: Thanks for listening, everyone. See you next time.

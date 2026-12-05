@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 05 Dec 2026 00:08:52 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 05 Dec 2026 06:27:39 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -14,6 +14,26 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Answer or Abstain: Calibrated Models, Hallucination, and the I-Don't-Know Game</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-04-answer-or-abstain</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-04-answer-or-abstain/</link>
+    <pubDate>Fri, 04 Dec 2026 22:30:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at hallucination as an incentive problem, through two papers by Adam Tauman Kalai and Santosh Vempala and an MIT paper on training for it. The first, Calibrated Language Models Must Hallucinate, shows with a Good-Turing argument that a calibrated model has to make up rare arbitrary facts, like birthdays seen once in training, and why post-training can escape this only by trading away calibration. The second, Why Language Models Hallucinate (later published in Nature), argues that leaderboards grading answers as simply right or wrong make guessing always better than saying I don&#x27;t know, and proposes an announced confidence target: answer only if you are more than t confident, since a wrong answer costs t over one minus t points. The hosts weigh the evidence, including the finding that frontier models scored below an always-abstain baseline once errors were penalized. They then connect the game to RLCR, which trains stated confidence with the Brier score, through the classic result that proper scoring rules are mixtures of threshold games. They close on why calibration is not enough without sharpness, why penalized benchmarks are much noisier, and cheap single-GPU experiments to try.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-04-answer-or-abstain/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-04-answer-or-abstain/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2311.14648">https://arxiv.org/abs/2311.14648</a><br>- <a href="https://arxiv.org/abs/2509.04664">https://arxiv.org/abs/2509.04664</a><br>- <a href="https://www.nature.com/articles/s41586-026-10549-w">https://www.nature.com/articles/s41586-026-10549-w</a><br>- <a href="https://arxiv.org/abs/2507.16806">https://arxiv.org/abs/2507.16806</a></p>]]></description>
+    <itunes:summary>This episode looks at hallucination as an incentive problem, through two papers by Adam Tauman Kalai and Santosh Vempala and an MIT paper on training for it. The first, Calibrated Language Models Must Hallucinate, shows with a Good-Turing argument that a calibrated model has to make up rare arbitrary facts, like birthdays seen once in training, and why post-training can escape this only by trading away calibration. The second, Why Language Models Hallucinate (later published in Nature), argues that leaderboards grading answers as simply right or wrong make guessing always better than saying I don't know, and proposes an announced confidence target: answer only if you are more than t confident, since a wrong answer costs t over one minus t points. The hosts weigh the evidence, including the finding that frontier models scored below an always-abstain baseline once errors were penalized. They then connect the game to RLCR, which trains stated confidence with the Brier score, through the classic result that proper scoring rules are mixtures of threshold games. They close on why calibration is not enough without sharpness, why penalized benchmarks are much noisier, and cheap single-GPU experiments to try.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-04-answer-or-abstain/#quiz
+
+Sources:
+- https://arxiv.org/abs/2311.14648
+- https://arxiv.org/abs/2509.04664
+- https://www.nature.com/articles/s41586-026-10549-w
+- https://arxiv.org/abs/2507.16806</itunes:summary>
+    <itunes:duration>0:21:24</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-04-answer-or-abstain/audio.mp3" length="17976364" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-04-answer-or-abstain/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>RLCR background 7/7: Where Do LLMs Compute Verbal Confidence, and Does Calibration Teach It?</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-04-rlcr-bg-7-mech-interp-calibration</guid>

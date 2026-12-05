@@ -1,0 +1,256 @@
+{
+ "title": "Answer or Abstain: Hallucination as an Incentive Problem",
+ "ideas": [
+  {
+   "idea": "A calibrated model must hallucinate on arbitrary facts that appeared only once in training, because it has to reserve probability for unseen facts it cannot tell apart from false ones.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the monofact rate measure, and what does the Good-Turing idea say it estimates?",
+     "reference_answer": "The monofact rate is the fraction of facts in the training data that appear exactly once. Good-Turing estimation says that fraction approximates how much probability belongs to things you have not seen yet. So it estimates how often the next fact a model wants to state is one it never saw in training.",
+     "key_points": [
+      "Fraction of facts seen exactly once in training",
+      "Good-Turing uses it to estimate the probability of unseen items",
+      "Here: how often the next fact is one the model never saw"
+     ],
+     "misconceptions": [
+      "That it measures errors in the training data. The episode assumes the data is perfect; the rate is about rarity, not mistakes.",
+      "That it counts facts the model memorized well. It counts facts seen only once, which are the ones it cannot pin down."
+     ],
+     "hint": "Think about what a sample tells you about species you have never observed.",
+     "choices": [
+      "The fraction of training facts that are wrong or contradict each other, which Good-Turing uses to estimate how much noise the model absorbed during pretraining.",
+      "The fraction of facts that appear exactly once in training, which estimates how much probability belongs to facts the model has never seen.",
+      "The fraction of facts the model repeats word for word, which estimates how much it memorized.",
+      "The fraction of questions the model answers with one token, which estimates how confident it is."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the paper deliberately assumes error-free training data, so the bound is not about noise.",
+      "Right: facts seen once are the Good-Turing estimate of the mass of unseen facts.",
+      "Wrong: memorization is the opposite case; facts seen many times escape the bound.",
+      "Wrong: the monofact rate is a property of the training data, not of answer length."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does being calibrated force a model to hallucinate on rare arbitrary facts like birthdays?",
+     "reference_answer": "A calibrated model has to put about as much probability on unseen facts as the monofact rate suggests. Because the facts are arbitrary, it cannot derive which unseen candidates are true, and plausible false candidates vastly outnumber true ones. So most of that reserved probability lands on fabrications, giving a hallucination rate at least roughly the monofact rate minus miscalibration.",
+     "key_points": [
+      "Calibration requires reserving probability for unseen facts",
+      "Arbitrary facts cannot be derived from other facts",
+      "False candidates far outnumber true ones",
+      "Hallucination rate is at least about the monofact rate minus miscalibration"
+     ],
+     "misconceptions": [
+      "That hallucination comes from bad training data. The bound holds even with perfect data.",
+      "That the result says all hallucination is inevitable. It only covers arbitrary facts seen rarely, not repeated or systematic facts."
+     ],
+     "hint": "Ask where the probability for never-seen facts has to go, and what most of those candidates are."
+    },
+    {
+     "level": "stretch",
+     "question": "The theorem only binds calibrated models. Why does that not make hallucination inevitable in shipped chatbots, and what trade-off does it predict for post-training?",
+     "reference_answer": "Shipped models are post-trained, and post-training can push them away from pure calibration, for example by teaching them to decline on rare facts. The episode notes the GPT-4 report found post-training reduced hallucination but hurt calibration. So the theorem predicts a tension: to stop bluffing on rare facts you make the model a worse pure predictor of text.",
+     "key_points": [
+      "The bound requires calibration, which post-training can change",
+      "Declining on rare facts escapes the bound",
+      "Reducing hallucination this way tends to cost calibration"
+     ],
+     "misconceptions": [
+      "That the theorem proves chatbots must always hallucinate. It is conditional on calibration.",
+      "That post-training improves calibration and hallucination together. The cited evidence shows a trade-off."
+     ],
+     "hint": "What does the theorem assume, and can training after pretraining break that assumption?"
+    }
+   ]
+  },
+  {
+   "idea": "Binary right-or-wrong grading makes guessing always better than saying I don't know; an announced confidence target with a penalty of t over one minus t makes abstaining optimal below confidence t.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Under binary grading, with one point for a right answer and zero for a wrong answer or for I don't know, what is the best strategy when unsure?",
+     "reference_answer": "Always guess. Any chance of being right gives guessing a positive expected score, while I don't know is worth zero. So abstaining is never better than guessing.",
+     "key_points": [
+      "Guessing has positive expected value if there is any chance of being right",
+      "I don't know scores zero",
+      "So abstaining is never optimal"
+     ],
+     "misconceptions": [
+      "That abstaining is safer under binary grading. A wrong answer costs nothing extra, so it is not."
+     ],
+     "hint": "Compare the expected score of a guess with the score of saying nothing.",
+     "choices": [
+      "Say I don't know whenever confidence is below one half, because a coin-flip guess is just as likely to be wrong as right and so adds nothing to the expected score.",
+      "Always guess, because any chance of being right beats the zero you get for I don't know.",
+      "Answer only questions you are certain about, because wrong answers lower the score.",
+      "Give a hedged answer that mentions several options, because partial credit is awarded."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: with no penalty for errors, even a low-confidence guess has positive expected value.",
+      "Right: guessing weakly dominates abstaining when wrong answers cost nothing.",
+      "Wrong: under binary grading, wrong answers score the same as abstaining, zero.",
+      "Wrong: binary graders give no partial credit; that is the point of calling them binary."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is a penalty of t over one minus t points for a wrong answer the right one if you want the model to answer only when it is more than t confident?",
+     "reference_answer": "If the chance of being right is p, answering is worth p minus one minus p times the penalty. With the penalty set to t over one minus t, that expected value is positive exactly when p is greater than t. So t becomes the break-even confidence: answer above it, abstain below it.",
+     "key_points": [
+      "Expected value of answering is p minus (1 minus p) times the penalty",
+      "With penalty t/(1-t), it is positive exactly when p exceeds t",
+      "t is the break-even confidence; t of zero is binary grading"
+     ],
+     "misconceptions": [
+      "That the model must output its probability. The scheme only asks for a decision to answer or abstain.",
+      "That a bigger penalty always helps. The penalty is chosen to match the threshold you announce."
+     ],
+     "hint": "Write the expected score of answering and find where it crosses zero."
+    },
+    {
+     "level": "stretch",
+     "question": "Why do the authors argue for fixing mainstream benchmarks instead of adding one more hallucination benchmark?",
+     "reference_answer": "Training follows the combined pressure of all the evaluations a model is tuned against. If many leaderboards reward guessing and one punishes it, the one loses, unlike a quirk such as overusing a word that nothing else rewards. So the incentive has to change in the scoring of the main benchmarks themselves.",
+     "key_points": [
+      "Optimization follows the sum of evaluation pressures",
+      "Many guess-rewarding benchmarks outweigh one that penalizes guessing",
+      "Contrast with a habit nothing else rewards, which one eval can fix"
+     ],
+     "misconceptions": [
+      "That the problem is a lack of hallucination benchmarks. The episode says the problem is the scoring of the main ones."
+     ],
+     "hint": "Think about the overused word Certainly example and why it differs."
+    }
+   ]
+  },
+  {
+   "idea": "Training stated confidence with the Brier score prepares a model for the answer-or-abstain game at every threshold at once, but only if the confidence separates known from unknown questions.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the Brier score measure for a stated confidence?",
+     "reference_answer": "It is the squared difference between the confidence the model states and whether its answer was actually right, one or zero. Lower is better, and stating your true probability minimizes it in expectation.",
+     "key_points": [
+      "Squared error between stated confidence and the outcome",
+      "Outcome is one if right, zero if wrong",
+      "Honest probabilities are optimal"
+     ],
+     "misconceptions": [
+      "That it measures accuracy alone. It scores the confidence, not just whether the answer was right."
+     ],
+     "hint": "It compares a number between zero and one with a zero-or-one outcome.",
+     "choices": [
+      "The fraction of answers that are correct, averaged over all the questions in the evaluation set, ignoring whatever confidence the model happened to state.",
+      "The squared difference between the stated confidence and whether the answer was right.",
+      "How many tokens the model spends on reasoning before stating a confidence.",
+      "The gap between the model's confidence on its first answer and on a resampled answer."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that is accuracy; the Brier score depends on the stated confidence.",
+      "Right: it is squared error between confidence and the zero-or-one outcome.",
+      "Wrong: reasoning length plays no role in the score.",
+      "Wrong: that describes a consistency check, not a scoring rule."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How does training against the Brier score connect to Kalai's answer-or-abstain game?",
+     "reference_answer": "Every proper scoring rule is a mixture of threshold games, and the Brier score weights every threshold evenly. A model that states an honest confidence can play any announced threshold by answering when its confidence is above t and abstaining otherwise. So Brier training targets the game at all penalties at once, and behavioral calibration is that number collapsed into a decision at one t.",
+     "key_points": [
+      "Proper scoring rules are mixtures of threshold games",
+      "Brier weights all thresholds evenly",
+      "An honest confidence yields the optimal decision at any announced threshold",
+      "Behavioral calibration is the decision at a single threshold"
+     ],
+     "misconceptions": [
+      "That the two approaches are rival philosophies. The episode argues one is a slice of the other.",
+      "That the log score is the same as Brier here. It weights extreme thresholds far more heavily."
+     ],
+     "hint": "Think of the confidence number as a policy you can apply to any threshold."
+    },
+    {
+     "level": "stretch",
+     "question": "A model says seventy percent on every question in a domain where it is right seventy percent of the time. Why is that calibrated but useless for the answer-or-abstain game?",
+     "reference_answer": "On average its confidence matches its hit rate, so it is calibrated. But every question gets the same number, so at any threshold it either answers everything or abstains on everything. The game needs sharpness: confidence that separates the questions it knows from the ones it does not.",
+     "key_points": [
+      "Average confidence matches accuracy, so it is calibrated",
+      "Identical confidence cannot rank questions",
+      "The game needs sharpness or discrimination, not just calibration"
+     ],
+     "misconceptions": [
+      "That calibration alone is enough for good abstention. Without per-question separation, thresholds do nothing useful."
+     ],
+     "hint": "What happens when you apply a threshold to a list of identical numbers?"
+    }
+   ]
+  },
+  {
+   "idea": "Penalized grading makes each question's score far noisier, so a high-threshold benchmark needs many more questions or paired comparisons to give a reliable ranking.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "If the standard error of a benchmark score shrinks with the square root of the number of questions, how many times more questions do you need to halve it?",
+     "reference_answer": "Four times as many. Error scales as one over the square root of the number of questions, so halving it means quadrupling the count.",
+     "key_points": [
+      "Error scales as one over the square root of the number of questions",
+      "Halving error needs four times the questions"
+     ],
+     "misconceptions": [
+      "That doubling the questions halves the error. It only cuts it by about thirty percent."
+     ],
+     "hint": "Square root of what number is two?",
+     "choices": [
+      "Twice as many, since the error falls in direct proportion to how many questions you add to the benchmark.",
+      "Four times as many.",
+      "Eight times as many.",
+      "Sixteen times as many."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: error falls with the square root, not linearly.",
+      "Right: one over root four is one half.",
+      "Wrong: eight times gives about a third of the error, more than needed.",
+      "Wrong: sixteen times would cut the error to a quarter."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does a ninety percent confidence target make benchmark scores much noisier than binary grading?",
+     "reference_answer": "Under binary grading each answer is worth one or zero, so the spread per question is small. At a ninety percent target a wrong answer costs nine points, so each answer is worth plus one or minus nine and the spread per question is about ten times larger. Because error shrinks with the square root of the number of questions, that needs about a hundred times as many questions for the same error bar.",
+     "key_points": [
+      "A wrong answer costs nine points at t of ninety percent",
+      "Per-question spread grows about tenfold",
+      "Tenfold noise needs about a hundredfold more questions"
+     ],
+     "misconceptions": [
+      "That penalties make scores more reliable because they are stricter. They add variance."
+     ],
+     "hint": "Compare the possible scores of a single answer under each rule."
+    },
+    {
+     "level": "stretch",
+     "question": "You must compare two models on a thousand-question benchmark scored at a high threshold. What would you do to get a trustworthy comparison?",
+     "reference_answer": "Report the whole curve across thresholds instead of a single high-threshold number, and compare the models on the same questions in pairs so shared question difficulty cancels out. Both reduce the variance that the penalty adds.",
+     "key_points": [
+      "Report results across a range of thresholds",
+      "Use paired comparisons on the same questions",
+      "Both counter the added variance"
+     ],
+     "misconceptions": [
+      "That a single high-threshold score is enough if the benchmark is big. A thousand questions is small at that noise level."
+     ],
+     "hint": "Think about which sources of variance two models share."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {"idea": 0, "level": "core"},
+  {"idea": 1, "level": "core"},
+  {"idea": 2, "level": "core"}
+ ]
+}

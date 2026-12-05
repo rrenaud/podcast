@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/archive/feed.xml" rel="self" type="application/rss+xml"/>
   <description>The first versions of the calibration series, as originally released. Each episode re-explains its own background (calibration, scoring rules, RLVR); the current versions point to "Start Here: Calibration and RL for Language Models" instead.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 05 Dec 2026 00:08:52 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 05 Dec 2026 06:27:39 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>The first versions of the calibration series, as originally released. Each episode re-explains its own background (calibration, scoring rules, RLVR); the current versions point to "Start Here: Calibration and RL for Language Models" instead.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/archive/cover-81519946b3.png"/>

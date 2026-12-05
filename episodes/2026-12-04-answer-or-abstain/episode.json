@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-04-answer-or-abstain",
+ "title": "Answer or Abstain: Calibrated Models, Hallucination, and the I-Don't-Know Game",
+ "summary": "This episode looks at hallucination as an incentive problem, through two papers by Adam Tauman Kalai and Santosh Vempala and an MIT paper on training for it. The first, Calibrated Language Models Must Hallucinate, shows with a Good-Turing argument that a calibrated model has to make up rare arbitrary facts, like birthdays seen once in training, and why post-training can escape this only by trading away calibration. The second, Why Language Models Hallucinate (later published in Nature), argues that leaderboards grading answers as simply right or wrong make guessing always better than saying I don't know, and proposes an announced confidence target: answer only if you are more than t confident, since a wrong answer costs t over one minus t points. The hosts weigh the evidence, including the finding that frontier models scored below an always-abstain baseline once errors were penalized. They then connect the game to RLCR, which trains stated confidence with the Brier score, through the classic result that proper scoring rules are mixtures of threshold games. They close on why calibration is not enough without sharpness, why penalized benchmarks are much noisier, and cheap single-GPU experiments to try.",
+ "date": "2026-12-04T22:30:00-08:00",
+ "duration": 1283.996735,
+ "bytes": 17976364,
+ "sources": [
+  "https://arxiv.org/abs/2311.14648",
+  "https://arxiv.org/abs/2509.04664",
+  "https://www.nature.com/articles/s41586-026-10549-w",
+  "https://arxiv.org/abs/2507.16806"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}
