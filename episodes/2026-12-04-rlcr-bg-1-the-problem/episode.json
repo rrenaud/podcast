@@ -1,0 +1,16 @@
+{
+ "slug": "2026-12-04-rlcr-bg-1-the-problem",
+ "title": "RLCR background 1/7: Training Language Models to Express Calibrated Confidence with Proper Scoring Rules",
+ "summary": "This episode examines why reinforcement learning on checkable answers pushes reasoning models to claim near-total certainty. It cites a released model that says roughly 1.0 on nearly every HotpotQA question while being right under half the time. It explains the difference between calibration (ECE) and ranking (AUROC), and why a constant confidence can look calibrated yet be useless for abstaining, routing to a bigger model, triggering retrieval, or picking the best sample. It then covers two 2025 ICLR 2026 fixes, MIT's RLCR and Munich's Rewarding Doubt, which add a proper scoring rule to the reward so honest confidence is the best policy. RLCR uses a bounded Brier term, which keeps correctness in charge, and Rewarding Doubt uses a clipped log score. The episode also notes that a proper scoring rule shows what the best policy is but doesn't guarantee that noisy RL training reaches it. That caveat is why the variance of the confidence gradient matters.",
+ "date": "2026-12-04T13:08:00-08:00",
+ "duration": 1050.7780045351474,
+ "bytes": 13623606,
+ "sources": [
+  "https://arxiv.org/pdf/2507.16806",
+  "https://arxiv.org/pdf/2503.02623",
+  "https://rrenaud.github.io/rlcr-exact/"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

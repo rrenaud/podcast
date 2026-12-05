@@ -1,0 +1,146 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: It's for people training or deploying language models who want a stated confidence they can act on, to abstain, route, or defer. The problem is that reinforcement learning on checkable answers tends to make reasoning models say they're sure about almost everything. We'll look at two fixes. One is RLCR, from Mehul Damani, Isha Puri and colleagues at MIT. The other is Rewarding Doubt, from David Bani-Harouni, Chantal Pellegrini and colleagues at the Technical University of Munich. Both are 2025 papers at ICLR 2026. We'll also cover a 2026 project called rlcr-exact that builds on both.
+
+Ada Shannon: The full titles are Beyond Binary Rewards, Training LMs to Reason About Their Uncertainty, and Rewarding Doubt, A Reinforcement Learning Approach to Calibrated Confidence Expression of Large Language Models. The first question is whether a proper scoring rule on a written confidence can make that number usable. The second is whether you can train it more cheaply by using the model's whole distribution over confidence values, instead of one sampled value.
+
+Hal Turing: Start with why anyone wants the number. What do you do with it?
+
+Ada Shannon: Abstain below a threshold, route to a bigger model or a human, trigger retrieval only when unsure, or pick the best of several samples. We cover why in 'Start Here: Calibration and RL for Language Models', so that's the short version. Every one of those needs a number that means something.
+
+Hal Turing: And RL training breaks that. Why?
+
+Ada Shannon: Reinforcement learning with verifiable rewards, RLVR. Tulu 3 from the Allen Institute named it, and DeepSeek-R1 showed it at scale. The reward is one for a right final answer and zero for a wrong one. A lucky guess and a careful derivation both get one, so nothing pays extra for doubt.
+
+Hal Turing: So if the model also writes a confidence, what happens to it?
+
+Ada Shannon: That field is a side channel with no gradient behind it. Writing 'certain' costs nothing, and RL already sharpens the output distribution. The released RLVR model on HotpotQA says roughly 1.0 on nearly every question, while being right under half the time. That measurement comes from the rlcr-exact project.
+
+Hal Turing: Under half the time, at full confidence. But is that a calibration failure or a usefulness failure? Those sound different.
+
+Ada Shannon: They are different. Calibration is whether the answers labeled 0.7 are right about seventy percent of the time. Ranking is whether the lower numbers land on the wrong answers, which AUROC measures. This model's AUROC sits near half, a coin flip.
+
+Hal Turing: So a constant that happens to equal the accuracy would have fine calibration and zero ranking.
+
+Ada Shannon: Right, and that's why ECE alone can flatter a model. Routing and abstention run on ranking. If every answer carries the same number, there's nothing to threshold.
+
+Hal Turing: Overconfidence isn't new, though. Guo and colleagues showed it for image classifiers in 2017.
+
+Ada Shannon: Yes, in On Calibration of Modern Neural Networks. High accuracy doesn't give honest probabilities. RLVR is a new version of the same problem, and there's an encouraging piece too. Kadavath and colleagues at Anthropic, in Language Models Mostly Know What They Know, showed models carry usable signals about whether they're right. The information is there. The training just never asks the model to say it.
+
+Hal Turing: So the fix is to ask, and to pay for honesty. How do you pay for honesty without rewarding bluffing?
+
+Ada Shannon: With a proper scoring rule, where the expected score is highest when you report the true probability. Brier introduced the squared-error version in 1950 for weather forecasts, and Gneiting and Raftery gave the general theory in 2007. Here the model is the forecaster, and the rain is whether its own answer is correct.
+
+Hal Turing: One caveat I'd want stated. That's a statement about the optimum, not about what a noisy training run actually reaches, right?
+
+Ada Shannon: Right. Properness says honest is the best policy, not that finite-sample RL finds it. That's partly why the variance of the confidence gradient matters later.
+
+Hal Turing: So what do the two papers actually do?
+
+Ada Shannon: Both add one term to the RL reward. RLCR has the model write its reasoning, an answer, an analysis of its own uncertainty, and then a confidence, and it adds a Brier term. Rewarding Doubt treats confidence as a bet, scored with a clipped log score. They handle the risks of that term differently, and that difference is where we go next.
+
+Hal Turing: Start with RLCR. Why would adding a confidence term ever make the model worse at answering?
+
+Ada Shannon: Because the reward becomes a trade. RLCR's reward is correctness plus a Brier term, which is one minus the squared gap between the stated confidence and whether the answer was right. A model could try to collect that second term cheaply, by giving an answer it knows is wrong and saying zero. That earns a perfect calibration bonus and loses the correctness point.
+
+Hal Turing: So does the bonus ever outweigh the point?
+
+Ada Shannon: Not with Brier. The Brier term is bounded, so the gap between its best and worst outcomes is at most one. The authors prove that correctness stays in charge. The best policy gives the answer most likely to be right and then states its true chance of being right. A log score has no such ceiling. The authors say plainly that an unbounded rule like log loss can pay the model to avoid risky answers.
+
+Hal Turing: So Brier is a speed bump and log score is a cliff. With a cliff, you stay away from the edge.
+
+Ada Shannon: And the model stays away by hedging on the answer itself, which nobody wants in a QA model. The setup is GRPO from the base model, trained on multi-hop HotpotQA and separately on math.
+
+Hal Turing: Then Rewarding Doubt uses exactly the rule RLCR warns about. How does it get away with that?
+
+Ada Shannon: By changing what gets trained. The model answers first and the answer is held fixed. Only the confidence is rewarded, on a zero to ten scale, with a clipped log score. There is no answer left to throw. The penalty is asymmetric. Saying ten and being wrong costs the most, saying zero and being right costs a lot too, and the best bet is the true probability. Training is PPO with a LoRA adapter. So RLCR bounds the penalty and Rewarding Doubt separates the answer from the confidence.
+
+Hal Turing: What did that buy them in practice?
+
+Ada Shannon: For RLCR, calibration error on HotpotQA falls from 0.37 to 0.03, and accuracy stays at roughly 62 to 63 percent. Out of domain it's still much better than the RLVR model, but it remains over-confident. When the model samples several competing answers, the confidences sum to more than one.
+
+Hal Turing: And Rewarding Doubt?
+
+Ada Shannon: On TriviaQA with Llama, ranking quality, AUROC, goes from about 0.59 to about 0.86, and accuracy doesn't move. But that's by construction, since the answers were frozen. There are exceptions too. In RLCR's math setting, the variant with a supervised warm-up gets the best calibration but loses accuracy out of domain. Rewarding Doubt is weaker on a smaller Qwen model. On CommonsenseQA, ranking improves but calibration error doesn't.
+
+Hal Turing: For RLCR, does the written uncertainty analysis do the work, or the reward?
+
+Ada Shannon: Mostly the reward. Their ablation prompts the RLVR model to analyze its uncertainty, and that helps only modestly. Training with the calibration reward helps far more, even when the analysis is removed at test time. And there's a downstream payoff. Weighting votes by stated confidence beats plain majority voting, so the number is useful at inference.
+
+Hal Turing: Now the gap. Where does the rlcr-exact project come in?
+
+Ada Shannon: Think about the moment just before the confidence is written. The model's softmax holds a probability for every one of the eleven allowed values. Both papers sample a single value and reward it. The other ten probabilities are thrown away, and that adds noise to the gradient.
+
+Hal Turing: So what do you do instead?
+
+Ada Shannon: Compute the expected reward over all eleven values, weighted by those probabilities. That's the Rao-Blackwellised estimator. It has the same expected gradient and less variance. The scope is narrow, though. Only the confidence token is exact. The answer tokens are still sampled the usual way.
+
+Hal Turing: Which suggests a cheap application. You don't retrain the whole model.
+
+Ada Shannon: That's what the project does. It puts a rank-4 LoRA on the RLVR model, with a KL penalty to hold the answers in place. It matches released RLCR's calibration in about six GPU-hours on one consumer GPU, and accuracy doesn't change.
+
+Hal Turing: Why not skip training and just rescale the confidences afterward? Platt scaling is cheap.
+
+Ada Shannon: Because rescaling is a monotone map, so it can only change the level and never the order. If the model says one on everything, every answer maps to the same output. The best that map can do is the overall base rate, the floor you get by saying the same number every time. It can't tell right from wrong, and a trained adapter can.
+
+Hal Turing: So the adapter reads something the stated number never exposed.
+
+Ada Shannon: The model's hidden states already carry some signal about whether it knows. The training makes the written number use it.
+
+Hal Turing: Let's test the headline from the exact-expectation project. Every exact seed beat every sampled seed. How much weight can that carry?
+
+Ada Shannon: Less than it sounds like. With three seeds per arm, a perfect split happens by pure chance one time in twenty. So it's suggestive, and the pre-registration helps because they didn't pick the comparison after seeing results. The gap is about two hundredths of Brier on 500 test questions, and its paired interval excludes zero, so the groups are separated, if not by much.
+
+Hal Turing: And what would settle it?
+
+Ada Shannon: More seeds and more datasets. The tuning, at least, was matched: both estimators got the same configs, seeds and selection rule. The cheap control is a sampled estimator that draws several confidences per rollout and averages them. If that closes the gap, the win is from more samples, not from exactness.
+
+Hal Turing: That's the variance-reduction story, though. Is there any evidence of the variance actually dropping?
+
+Ada Shannon: The project measured it, and the answer is surprising: by the time the two arms split, a single confidence draw added under ten percent noise. So the win probably isn't variance reduction. The likelier story is that sampling almost never trains the rarely chosen confidence levels, while exact moves all of them. That's a hypothesis for a later episode. It's the same logic as Expected Sarsa, from van Seijen and colleagues in 2009, where you sum over actions instead of sampling one. That theory is sound, but here the measured mechanism points elsewhere.
+
+Hal Turing: And the scope, since only the confidence token is exact?
+
+Ada Shannon: The answer tokens still get the usual noisy policy gradient, so the claim is narrower than exact RL. If the confidence term is a small share of the total gradient noise, I'd expect a modest benefit, and the notes don't say how large that share is. A fair worry is whether the exact gradient leaks into the answer logits through shared adapter weights. The KL term is meant to guard against that, but nobody has shown it holding out of domain.
+
+Hal Turing: What about the six-hour adapter matching RLCR? That's the number I'd repeat to a friend.
+
+Ada Shannon: It's the most interesting claim, and also the least like-for-like. A small adapter on an already-trained RLVR model, with a KL anchor, is compared to a full fine-tune from the base model without one. Different compute, different starting point. And RLCR's calibration decays out of domain, so the question is whether the adapter matches it only on the training distribution. The write-up shows no out-of-domain test.
+
+Hal Turing: Is the ranking gain even real introspection? In that data, some paragraphs are deliberately removed. A cheap detector for missing evidence would rank well without the model knowing anything about itself.
+
+Ada Shannon: Yes, that's a live alternative. The decisive control is a supervised head or LoRA trained with plain cross-entropy on correctness labels from the same frozen model. If that matches, supervised calibration is enough and the RL machinery isn't the point. Platt scaling was also the weakest baseline to pick. Probes, answer-token probability, and sampling-based methods like semantic entropy from Kuhn, Gal and Farquhar in 2023 are the fairer competition.
+
+Hal Turing: And the source papers themselves?
+
+Ada Shannon: Mixed in the details. Rewarding Doubt's ranking gains are clear. But on smaller Qwen models its calibration error stays well above a trained probe, and on CommonsenseQA the error isn't better even though ranking improves. That's the ECE-versus-AUROC point again. RLCR is strong in domain, better out of domain but still over-confident. Both score correctness by string match or an F1 threshold, so some of what's learned may be the checker's quirks.
+
+Hal Turing: Is the overconfidence even general? One released checkpoint isn't all of RLVR.
+
+Ada Shannon: Agreed. Tian and colleagues in 2023 found verbalized confidence can beat token probabilities for RLHF models, so the picture varies by model. And everything here is short-form QA with a right-or-wrong answer. Long-form outputs, per-claim confidence, partial credit, and noisy judges are untouched. The exact trick needs the reward for each confidence level to be computable, which assumes correctness is settled before the number is written.
+
+Hal Turing: So what should someone with an RLVR model do on Monday?
+
+Ada Shannon: Try a KL-anchored LoRA with a proper scoring rule on the confidence. It's cheap. Don't count on post-hoc rescaling if the stated number is nearly constant. Check AUROC, not only ECE, before wiring it into abstention or routing. If you train answers and confidence together, use a bounded rule or fix the answers first. And watch for Goodhart effects: once a router optimizes against the number, it can drift. Further RLVR training afterward may re-inflate it, which nobody has measured.
+
+Hal Turing: And the open questions?
+
+Ada Shannon: More draws per rollout, more seeds, more datasets, and the same idea for any small discrete choice. Then pairing the calibrated number with confidence-weighted voting at test time.
+
+Hal Turing: Here's where I land. A proper scoring rule on a written confidence makes the number honest without hurting answers, and the exact-expectation gain is real in one pre-registered study, though its cause is still a hypothesis.
+
+Ada Shannon: That's the right boundary. Promising, cheap, and so far in-domain.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+Ada Shannon: First question. Why does a model trained with reinforcement learning on checkable answers write a confidence near one on almost everything?
+
+Hal Turing: Second question. Why can Rewarding Doubt safely use a log score, while RLCR needs a bounded Brier term?
+
+Ada Shannon: Last question. Why should averaging the reward over all eleven confidence values help training, and how strong is the evidence?
+
+Hal Turing: We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+Hal Turing: Thanks for listening, everyone. Goodbye.
+

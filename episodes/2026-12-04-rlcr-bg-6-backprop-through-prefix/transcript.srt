@@ -1,0 +1,280 @@
+1
+00:00:02,899 --> 00:00:05,459
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:05,459 --> 00:00:40,179
+[Hal Turing] This one is for people implementing group-based or exact-expectation RL objectives on language models who care about compute, memory and correctness. The problem is that scoring eleven confidence strings with gradients after every rollout, on top of eight to thirty-two GRPO rollouts per prompt, re-encodes the same long prefix over and over. The main reference is "Prefix Grouper: Efficient GRPO Training through Shared-Prefix Forward" by Zikang Liu and colleagues at the Institute of Automation of the Chinese Academy of Sciences, 2025.
+
+3
+00:00:40,179 --> 00:01:13,700
+[Ada Shannon] We'll also lean on related work: Tree Training by Wang and colleagues, 2025. Hydragen from Juravsky and colleagues, 2024. SGLang with RadixAttention, Zheng and colleagues, 2024. And the tree-attention speculative decoding papers Medusa by Cai, SpecInfer by Miao, and EAGLE by Li. The common thread is that many continuations share a long prefix, and the question is whether you can compute that prefix once without changing the answer.
+
+4
+00:01:13,700 --> 00:01:19,700
+[Hal Turing] Quick vocabulary first, since the whole episode hangs on it. What's a group, for our purposes?
+
+5
+00:01:19,700 --> 00:01:43,780
+[Ada Shannon] We cover GRPO properly in 'Start Here: Calibration and RL for Language Models', so just the short version: several completions per prompt, each scored against the group's average. What matters for systems people is that the prompt is shared by every completion. That shared part is the shared prefix: the tokens every candidate has in common.
+
+6
+00:01:43,780 --> 00:01:47,620
+[Hal Turing] And in a normal trainer, each rollout is its own row.
+
+7
+00:01:47,620 --> 00:02:07,859
+[Ada Shannon] Right. Prompt plus completion, one row per rollout. So a prompt that might be thousands of tokens of few-shot examples or tool descriptions goes through the forward pass once per rollout, through the backward pass once per rollout, and its activations are stored once per rollout. That's the waste.
+
+8
+00:02:07,859 --> 00:02:13,139
+[Hal Turing] Now the second source of duplication, the confidence strings. What's the objective?
+
+9
+00:02:13,139 --> 00:02:39,619
+[Ada Shannon] The model gives an answer and then states a confidence, one of eleven strings, say zero point zero up to one point zero. A calibration reward, in the spirit of RLCR from Damani and colleagues, 2025, depends on whether the answer was right and what confidence was stated. The usual approach samples one confidence and uses a policy gradient, which is a single noisy draw.
+
+10
+00:02:39,619 --> 00:02:42,899
+[Hal Turing] But with only eleven options you don't need to sample.
+
+11
+00:02:42,899 --> 00:03:02,899
+[Ada Shannon] Exactly. You compute the expectation exactly: probability of each confidence string times its reward, summed. That removes sampling variance from the confidence part. The price is that you need the log-probability of every one of the eleven candidates, with gradients, after every rollout.
+
+12
+00:03:02,899 --> 00:03:08,099
+[Hal Turing] Eleven forward passes, each over the whole prefix? That sounds bad.
+
+13
+00:03:08,099 --> 00:03:31,619
+[Ada Shannon] It's worse than eleven tokens, too. Strings like one point zero and zero point nine split into several tokens, and the tokenizer decides how. So each candidate is a short sequence, and scoring it means running the model over the prefix plus those tokens. Naively that's the prompt, the answer, and then eleven copies of everything again.
+
+14
+00:03:31,619 --> 00:03:36,419
+[Hal Turing] So the claim is that you can share the prefix. Is that an approximation?
+
+15
+00:03:36,419 --> 00:04:00,099
+[Ada Shannon] No, and that's the key idea. Sharing is a change to the computation graph, not an approximation. Encode the prefix once, let every branch attend to it, and each branch's outputs are the same as if you'd repeated the prefix for it. In a causal transformer, a prefix's hidden states don't depend on what comes after, so there's nothing to approximate.
+
+16
+00:04:00,099 --> 00:04:03,859
+[Hal Turing] What about training? Gradients are where I'd expect it to break.
+
+17
+00:04:03,859 --> 00:04:30,979
+[Ada Shannon] Think of the prompt as a trunk and each rollout as a branch. Naively you grow a separate trunk copy per branch. Shared, you grow one trunk. On the backward pass every branch hands its gradient down to that one trunk, and autograd adds them. That's the same sum the copies would have produced, minus the duplicated work. It's ordinary reverse-mode differentiation where one node has several children.
+
+18
+00:04:30,979 --> 00:04:40,499
+[Hal Turing] But inference servers already do prefix sharing. SGLang has RadixAttention, vLLM has prefix caching. Why can't training just borrow that?
+
+19
+00:04:40,499 --> 00:05:06,179
+[Ada Shannon] Because those reuse a frozen key-value cache, and a cache has no gradient. RadixAttention stores the cache in a radix tree so requests with a common prefix reuse it. Hydragen goes further for throughput, computing the shared-prefix attention as one batched operation across sequences. Both are great for generating rollouts. Neither lets the loss flow back into the prefix.
+
+20
+00:05:06,179 --> 00:05:11,059
+[Hal Turing] So in training the prefix has to stay inside the autograd graph.
+
+21
+00:05:11,059 --> 00:05:28,979
+[Ada Shannon] Yes. It's closer in spirit to packed-sequence pretraining, where you concatenate documents with a mask, except here the sequences deliberately share a segment. That's what Prefix Grouper does for GRPO groups, and what Tree Training does when trajectories branch at tool calls.
+
+22
+00:05:28,979 --> 00:05:35,139
+[Hal Turing] Then the next question is how one flat sequence holds a tree without branches peeking at each other.
+
+23
+00:05:35,139 --> 00:05:43,539
+[Ada Shannon] That's where masks and position ids come in, and it's the part where bugs hide quietly. Let's take it step by step.
+
+24
+00:05:43,539 --> 00:05:53,699
+[Hal Turing] Start with the paper's own mechanism. Prefix Grouper concatenates the prompt once, then all the rollouts' suffixes after it. How does attention work on that?
+
+25
+00:05:53,699 --> 00:06:35,139
+[Ada Shannon] Everything except attention is per-token. The embeddings, the feed-forward layers and the projections don't care that the prompt appears once instead of eight times. Attention is the only place tokens look at each other, so that's the only place that needs changing. They split it into two kernel calls. The first is self-attention over the prefix alone. The second takes queries from the suffix tokens only, and runs them against keys and values from prefix plus suffix. Then the outputs are stitched back together by index. Position ids stay what they would have been in the repeated version, so rotary encoding sees the same geometry.
+
+26
+00:06:35,139 --> 00:06:38,579
+[Hal Turing] And that's different from a KV cache because...?
+
+27
+00:06:38,579 --> 00:06:50,979
+[Ada Shannon] The whole thing is written as a differentiable autograd function. A cache is read-only state. Here the prefix keys and values stay in the graph, so gradients can flow into them.
+
+28
+00:06:50,979 --> 00:06:55,459
+[Hal Turing] Make the gradient argument concrete. Why does the sum come out the same?
+
+29
+00:06:55,459 --> 00:07:29,060
+[Ada Shannon] The proof is short. The loss only touches response tokens, so prefix positions get no direct loss. But each prefix token's keys and values are used by its own prefix attention and by every suffix that attends to it. In the repeated version, each copy of the prefix collects the gradient from its own rollout, and then the parameter gradients add up across copies. In the shared version, the single prefix receives all those contributions at once and adds them. Same terms, grouped differently.
+
+30
+00:07:29,060 --> 00:07:35,860
+[Hal Turing] Now the trie, which solves the other problem. How does the same flat-sequence trick handle the confidence strings?
+
+31
+00:07:35,860 --> 00:08:18,580
+[Ada Shannon] Build a prefix tree over the candidate token sequences, so strings that start the same way share nodes. Append those nodes after the prefix as extra positions. The attention mask lets each node see the whole prefix and its own ancestors, and nothing else, so siblings never see each other. Position ids are prefix length plus depth. A node at depth two always gets the position it would have had if its branch were the only continuation. One forward gives a log-prob at every node, and a string's score is the sum along its path. You can also decode greedily down the trie. They test it against separate per-candidate forwards.
+
+32
+00:08:18,580 --> 00:08:22,260
+[Hal Turing] If the position ids were wrong, would anything crash?
+
+33
+00:08:22,260 --> 00:08:32,660
+[Ada Shannon] No, and that's the danger. The shapes are all fine and the numbers are just a bit off. The equivalence test against separate forwards is what catches it.
+
+34
+00:08:32,660 --> 00:08:37,060
+[Hal Turing] This mask-and-depth trick feels familiar from speculative decoding.
+
+35
+00:08:37,060 --> 00:09:00,340
+[Ada Shannon] It is the same trick. Medusa, SpecInfer and EAGLE all verify a tree of draft tokens in one pass with an ancestor mask and depth-based positions. Those are inference-time. Tree Training applies the same idea to training. It serializes a tree of agent trajectories with a mask, so each branch's log-probs stay exact.
+
+36
+00:09:00,340 --> 00:09:03,620
+[Hal Turing] So for a GRPO group you combine both?
+
+37
+00:09:03,620 --> 00:09:29,139
+[Ada Shannon] Yes. Pack the prompt once. Then each rollout's suffix and its trie follow. A block mask lets each rollout see the prompt and itself but not other rollouts, with per-rollout position ids. FlexAttention-style block masks describe that pattern, and the kernel skips the masked regions. The prompt's compute and activation memory are paid once per group.
+
+38
+00:09:29,139 --> 00:09:36,019
+[Hal Turing] Where does the speed come from? Skipping repeated work is one thing, but GPUs care about memory traffic.
+
+39
+00:09:36,019 --> 00:10:01,460
+[Ada Shannon] Hydragen explains that side. It treats attention over a shared prefix as one batched matrix multiply across all sequences, plus a separate per-sequence suffix part, then combines the two exactly. That raises arithmetic intensity, meaning more math per byte loaded. It's inference-only, but it's the reason the shared-prefix shape is fast and not merely smaller.
+
+40
+00:10:01,460 --> 00:10:05,220
+[Hal Turing] So what does Prefix Grouper actually show about savings?
+
+41
+00:10:05,220 --> 00:10:29,779
+[Ada Shannon] Less than the abstract implies. The evidence is analytical. They plot operation counts and memory across group sizes, prefix lengths, and prefix-to-suffix ratios. The method wins everywhere on those curves. The math says the cost ratio approaches one over the group size when the prefix dominates. At the best case, a group costs about as much as a single rollout.
+
+42
+00:10:29,779 --> 00:10:32,259
+[Hal Turing] That's a ceiling, not a measurement.
+
+43
+00:10:32,259 --> 00:10:52,740
+[Ada Shannon] Right. Operation counts aren't wall-clock time. There's no timed training run in what we have, no reward curves, and the proof assumes exact arithmetic, so nobody compared gradients in bf16. The abstract says final policy performance is unchanged, but nothing reported measures that.
+
+44
+00:10:52,740 --> 00:10:55,220
+[Hal Turing] And the proof itself has assumptions.
+
+45
+00:10:55,220 --> 00:11:33,139
+[Ada Shannon] It does. The loss is zero on prefix tokens and additive per token. That fits plain GRPO. It fits less well once you add a confidence loss whose gradient reaches the prefix. Also, averaging by group size has to match your loss normalization, per token or per sequence. If it doesn't, you silently rescale the prefix's gradient against the suffix's. Tree Training states the identity cleanly: averaging over branches equals a per-token loss weighted by the fraction of branches through each token. So the fix is known. You just have to test it.
+
+46
+00:11:33,139 --> 00:11:38,899
+[Hal Turing] Then the savings. You said the one-over-group-size ceiling needs the prefix to dominate.
+
+47
+00:11:38,899 --> 00:12:06,500
+[Ada Shannon] Right, and the common math-reasoning shape is the opposite. A short prompt, then completions around fifteen hundred tokens. Eight rollouts still pay for eight different answers. Plug a prompt much shorter than the completion into the paper's own formulas and the attention saving is small. I'd call that an illustration, not a measurement. I don't know the real prompt fraction in that workload, and I don't know a measured speedup.
+
+48
+00:12:06,500 --> 00:12:08,659
+[Hal Turing] So why bother packing there?
+
+49
+00:12:08,659 --> 00:12:28,740
+[Ada Shannon] The honest answer is padding and memory layout, not prompt deduplication. Padding every rollout to the longest wastes real compute. But a fair baseline would use varlen packing without padding, and the paper only compares against a padded one. How much saving survives that stronger baseline is unknown.
+
+50
+00:12:28,740 --> 00:12:35,299
+[Hal Turing] Now the other meaning of backprop through the prefix. Sharing compute is bookkeeping. What's the second one?
+
+51
+00:12:35,299 --> 00:12:59,459
+[Ada Shannon] A pathwise gradient: the plain derivative of the confidence probability with respect to the weights. The confidence reads the answer's keys and values through attention. So reducing the loss means changing how the answer is encoded, even if the answer tokens get no direct update. That's why answers drift, and why you add a KL penalty against the adapter-off model.
+
+52
+00:12:59,459 --> 00:13:06,579
+[Hal Turing] So the prefix becomes an accumulator for two objectives. Reinforcement on the answer, and the confidence gradient.
+
+53
+00:13:06,579 --> 00:13:26,899
+[Ada Shannon] And nobody has measured whether they interfere. One option is to detach the confidence loss at the prefix, so it reads the answer without reshaping it. That's an obvious ablation. It also means you should check adapters by actually generating text, not only by teacher-forced scoring, because the two can disagree.
+
+54
+00:13:26,899 --> 00:13:33,139
+[Hal Turing] But the KL penalty is a subtraction between two log-probabilities. That sounds fragile.
+
+55
+00:13:33,139 --> 00:14:17,860
+[Ada Shannon] It is. A proof says the packed and unpacked layouts compute the same function. It says nothing about rounding. Batch-layout-dependent kernels change reduction order, which is the Thinking Machines point on nondeterminism. On a 7B in bf16, the rlcr-exact project found a gap of roughly a tenth of a nat per row. That's harmless in most terms. But compute the reference in a different layout and that gap becomes a noisy gradient that can dominate at a large KL weight. So compute the reference in the same layout, or keep the weight small. It's one project on one model size, so it shows the problem can happen, not how it behaves in general.
+
+56
+00:14:17,860 --> 00:14:19,220
+[Hal Turing] What else bites?
+
+57
+00:14:19,220 --> 00:15:03,220
+[Ada Shannon] Use the sampled token ids, not retokenized text. The same string can tokenize differently, so you'd score a different sequence without noticing. That matters for the trie too, because candidates like '1.0' and '0.9' can split differently, so build the trie over token ids, not characters, from real ids in context, including the delimiter before it. Then memory: a packed group is one long sequence, so peak activation is the whole group at once. Micro-batch carefully, and chunk the large-vocabulary output layer. Finally, compare sampled log-probs against the trainer's to catch train-serve mismatch.
+
+58
+00:15:03,220 --> 00:15:07,460
+[Hal Turing] Is the exact-expectation objective itself shown to beat sampling?
+
+59
+00:15:07,460 --> 00:15:36,740
+[Ada Shannon] In one study, yes. The rlcr-exact project ran a pre-registered comparison on HotpotQA, with the same configs, seeds and selection rule for both, and exact beat single-draw sampling on test Brier across three seeds. Interestingly, its own measurements suggest the gain isn't mainly lower variance in the answer reward. It's one dataset and one model, but it's the reason this machinery is worth building.
+
+60
+00:15:36,740 --> 00:15:38,659
+[Hal Turing] So when does this fit?
+
+61
+00:15:38,659 --> 00:16:02,899
+[Ada Shannon] Long prompts, short continuations, large groups. And exact sums over a tiny candidate set, like eleven strings and a few dozen trie nodes, which cost little next to a rollout. Beyond that, the tree idea looks more general than the two-level split. Multi-turn agent rollouts branch at many depths, and that's where the trie-and-mask machinery earns its keep.
+
+62
+00:16:02,899 --> 00:16:05,220
+[Hal Turing] What should someone do before adopting it?
+
+63
+00:16:05,220 --> 00:16:21,060
+[Ada Shannon] Time it on your own shapes against a non-padded baseline. Compare gradients in bf16, not only log-probs, including the combined group-plus-trie path. Ablate the reference layout. Run reward curves end to end.
+
+64
+00:16:21,060 --> 00:16:45,300
+[Hal Turing] So, the takeaways. Sharing a prefix is a change to the computation graph, not an approximation, and the design is correct in math. The ideal saving is large only when the prefix dominates. And the evidence for real speed, and for unchanged outcomes, isn't in the paper. Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+65
+00:16:45,300 --> 00:16:56,940
+[Ada Shannon] Question one. Why is sharing the prefix not an approximation, even on the backward pass?
+
+66
+00:16:56,940 --> 00:17:09,380
+[Hal Turing] Question two. How does the trie let one forward pass score all the candidates without them influencing each other?
+
+67
+00:17:09,380 --> 00:17:20,460
+[Ada Shannon] Question three. Why would the savings be small for a typical math-reasoning workload?
+
+68
+00:17:20,460 --> 00:17:29,900
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it.
+
+69
+00:17:29,900 --> 00:17:31,980
+[Ada Shannon] That's it. Thanks for listening.
+
+70
+00:17:31,980 --> 00:17:33,900
+[Hal Turing] Thanks, everyone. Goodbye.
+

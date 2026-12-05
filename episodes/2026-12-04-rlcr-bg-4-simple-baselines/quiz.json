@@ -1,0 +1,271 @@
+{
+ "title": "Calibration baselines: what a new method must beat",
+ "ideas": [
+  {
+   "idea": "Beating an uncalibrated model proves little, because a constant forecaster that always predicts the base rate is perfectly calibrated yet useless, so it is the floor any method must clear.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the base-rate forecaster, and why does it matter for judging calibration claims?",
+     "reference_answer": "It predicts the average accuracy for every question, like saying 30% chance of rain every day in a city where it rains 30% of days. It is perfectly calibrated but never tells you which answers are wrong. Any calibration claim has to beat it to show real value.",
+     "key_points": [
+      "Predicts the same average accuracy for every question",
+      "Perfectly calibrated but uninformative",
+      "Serves as the floor a method must beat"
+     ],
+     "misconceptions": [
+      "It is a weak model that can be ignored. In fact it is a free baseline that often looks very good on calibration error.",
+      "It is the raw model's own stated confidence. It is a constant, not the model's output."
+     ],
+     "hint": "Think of the forecaster who says the same rain chance every single day.",
+     "choices": [
+      "A predictor that outputs the average accuracy for every question, which is calibrated on average but tells you nothing about which answers to trust",
+      "The raw model's own token probabilities, which serve as the natural untouched starting point that any later improvement is measured against",
+      "A predictor that always says it is certain, which gives a clear reference for how overconfident the raw chat model is on every question it faces",
+      "A model fine-tuned on correctness labels, which sets the upper limit of what any cheaper prompting or sampling method could hope to reach"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: it is a constant at the base rate, calibrated yet useless for deciding which answers to defer on.",
+      "Wrong: token probabilities are one rung on the ladder; the base rate is a separate free constant.",
+      "Wrong: always saying certain is the failure case in the episode's example, not the base-rate floor.",
+      "Wrong: a fine-tuned method is at the top of the ladder, whereas the base rate is the cheapest rung."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does beating the raw, uncalibrated model prove so little about a new calibration method?",
+     "reference_answer": "The raw model can be badly overconfident, so almost anything that lowers its stated numbers looks like progress. The real question is whether the method beats the best cheap alternative, starting with a constant at the base rate. Without that comparison you can't tell real skill from simple rescaling.",
+     "key_points": [
+      "Raw model is overconfident so any shrinkage helps",
+      "The proper bar is the best cheap alternative",
+      "Base-rate constant is the first rung"
+     ],
+     "misconceptions": [
+      "Raw models are always well calibrated so it's a strong baseline. The episode says RLHF makes them sharper and less honest.",
+      "Beating any baseline is sufficient. Only beating the strongest cheap one is informative."
+     ],
+     "hint": "Ask what is the cheapest thing you could have done instead."
+    },
+    {
+     "level": "stretch",
+     "question": "A paper reports that its new confidence method halves calibration error versus the raw model. What additional comparison would you demand before believing it adds value?",
+     "reference_answer": "I would ask for the base-rate reference, especially Brier score and AUROC alongside calibration error, since a constant forecaster scores well on calibration error. I'd also want baselines such as token probability or just asking given equal tuning, and intervals. Only then can you tell whether the gain is real skill.",
+     "key_points": [
+      "Show the base-rate reference",
+      "Report Brier and AUROC with ECE",
+      "Equally tuned cheap baselines and intervals"
+     ],
+     "misconceptions": [
+      "A lower ECE settles it. ECE ignores ranking so a constant forecaster gets a perfect score.",
+      "Comparing only against the raw model is fine if the gain is large."
+     ],
+     "hint": "Which trivial predictor scores perfectly on the metric they quote?"
+    }
+   ]
+  },
+  {
+   "idea": "Calibration level and ranking are separate properties, and monotone post-hoc rescaling can repair level but never ranking.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between calibration (level) and ranking (discrimination)?",
+     "reference_answer": "Level asks whether stated confidence matches actual accuracy, so a 70% sure batch is right about 70% of the time. Ranking asks whether right answers get higher confidence than wrong ones, measured by AUROC. A model can have one without the other.",
+     "key_points": [
+      "Level: stated confidence matches accuracy",
+      "Ranking: correct answers get higher confidence than wrong",
+      "AUROC measures ranking"
+     ],
+     "misconceptions": [
+      "Good calibration implies the model knows which answers are wrong. The constant forecaster shows it does not.",
+      "AUROC measures calibration level. It measures ranking."
+     ],
+     "hint": "One property is about the size of the numbers, the other about their order.",
+     "choices": [
+      "Level asks whether confidence numbers match how often answers are right, while ranking asks whether right answers get higher confidence than wrong ones",
+      "Level measures how much the confidence varies from question to question, while ranking measures how close the average confidence is to average accuracy",
+      "Level and ranking are two names for the same property, and a model that scores well on one will reliably score well on the other as well",
+      "Level asks whether the model gives its highest confidence to the correct answer, while ranking asks whether confidence numbers match overall average accuracy"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: level is match to accuracy, ranking is ordering of right above wrong.",
+      "Wrong: variation alone is not level, and the average match is what level checks.",
+      "Wrong: the episode stresses they are separate, and the constant forecaster has level without ranking.",
+      "Wrong: this swaps the two definitions."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can temperature, Platt or isotonic rescaling fix level but not ranking?",
+     "reference_answer": "Each fits a monotone map from raw score to probability, so it changes every question's number but never reorders them. If the raw confidence is nearly the same everywhere, rescaling just drags it toward the base rate. You end up with the constant forecaster rather than a model that separates right from wrong.",
+     "key_points": [
+      "The maps are monotone",
+      "They never reorder questions",
+      "Flat confidence gets pulled to the base rate"
+     ],
+     "misconceptions": [
+      "Rescaling learns which questions are hard. It only maps scores to probabilities.",
+      "More flexible maps like isotonic can fix ranking. Monotone maps still preserve order."
+     ],
+     "hint": "What does a monotone function do to the order of a list of numbers?"
+    },
+    {
+     "level": "stretch",
+     "question": "A model's stated confidence ranks right and wrong answers at about coin-flip AUROC. You rescale it on a labelled set. What do you expect for Brier score, and what would you try next?",
+     "reference_answer": "Rescaling fixes the level, so Brier lands near the base-rate value but no better, since ranking stays at a coin flip. To do better you need a signal that actually orders answers, such as a probe on hidden states or sampling-based agreement. This matches the episode's example of a model trained with verifiable rewards.",
+     "key_points": [
+      "Brier approaches the base-rate reference",
+      "Ranking stays near 0.5 AUROC",
+      "Try a probe or sampling for real ranking"
+     ],
+     "misconceptions": [
+      "Rescaling would also lift AUROC. Monotone maps leave it unchanged.",
+      "The information must be absent from the model. The probe shows it is inside."
+     ],
+     "hint": "Recall the model with verifiable rewards whose rescaled Brier matched the constant."
+    }
+   ]
+  },
+  {
+   "idea": "Just asking a chat model for a confidence gives reasonable levels on factual recall, but the comparison is weakly controlled and there is little evidence it ranks answers well or works for reasoning.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does 'just asking for calibration' mean, and what problem does it address?",
+     "reference_answer": "It means prompting a chat model to state a probability along with its answer. It addresses the case where token probabilities are unavailable, since many closed APIs hide them, or have been degraded by RLHF training.",
+     "key_points": [
+      "Prompt the model to verbalize a probability",
+      "Closed APIs often hide token probabilities",
+      "RLHF degrades token-probability calibration"
+     ],
+     "misconceptions": [
+      "It requires fine-tuning the model. That was the earlier approach; this uses prompting alone.",
+      "It needs access to hidden states. It works with only an API."
+     ],
+     "hint": "Think about what you can do when you only have text in and text out.",
+     "choices": [
+      "Sampling many answers and using the share that agree as the confidence, which avoids relying on what the model says about itself",
+      "Fine-tuning the model on correctness labels so that it learns to output confidence numbers that match its real accuracy on new questions",
+      "Prompting the chat model to state its own confidence, which is useful when an API hides token probabilities",
+      "Reading the model's hidden states with a trained probe, which gives a confidence signal without any additional generation at all"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: that describes self-consistency, a separate rung on the ladder.",
+      "Wrong: fine-tuning is the earlier approach, not just asking.",
+      "Right: it is prompt-only verbalized confidence, handy for black-box APIs.",
+      "Wrong: that describes a linear probe, which needs white-box access."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can verbalized confidence reduce calibration error without really telling you which answers are wrong?",
+     "reference_answer": "Stated numbers are overconfident and clustered near the high end, mimicking how people write. Prompting and rescaling can shrink the gap between average confidence and accuracy, which fixes level. It need not improve ranking, as with a model that says one hundred percent on everything.",
+     "key_points": [
+      "Numbers cluster high, imitating human text",
+      "Shrinks average confidence-accuracy gap",
+      "Ranking barely improves"
+     ],
+     "misconceptions": [
+      "Lower calibration error means better triage. Brier and AUROC showed little ranking gain.",
+      "Verbalized numbers are measured from the model's internal state. They are a training-text habit."
+     ],
+     "hint": "Consider a model that says one hundred percent on everything and is mostly right."
+    },
+    {
+     "level": "stretch",
+     "question": "A team wants to defer low-confidence answers in a product using only an API. How should they use just-asking confidence, and what should they check first?",
+     "reference_answer": "Just asking is a cheap, legitimate baseline and the levels are often reasonable for strong chat models on factual recall. But it is not evidence that the model can tell which answers to defer on. They should measure ranking on their own data, and consider sampling or a probe if deferral matters.",
+     "key_points": [
+      "Treat it as a cheap baseline",
+      "Levels do not imply good ranking",
+      "Measure ranking on own data, consider sampling or a probe"
+     ],
+     "misconceptions": [
+      "Good calibration on trivia transfers to any task. Reasoning evidence is thin.",
+      "Ranking can be assumed from level. They are separate."
+     ],
+     "hint": "Deferral depends on ordering, not just on the size of the numbers."
+    }
+   ]
+  },
+  {
+   "idea": "Self-consistency, using agreement across several samples, can repair ranking where stated confidence fails, but it cannot catch errors the model makes consistently.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is self-consistency as a confidence method?",
+     "reference_answer": "You sample several answers to the same question and use the share that agree as the confidence. It costs several generations rather than one. Semantic entropy refines it by grouping samples by meaning.",
+     "key_points": [
+      "Sample several answers",
+      "Confidence is the fraction that agree",
+      "Costs multiple generations"
+     ],
+     "misconceptions": [
+      "It asks the model to state a number. It reads agreement across samples.",
+      "It costs the same as one generation. Cost is linear in samples."
+     ],
+     "hint": "The confidence comes from how often repeated answers match.",
+     "choices": [
+      "Showing the model its own answer and reading the probability it gives to the word True, with no extra sampled answers needed",
+      "Sampling several answers to the same question and using the fraction that agree as the confidence",
+      "Asking the model once for a probability and then rescaling that number with a map fit on a labelled held-out set of questions",
+      "Training a logistic regression on hidden states to predict correctness, which needs labels and white-box access to the model weights"
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that describes P(True).",
+      "Right: agreement across samples is the confidence.",
+      "Wrong: that is just asking plus post-hoc rescaling.",
+      "Wrong: that describes a linear probe."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does agreement across samples rank right and wrong answers better than the model's stated confidence on arithmetic?",
+     "reference_answer": "When the model is unsure, its answer distribution spreads, and on arithmetic wrong answers tend to be different wrong answers, so samples disagree. When it knows, they converge. The stated number is just one draw from a model with a habit of saying ninety, while agreement reads the spread directly.",
+     "key_points": [
+      "Uncertainty spreads the sampled answers",
+      "Wrong arithmetic answers are scattered",
+      "Stated number is a habit-driven single draw"
+     ],
+     "misconceptions": [
+      "Agreement measures correctness directly. It measures consistency only.",
+      "More samples keep improving it. Returns flatten."
+     ],
+     "hint": "What do scattered wrong answers look like across five samples?"
+    },
+    {
+     "level": "stretch",
+     "question": "A model holds a misconception baked into its weights about some fact. How would self-consistency behave, and what could you use to catch it?",
+     "reference_answer": "The model would give the same wrong answer every time, so agreement would be high and the confidence misleadingly high. Agreement measures consistency, not correctness. You would need something that doesn't rely on sample spread, such as a probe on hidden states, a separate verifier, or a trained method.",
+     "key_points": [
+      "Same wrong answer across samples",
+      "High agreement despite being wrong",
+      "Need probe, verifier or trained method"
+     ],
+     "misconceptions": [
+      "Disagreement would flag the error. A consistent error produces agreement.",
+      "Arithmetic results show it works everywhere. Arithmetic errors are scattered, a friendly case."
+     ],
+     "hint": "What if the wrong answer is the same every time?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

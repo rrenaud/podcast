@@ -1,0 +1,260 @@
+{
+ "title": "Exact Confidence Rewards: Quiz",
+ "ideas": [
+  {
+   "idea": "Brier and AUROC measure different things: Brier scores the size of stated confidences against outcomes, while AUROC scores only how well confidence ranks right answers above wrong ones.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the Brier term in the reward measure?",
+     "reference_answer": "Brier is the squared gap between the stated confidence and the outcome, where the outcome is one if the answer was right and zero if wrong. Lower is better, so confidently wrong answers are expensive and 0.5 on a coin flip is fine.",
+     "key_points": [
+      "Squared gap between confidence and outcome",
+      "Outcome is 1 for right, 0 for wrong",
+      "Lower is better"
+     ],
+     "misconceptions": [
+      "Brier only checks the output format; the format check is a separate reward term.",
+      "Brier only ranks answers and ignores the size of the numbers; that describes AUROC."
+     ],
+     "hint": "Think of a penalty that grows when you say 0.9 and turn out to be wrong.",
+     "choices": [
+      "How often correct answers are given a higher confidence than wrong answers, regardless of the numeric values the model states",
+      "The average confidence over a batch, with higher values rewarded because they show a more decisive model",
+      "The squared gap between the stated confidence and whether the answer was right",
+      "Whether the model wrote its confidence as one of the eleven allowed strings in the correct format"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: that describes AUROC, which only measures ranking.",
+      "Wrong: Brier punishes high confidence when the answer is wrong, so it doesn't reward high values in general.",
+      "Right: Brier squares the gap between confidence and the 0/1 outcome, and lower is better.",
+      "Wrong: format is a separate reward component, not the Brier term."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can a model have a good AUROC and still be badly calibrated?",
+     "reference_answer": "AUROC measures only ranking: whether correct answers get higher confidence than wrong ones. It ignores whether the numbers themselves are the right size. A model can order answers well while stating confidences that are all too high or too low, which Brier would penalize.",
+     "key_points": [
+      "AUROC measures ranking only",
+      "It ignores the magnitude of confidences",
+      "Brier penalizes wrong-sized numbers"
+     ],
+     "misconceptions": [
+      "Good ranking implies good calibration; ranking says nothing about magnitude."
+     ],
+     "hint": "Ask what information AUROC throws away."
+    },
+    {
+     "level": "stretch",
+     "question": "A model's greedy stated confidence ranks answers poorly, but its expected confidence ranks them well. What does that suggest, and what should you report?",
+     "reference_answer": "It suggests the confidence distribution holds useful information the sampled text never expresses. The greedy readout is just the single most likely string, while the expectation is the probability-weighted average. So you should read confidence as an expectation rather than greedy text.",
+     "key_points": [
+      "The distribution holds more information than the top string",
+      "Greedy is the mode, expected is the weighted average",
+      "Report the expected confidence"
+     ],
+     "misconceptions": [
+      "The two readouts must rank the same, since they come from the same model; they can differ a lot."
+     ],
+     "hint": "Compare the single most likely string with the whole table."
+    }
+   ]
+  },
+  {
+   "idea": "Instead of sampling one confidence per rollout, sum over all eleven confidence levels using the softmax; by Rao-Blackwell this keeps the mean and cannot raise the variance.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What waste in RLCR does the exact approach target?",
+     "reference_answer": "RLCR draws one confidence per rollout and rewards only that draw, even though the softmax already gives the probability of all eleven levels. The exact method uses that whole table instead of one sample.",
+     "key_points": [
+      "RLCR samples one confidence per rollout",
+      "The softmax already holds all eleven probabilities",
+      "Exact uses the full table"
+     ],
+     "misconceptions": [
+      "The waste is in the answer tokens, which are sampled twice; the waste is in the single confidence draw."
+     ],
+     "hint": "The model already computed something it throws away.",
+     "choices": [
+      "It runs a separate answer-checking pass for every confidence level, which doubles the cost of each rollout and makes training too slow",
+      "It uses too many confidence levels, so the model spreads probability thinly and cannot commit to a number",
+      "It applies the correctness reward to the confidence tokens but not to the answer tokens, so the answer never gets credit",
+      "It draws a single confidence even though the softmax already gives probabilities for all eleven levels"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: RLCR doesn't run a separate pass per level; that cost is not the issue.",
+      "Wrong: the problem is under-using the distribution, not having too many levels.",
+      "Wrong: the single reward goes to every token, answer and confidence alike.",
+      "Right: one draw is used where the full distribution is available for free."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does summing over confidence levels not make the gradient estimate noisier or biased?",
+     "reference_answer": "Replacing the sampled confidence with its conditional expectation is Rao-Blackwellization, so the mean is unchanged. By the law of total variance, sampling c adds a within-answer variance term. Averaging c out deletes that term and leaves the other untouched, so variance cannot go up.",
+     "key_points": [
+      "Conditional expectation keeps the mean",
+      "Law of total variance splits variance into within-group and between-group parts",
+      "Averaging c removes the within-answer part"
+     ],
+     "misconceptions": [
+      "Summing is just another baseline; a baseline subtracts a zero-mean term, while summing removes a source of randomness."
+     ],
+     "hint": "Think about which part of the total variance comes from drawing c."
+    },
+    {
+     "level": "stretch",
+     "question": "Would you expect the same exact-sum trick to work for rewarding a full 500-token answer, or for a human preference score? Why or why not?",
+     "reference_answer": "Probably not. The trick needs a small choice set and a reward you can evaluate for every option. Over a full vocabulary across a long sequence the sum is intractable, and code execution or human preference can't be rerun per alternative. Confidence tokens are the unusual case where all conditions hold.",
+     "key_points": [
+      "Needs a small enumerable choice set",
+      "Needs a reward evaluable for every option",
+      "Long sequences and human feedback break these"
+     ],
+     "misconceptions": [
+      "It works anywhere there is a softmax; it also needs a cheap reward for each alternative."
+     ],
+     "hint": "Count how many alternatives you would have to score."
+    }
+   ]
+  },
+  {
+   "idea": "Exact beat single-draw sampling, but the variance-reduction explanation conflicts with the author's own noise measurement; the likelier cause, still untested, is that rare confidence levels get little gradient under sampling.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the exact method do with the confidence tokens' gradient that sampling does not?",
+     "reference_answer": "It computes an analytic gradient over all eleven levels on every rollout. Each level is pushed by its probability times how much it beats or trails the average reward. Sampling only pushes the one level it happened to draw.",
+     "key_points": [
+      "Gradient over all eleven levels each rollout",
+      "Push weighted by q times advantage over the average",
+      "Sampling updates only the drawn level"
+     ],
+     "misconceptions": [
+      "Exact only changes the answer-token weight; it also adds a separate confidence-token gradient."
+     ],
+     "hint": "Which levels get a signal on a given rollout?",
+     "choices": [
+      "Only the highest-probability level gets a gradient, and it is scaled up to compensate for the levels that are skipped",
+      "Every level gets a gradient on every rollout, weighted by its probability and how it compares to the average",
+      "Each level receives the same fixed-size push, so rarely drawn levels move as much as common ones",
+      "The levels are pushed toward 0.5 on every rollout, which prevents the model from being overconfident on wrong answers"
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that is closer to what sampling does; exact covers all levels.",
+      "Right: all levels get a deterministic signal, scaled by q times their advantage over the average.",
+      "Wrong: pushes are scaled by q, so rare levels get gentler nudges, not equal ones.",
+      "Wrong: nothing pushes levels toward 0.5 specifically; pushes follow reward advantage."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the episode doubt that variance reduction explains exact's win?",
+     "reference_answer": "Sampling noise was large early in training, mostly from malformed draws, but the arms didn't differ then. When they split, q was nearly one-hot and a single draw added under ten percent noise to the answer reward. So the variance was already small when the gap opened.",
+     "key_points": [
+      "Early noise was large but the arms did not differ",
+      "By the split, q was nearly one-hot",
+      "Single-draw noise was small by then"
+     ],
+     "misconceptions": [
+      "Rao-Blackwell guarantees the win came from less variance; the guarantee holds, but the measured noise was too small to account for the gap."
+     ],
+     "hint": "Compare when the noise was big with when the gap appeared."
+    },
+    {
+     "level": "stretch",
+     "question": "How could you test whether the win comes from rare levels getting gradient, rather than from variance reduction?",
+     "reference_answer": "Give the sampled arm more coverage of the confidence levels, for example several draws per rollout, even all eleven, or an entropy bonus or higher temperature on the confidence token. If this closes the gap, coverage of rare levels is the story. Logging per-level gradient norms would also show whether rare levels are starved.",
+     "key_points": [
+      "Add more draws or all eleven to the sampled arm",
+      "Try an entropy bonus or forced exploration",
+      "Log per-level gradient norms"
+     ],
+     "misconceptions": [
+      "Rerunning exact with more seeds would settle the mechanism; it would only firm up the size of the gap, not its cause."
+     ],
+     "hint": "Make the sampled arm see rare levels and watch whether the gap shrinks."
+    }
+   ]
+  },
+  {
+   "idea": "A fair comparison needs matched configs, seeds and selection rules, and even then the claim is limited: one dataset, one model, and the weakest sampled baseline.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why did the author pre-register the search boxes and checkpoint selection rule?",
+     "reference_answer": "Earlier comparisons favored exact, but exact had been tuned more. Pre-registering ensured both estimators got the same configs, seeds and selection rule, so the gap couldn't be explained by extra tuning.",
+     "key_points": [
+      "Exact had earlier received more tuning",
+      "Both arms got the same configs, seeds and rule",
+      "Removes tuning as an explanation"
+     ],
+     "misconceptions": [
+      "It was to make the training run faster; it was to remove unequal tuning as a confound."
+     ],
+     "hint": "What could make one method look better without being better?",
+     "choices": [
+      "To guarantee that exact would win by fixing the selection rule in advance in a way that favors the exact estimator",
+      "To keep the answers close to the starting model so calibration couldn't be bought by changing what the model says",
+      "To speed up training by narrowing the hyperparameters to a single configuration that suits both estimators equally well",
+      "To make sure exact's advantage wasn't just the result of it having been tuned more than the sampled arm"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the same rule applied to both arms, so it didn't favor exact.",
+      "Wrong: that describes the KL penalty, not pre-registration.",
+      "Wrong: the boxes were search ranges, not a speed-up measure.",
+      "Right: earlier comparisons were confounded by unequal tuning."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the episode call the result credible in direction but uncertain in size?",
+     "reference_answer": "All three exact seeds beat all three sampled seeds under matched settings, so the direction is solid. But it is one dataset and one model with three seeds, and neighboring checkpoints swing noticeably. The size of the gap is therefore uncertain.",
+     "key_points": [
+      "Exact beat sampled on every seed",
+      "Only three seeds, one dataset, one model",
+      "Neighboring checkpoints vary"
+     ],
+     "misconceptions": [
+      "A confidence interval excluding zero makes the effect a general law; the scope is still narrow."
+     ],
+     "hint": "Separate who won from by how much."
+    },
+    {
+     "level": "stretch",
+     "question": "What stronger opponents would you add to check whether exact is special, or just one way of giving all levels a gradient?",
+     "reference_answer": "The sampled baseline was the weakest option, one draw. A fairer opponent is a leave-one-out baseline, or stratified or antithetic draws over confidence, a running baseline per level, or an entropy regularizer on q. If those match exact, it is a stand-in for any method that gives all levels gradient.",
+     "key_points": [
+      "One draw is the weakest sampled baseline",
+      "Leave-one-out, stratified or antithetic draws, per-level baselines, entropy regularizer",
+      "Matching results would mean exact is not special"
+     ],
+     "misconceptions": [
+      "Beating the single-draw baseline proves exact beats every sampling method; it only beats the weakest."
+     ],
+     "hint": "Think of sampled methods that spread gradient across levels."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "foundation"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

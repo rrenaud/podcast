@@ -1,0 +1,325 @@
+[
+ {
+  "speaker": "A",
+  "text": "This episode is AI-generated."
+ },
+ {
+  "speaker": "A",
+  "text": "This one is for people training stated-confidence heads and for interpretability researchers. It asks whether calibration training teaches a model that it is wrong, or only connects doubt the model already has to the number it writes. Two papers carry the answer. \"How do LLMs Compute Verbal Confidence?\" is by Dharshan Kumaran and colleagues at Google DeepMind, 2026. It says where confidence gets computed. \"Calibrating Verbal Uncertainty as a Linear Feature to Reduce Hallucinations\" is by Ziwei Ji, Lei Yu and colleagues at Meta FAIR, 2025. It says the hedging words sit in their own steerable channel."
+ },
+ {
+  "speaker": "B",
+  "text": "First, terms. Stated confidence is a number or phrase the model writes, like \"I'm 80% sure,\" as opposed to a probability read off its internals. Calibration means that number matches reality: answers marked 90% are right about nine times in ten."
+ },
+ {
+  "speaker": "A",
+  "text": "And the training recipes?"
+ },
+ {
+  "speaker": "B",
+  "text": "We cover this properly in 'Start Here: Calibration and RL for Language Models', so just the short version. RLVR rewards only verifiably correct answers, and nothing in that reward mentions confidence, so the model tends to write 1.0 regardless. RLCR adds a calibration reward on the stated number, so the number is paid for tracking correctness."
+ },
+ {
+  "speaker": "A",
+  "text": "So here's the question. Picture a student who suspects the answer is shaky but writes \"definitely\" anyway. Either training had to create the doubt, or the doubt was there and never reached the pen."
+ },
+ {
+  "speaker": "B",
+  "text": "There's precedent for the second reading. Stolfo and colleagues, NeurIPS 2024, found machinery inside models that regulates confidence at the token level. Entropy neurons, first described by Gurnee and colleagues in their 2024 GPT-2 universal neurons work, write into a near-null direction of the unembedding, so they barely move the logits directly. They change the residual norm, which changes the scale in the final LayerNorm. That makes them act like a temperature knob on the next-token distribution. Token-frequency neurons instead pull the output toward or away from the plain word-frequency distribution, which is another way to hedge."
+ },
+ {
+  "speaker": "A",
+  "text": "Is that the same thing as saying \"I'm 80% sure\"?"
+ },
+ {
+  "speaker": "B",
+  "text": "No. That's next-token uncertainty, not stated confidence. What it shows is that models regulate their own certainty with dedicated parts, so a similar structure for the written number is plausible."
+ },
+ {
+  "speaker": "A",
+  "text": "Then how do people look for it?"
+ },
+ {
+  "speaker": "B",
+  "text": "Mostly with linear probes. A probe is a simple classifier trained on frozen hidden activations to predict whether an answer is correct, and it's scored by AUROC. Burns and colleagues, 2022, found truth directions without labels using contrast-consistent search. Azaria and Mitchell, 2023, trained classifiers that detect lies from hidden states. Marks and Tegmark, 2023, showed true and false statements separate linearly, and that intervening along the direction changes behavior."
+ },
+ {
+  "speaker": "A",
+  "text": "So probes work."
+ },
+ {
+  "speaker": "B",
+  "text": "They do, with limits. Orgad and colleagues, 2024, found correctness information concentrates at the exact answer tokens. But probes transfer poorly across task types, so there are probably several truthfulness signals, not one. And Ferrando and colleagues, ICLR 2025, found features for known versus unknown entities. Steering them changes whether the model refuses or hallucinates."
+ },
+ {
+  "speaker": "A",
+  "text": "That last one is different in kind, though. A probe only reads."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes, and that's the distinction to hold onto. A probe shows information is decodable. It doesn't show the model uses it. Probes and lens readouts are correlational. Steering, patching and noising are interventions, and they're causal. We'll label every claim with which kind it is."
+ },
+ {
+  "speaker": "A",
+  "text": "Then what are the two hypotheses for how a confidence number gets produced?"
+ },
+ {
+  "speaker": "B",
+  "text": "Just-in-time: the model works out its confidence only when the confidence question arrives. Cached: it computes confidence while writing the answer, stores it, and retrieves it later when it writes the number. If it's cached, there's a specific place to look."
+ },
+ {
+  "speaker": "A",
+  "text": "That makes the reconnect-versus-create question testable. If the doubt is already computed and cached, calibration training may only need to wire it to the output."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the framing. Whether the evidence supports it is a separate question, and the answer is mixed."
+ },
+ {
+  "speaker": "A",
+  "text": "Let's start with Kumaran. Where does the number come from, mechanically?"
+ },
+ {
+  "speaker": "B",
+  "text": "They trace a chain. The model reads the question and writes a short answer. At the first token after the answer, a newline, it gathers information about how well the answer fits the question. They call that position PANL, for post-answer newline. Later the prompt asks for confidence and reaches a colon. That position routes the cached information onward and writes the number."
+ },
+ {
+  "speaker": "A",
+  "text": "How do they know it's cached? Probing alone can't say that."
+ },
+ {
+  "speaker": "B",
+  "text": "Right, so they use interventions, and each asks a different question. Steering adds a high-confidence or low-confidence direction at a position. If the written confidence moves, the position carries something the output uses. Patching corrupts the answer, then restores clean activations at one position. If confidence comes back, that position is sufficient. Noising replaces a position with an average, and if confidence degrades, the position is necessary. Swapping puts activations from a low-confidence trial into a high-confidence one. If the answer stays the same but confidence shifts toward the donor, the position carries confidence and not just answer content."
+ },
+ {
+  "speaker": "A",
+  "text": "And the just-in-time story?"
+ },
+ {
+  "speaker": "B",
+  "text": "Attention blocking is the evidence against it. If you stop the confidence colon from looking at the question and answer tokens, almost nothing changes. Stop the answer tokens from feeding PANL and confidence breaks, at earlier layers than the colon step. So the order is answer, then PANL, then colon. The doubt is assembled while the answer is being written, before the model knows anyone will ask."
+ },
+ {
+  "speaker": "A",
+  "text": "So the information lives at PANL, and a probe finds it at PANL. Is there more to it?"
+ },
+ {
+  "speaker": "B",
+  "text": "There is, and it's the key point. At the very next token, PANL plus one, a probe still reads correctness and confidence. But steering, patching and noising do nothing there. The information is decodable, and the model isn't using it from that spot. So a probe tells you what's present, and only an intervention tells you what's used."
+ },
+ {
+  "speaker": "A",
+  "text": "Could that confidence just be the log-probabilities of the answer tokens, dressed up?"
+ },
+ {
+  "speaker": "B",
+  "text": "The paper argues no. Interventions at the position that produces the first answer token don't move verbal confidence, so it isn't simply read off the generation signal. I'll hold the numeric version of that for later."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, Ji. Where does the one direction come from?"
+ },
+ {
+  "speaker": "B",
+  "text": "They take questions where the model answers with hedged language and questions where it answers flatly, then subtract the average hidden state of one group from the other. That difference of means gives a single direction for expressed uncertainty. Separately they measure semantic uncertainty, meaning how much sampled answers to the same question disagree in meaning. The two correlate only moderately. The dangerous case is high semantic uncertainty with flat wording, and that's where hallucinations concentrate. Steering along the direction in those cases cuts confident hallucinations by about thirty percent, relative."
+ },
+ {
+  "speaker": "A",
+  "text": "That's causal, then."
+ },
+ {
+  "speaker": "B",
+  "text": "Causal, but about hedging language in short answers, and the hedging is scored by an LLM judge. It shows the wording of doubt is a separate, steerable channel. It doesn't directly show numeric confidence works the same way."
+ },
+ {
+  "speaker": "A",
+  "text": "So where does the project's own evidence sit?"
+ },
+ {
+  "speaker": "B",
+  "text": "On the correlational side, and it's labeled untested causally. The project applies a logit lens, which translates a middle-layer activation into the words the model would lean toward if it stopped there. A Jacobian version uses a locally linearized map instead. On the untrained RLVR model, wrong answers show hedge words like unsure or uncertain in the middle layers, while the written confidence says 1.0."
+ },
+ {
+  "speaker": "A",
+  "text": "And training?"
+ },
+ {
+  "speaker": "B",
+  "text": "The share of low-confidence rows with a mid-network hedge word goes from about 38 percent to roughly 90 percent within a hundred steps. Separately, on the untrained RLVR math model, a linear probe at the confidence tag ranks correctness at roughly 0.72 to 0.75 AUROC, better than the released RLCR math model's stated number. After training, the trained head beats every lens readout."
+ },
+ {
+  "speaker": "A",
+  "text": "So the reconnect story is: a doubt-like signal exists, the number is a separate channel, and training links them."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the story. The causal parts come from other models. The evidence on the RLVR model itself is correlational."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me push on the claim directly. The untrained model has a probe that reads correctness at the confidence tag. Why isn't that the end of it?"
+ },
+ {
+  "speaker": "B",
+  "text": "Because Kumaran's own control position is the counterexample. Correctness was readable one token past the cache, and every intervention there did nothing. For the RLVR model we only have the probe and the lens readouts, so the honest label is correlational."
+ },
+ {
+  "speaker": "A",
+  "text": "What would settle it?"
+ },
+ {
+  "speaker": "B",
+  "text": "The experiment Kumaran already ran in Gemma. Take the probe direction at the confidence tag and patch it from correct runs into wrong runs, or steer along it. If the written number moves, the signal is used. You could also ask whether the direction the trained head ends up reading lines up with the probe's direction. Neither has been done on the RLVR model."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay, second worry. How good is 0.72 to 0.75, really?"
+ },
+ {
+  "speaker": "B",
+  "text": "Against the stated number it looks good. But there's a free baseline. In Kumaran, the average log-probability of the answer tokens alone reaches 0.75 on TriviaQA, and Gemma's own stated confidence gets 0.71. Different model, different task, so that's a reference point, not a head-to-head. But the project doesn't report a log-probability or entropy baseline on its own data. If the probe doesn't beat that, then \"hidden doubt\" may just mean the output distribution was already uncertain and nobody read it."
+ },
+ {
+  "speaker": "A",
+  "text": "Which is a weaker claim."
+ },
+ {
+  "speaker": "B",
+  "text": "Weaker, and older. Kadavath and colleagues at Anthropic, \"Language Models (Mostly) Know What They Know,\" 2022, showed that token likelihoods are often well calibrated, and that models can be trained to predict whether they know the answer. So \"knows more than it says\" isn't new. It needs a sharper test."
+ },
+ {
+  "speaker": "A",
+  "text": "But Kumaran cuts the other way, doesn't it? You said the cached representation explains more than log-probabilities."
+ },
+ {
+  "speaker": "B",
+  "text": "It does. The post-answer representation explains several times more of the variance in Gemma's stated confidence than a bundle of log-probability measures does. So in that model, verbal confidence carries something beyond token likelihood. Whether that holds in a reasoning-trained math model is an empirical question. A richer baseline, like semantic entropy from sampling, might also absorb some of that extra variance."
+ },
+ {
+  "speaker": "A",
+  "text": "Does post-training change which readout wins?"
+ },
+ {
+  "speaker": "B",
+  "text": "It can. Tian and colleagues, \"Just Ask for Calibration,\" 2023, found that for RLHF-tuned models, the verbalized confidence could beat the conditional token probabilities. So the internal signal and the stated number each win in different models. And Lin, Hilton and Evans, \"Teaching Models to Express Their Uncertainty in Words,\" 2022, showed supervised training can make a written probability calibrated. That's consistent with both stories: a model could be taught to be uncertain, or taught to report uncertainty it already had. It doesn't decide between them."
+ },
+ {
+  "speaker": "A",
+  "text": "What else limits how far we can lean on this?"
+ },
+ {
+  "speaker": "B",
+  "text": "Several things. Orgad's probes transferred poorly across tasks, so a math probe may not be the HotpotQA signal. Kumaran's setup is short answers without chain of thought, one main model, no RL. The RLVR models write a long reasoning trace first, so confidence might be built up along the way, not cached at one token. For Ji, random-direction steering also helps a bit, so part of the effect is generic perturbation. And lens readouts show what an activation leans toward, not what's used."
+ },
+ {
+  "speaker": "A",
+  "text": "Is the hedge share rising over training a clean result?"
+ },
+ {
+  "speaker": "B",
+  "text": "I'd want to know how the rows were chosen. They're grouped by the final trained model's own rating, so the set is fixed, but it was picked by the model under study. A set defined by correctness would be the cleaner test. Same question for how the hedge words were picked, and how often they show up on right answers."
+ },
+ {
+  "speaker": "A",
+  "text": "So what's causal and what isn't?"
+ },
+ {
+  "speaker": "B",
+  "text": "Causal: in Gemma, confidence is gathered, cached and routed to the written number, and a verbal-uncertainty direction can be steered in other models. Correlational: the probe, the lens readouts, and the rise over training on the RLVR model. The story is plausible and fits the literature. It just hasn't been shown for this model."
+ },
+ {
+  "speaker": "A",
+  "text": "So if I'm training a confidence head, what do I take from that?"
+ },
+ {
+  "speaker": "B",
+  "text": "The most likely reading is that training reconnects: a readable internal signal exists, and the stated number was never wired to it. But for the RLVR model that's a well-motivated hypothesis, not a finding."
+ },
+ {
+  "speaker": "A",
+  "text": "And there's a limit on what reconnecting can buy you."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. The trained heads learned difficulty. Take several sampled answers to the same question and ask whether the head's confidence separates the right ones from the wrong ones. It barely does, about 0.55 on a scale where 0.5 is a coin flip. So the head can tell a hard question from an easy one, but it's a poor verifier for best-of-n selection."
+ },
+ {
+  "speaker": "A",
+  "text": "Which fits the leftover errors. The worst ones read as \"match\" and \"straightforward\" in the lens readouts."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. From the inside, those errors look like clean matches. Stated-confidence training can only surface doubt that exists. If the model has no doubt there, the number can't carry any, and fixing that takes new knowledge, not better wiring. That's a lens readout, though, so it's a pointer, not a proven mechanism."
+ },
+ {
+  "speaker": "A",
+  "text": "Practical list, then. What do people do on Monday?"
+ },
+ {
+  "speaker": "B",
+  "text": "Run the log-probability and entropy baselines next to every probe, on the same rows. Read at the answer-adjacent token and the confidence position, not only the last prompt token. Report within-question separation as well as across-question separation, because the second can look good while the first is near chance. And treat probes and lenses as diagnostics. They tell you where to look, not what the model uses."
+ },
+ {
+  "speaker": "A",
+  "text": "For interpretability people, the target is at least concrete."
+ },
+ {
+  "speaker": "B",
+  "text": "It is. The positions are named: the answer-adjacent token, then the confidence tag. The causal tests are known too. Steer or patch along the probe direction at the tag and see whether the written number moves, with a neighboring position as a control. Gemma gives a template for what a positive and a null result look like."
+ },
+ {
+  "speaker": "A",
+  "text": "What questions does that leave open?"
+ },
+ {
+  "speaker": "B",
+  "text": "Three. Is the trained head reading the same direction a probe finds, or a new one? You could compare the probe direction with the training gradient. Does calibration training change the representations upstream of the tag, or mostly the readout at the tag? And can steering a verbal-uncertainty direction replace training for stated confidence? Nobody has shown that. Steering narrowed a gap between saying and knowing in short answers, but that's not the same as matching a trained head."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me try the plain-language version. Models have machinery for regulating confidence. In Gemma, the confidence behind a written number is computed during the answer and routed to where it's written. Hedging language is a separate, steerable channel. And on the RLVR model, the untrained network seems to hold doubt the text doesn't show, and training seems to link the two."
+ },
+ {
+  "speaker": "B",
+  "text": "What we can't say is that the doubt is causally used, or that it's more than ordinary token-level uncertainty. Those are open, and they're different questions."
+ },
+ {
+  "speaker": "A",
+  "text": "So the single experiment?"
+ },
+ {
+  "speaker": "B",
+  "text": "To sum up: push along the probe direction at the confidence tag in the untrained RLVR model, and compare the probe against plain log-probability. If the number moves and the probe wins, hidden doubt is real. If neither, it's a hedge nobody read."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "B",
+  "text": "Question one. Why does the episode frame calibration training as reconnecting doubt rather than creating it, and what does the untrained RLVR model's behavior suggest?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "Question two. How did the interventions show that confidence is assembled while the answer is written, not when the confidence question arrives?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "B",
+  "text": "Question three. Why does the position one token after the cache matter for how we read probe results?",
+  "pause_after": 5
+ },
+ {
+  "speaker": "A",
+  "text": "We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it."
+ },
+ {
+  "speaker": "A",
+  "text": "Thanks, Ada, and thanks to everyone listening. See you next time."
+ },
+ {
+  "speaker": "B",
+  "text": "Thanks, Hal. Goodbye, everyone."
+ }
+]

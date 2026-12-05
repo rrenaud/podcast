@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/archive/feed.xml" rel="self" type="application/rss+xml"/>
   <description>The first versions of the calibration series, as originally released. Each episode re-explains its own background (calibration, scoring rules, RLVR); the current versions point to "Start Here: Calibration and RL for Language Models" instead.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 04 Dec 2026 23:26:05 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 05 Dec 2026 00:08:52 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>The first versions of the calibration series, as originally released. Each episode re-explains its own background (calibration, scoring rules, RLVR); the current versions point to "Start Here: Calibration and RL for Language Models" instead.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/archive/cover-81519946b3.png"/>
@@ -14,6 +14,132 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>RLCR background 7/7: Where Do LLMs Compute Verbal Confidence, and Does Calibration Teach It?</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-7-mech-interp-calibration</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-7-mech-interp-calibration/</link>
+    <pubDate>Thu, 03 Dec 2026 15:07:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines whether calibration training teaches a language model that it is wrong, or only connects doubt it already has to the confidence number it writes. It compares RLVR, which rewards only correct answers and tends to push stated confidence to 1.0, with RLCR, which adds a reward for calibration. It surveys earlier work on entropy neurons, token-frequency neurons and linear probes for truthfulness. It separates correlational evidence (probes) from causal evidence (steering, patching, noising and swapping activations). It then walks through DeepMind work tracing how verbal confidence is computed. In that account, the model caches an answer-quality signal at the newline after its answer and retrieves it later when it writes the number. The just-in-time alternative looks weaker, because blocking attention to the question and answer tokens barely changes the stated confidence. A related Meta FAIR paper suggests hedging language sits in its own steerable channel. Listeners get a clear framework for judging mechanistic claims about model honesty and for understanding what calibration training changes inside a model.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-7-mech-interp-calibration/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-7-mech-interp-calibration/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2603.17839">https://arxiv.org/pdf/2603.17839</a><br>- <a href="https://arxiv.org/pdf/2503.14477">https://arxiv.org/pdf/2503.14477</a><br>- <a href="https://github.com/rrenaud/rlcr-exact">https://github.com/rrenaud/rlcr-exact</a></p>]]></description>
+    <itunes:summary>This episode examines whether calibration training teaches a language model that it is wrong, or only connects doubt it already has to the confidence number it writes. It compares RLVR, which rewards only correct answers and tends to push stated confidence to 1.0, with RLCR, which adds a reward for calibration. It surveys earlier work on entropy neurons, token-frequency neurons and linear probes for truthfulness. It separates correlational evidence (probes) from causal evidence (steering, patching, noising and swapping activations). It then walks through DeepMind work tracing how verbal confidence is computed. In that account, the model caches an answer-quality signal at the newline after its answer and retrieves it later when it writes the number. The just-in-time alternative looks weaker, because blocking attention to the question and answer tokens barely changes the stated confidence. A related Meta FAIR paper suggests hedging language sits in its own steerable channel. Listeners get a clear framework for judging mechanistic claims about model honesty and for understanding what calibration training changes inside a model.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-7-mech-interp-calibration/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2603.17839
+- https://arxiv.org/pdf/2503.14477
+- https://github.com/rrenaud/rlcr-exact</itunes:summary>
+    <itunes:duration>0:19:19</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-7-mech-interp-calibration/audio.mp3" length="15107394" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-7-mech-interp-calibration/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>RLCR background 6/7: Prefix Grouper: Shared-Prefix Forward for Efficient GRPO Training</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-6-backprop-through-prefix</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-6-backprop-through-prefix/</link>
+    <pubDate>Thu, 03 Dec 2026 15:06:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode explores how to cut the compute and memory cost of group-based RL on language models by encoding a shared prompt prefix once instead of once per rollout. It covers two sources of duplication. One is the 8–32 GRPO rollouts per prompt. The other is exact-expectation calibration rewards, which need gradient-bearing log-probabilities for all eleven confidence strings after every rollout. The discussion argues that prefix sharing is a change to the computation graph, not an approximation. In a causal transformer the prefix&#x27;s hidden states don&#x27;t depend on later tokens, and on the backward pass every branch&#x27;s gradient sums into one shared trunk, as it would with copies. It also explains why inference-side tricks like RadixAttention, vLLM prefix caching and Hydragen don&#x27;t carry over to training, since a frozen KV cache has no gradient. It then starts on the mechanics of Prefix Grouper. That method splits attention into a prefix-only pass and a suffix-query pass over prefix plus suffix keys and values, and the episode flags masks and position ids as the place where subtle bugs hide. Listeners implementing GRPO-style objectives will get a clear picture of where the savings come from and why correctness is preserved.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-6-backprop-through-prefix/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-6-backprop-through-prefix/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2506.05433">https://arxiv.org/pdf/2506.05433</a><br>- <a href="https://github.com/rrenaud/rlcr-exact">https://github.com/rrenaud/rlcr-exact</a></p>]]></description>
+    <itunes:summary>This episode explores how to cut the compute and memory cost of group-based RL on language models by encoding a shared prompt prefix once instead of once per rollout. It covers two sources of duplication. One is the 8–32 GRPO rollouts per prompt. The other is exact-expectation calibration rewards, which need gradient-bearing log-probabilities for all eleven confidence strings after every rollout. The discussion argues that prefix sharing is a change to the computation graph, not an approximation. In a causal transformer the prefix's hidden states don't depend on later tokens, and on the backward pass every branch's gradient sums into one shared trunk, as it would with copies. It also explains why inference-side tricks like RadixAttention, vLLM prefix caching and Hydragen don't carry over to training, since a frozen KV cache has no gradient. It then starts on the mechanics of Prefix Grouper. That method splits attention into a prefix-only pass and a suffix-query pass over prefix plus suffix keys and values, and the episode flags masks and position ids as the place where subtle bugs hide. Listeners implementing GRPO-style objectives will get a clear picture of where the savings come from and why correctness is preserved.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-6-backprop-through-prefix/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2506.05433
+- https://github.com/rrenaud/rlcr-exact</itunes:summary>
+    <itunes:duration>0:17:34</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-6-backprop-through-prefix/audio.mp3" length="13770095" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-6-backprop-through-prefix/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>RLCR background 5/7: Exact Confidence Rewards: Rao-Blackwellizing RLCR Calibration Training</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-5-rao-blackwell-exact</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-5-rao-blackwell-exact/</link>
+    <pubDate>Thu, 03 Dec 2026 15:05:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode explores a variance-reduction trick for training language models to report calibrated confidence with GRPO or PPO. In the RLCR setup, a model picks one of eleven confidence strings and is rewarded with a Brier term. The episode argues that sampling a single confidence per rollout wastes information, because the softmax already gives the probability of every level. It explains REINFORCE baselines and the Rao-Blackwell theorem, and uses the law of total variance to show that summing over all confidence levels cannot increase variance. It also describes a gradient split in which answer tokens are weighted by the expected reward and the confidence tokens get an exact analytic gradient. The discussion places the idea beside Expected Policy Gradients and related work. It also explains why the approach is practical only for small discrete choices with cheaply evaluable rewards, and it flags that the author&#x27;s own measurements complicate the simple variance-reduction story.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-5-rao-blackwell-exact/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-5-rao-blackwell-exact/#quiz</a></p><p>Sources:<br>- <a href="https://rrenaud.github.io/rlcr-exact/">https://rrenaud.github.io/rlcr-exact/</a></p>]]></description>
+    <itunes:summary>This episode explores a variance-reduction trick for training language models to report calibrated confidence with GRPO or PPO. In the RLCR setup, a model picks one of eleven confidence strings and is rewarded with a Brier term. The episode argues that sampling a single confidence per rollout wastes information, because the softmax already gives the probability of every level. It explains REINFORCE baselines and the Rao-Blackwell theorem, and uses the law of total variance to show that summing over all confidence levels cannot increase variance. It also describes a gradient split in which answer tokens are weighted by the expected reward and the confidence tokens get an exact analytic gradient. The discussion places the idea beside Expected Policy Gradients and related work. It also explains why the approach is practical only for small discrete choices with cheaply evaluable rewards, and it flags that the author's own measurements complicate the simple variance-reduction story.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-5-rao-blackwell-exact/#quiz
+
+Sources:
+- https://rrenaud.github.io/rlcr-exact/</itunes:summary>
+    <itunes:duration>0:17:42</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-5-rao-blackwell-exact/audio.mp3" length="13898660" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-5-rao-blackwell-exact/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>RLCR background 4/7: Beating the Base Rate: Benchmarks for LLM Calibration Claims</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-4-simple-baselines</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-4-simple-baselines/</link>
+    <pubDate>Thu, 03 Dec 2026 15:04:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode argues that beating an uncalibrated model proves little, and that a new LLM calibration method should be measured against the cheapest strong alternatives. It separates calibration (stated confidence matching actual accuracy) from ranking (right answers getting higher confidence than wrong ones). It explains why ECE alone can be gamed by a constant base-rate forecaster, and why Brier score and AUROC should be reported alongside it. It also shows that monotone post-hoc fixes like temperature, Platt and isotonic scaling adjust level but never reorder answers. The discussion lays out a ladder of baselines: base rate, token probabilities, verbalized confidence, rescaling, self-consistency and semantic entropy, P(True), linear probes, verifiers and fine-tuning. It then turns to two 2023–24 papers on prompting chat models for their own confidence, covering why RLHF degrades token-probability calibration and what a fair comparison must control.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-4-simple-baselines/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-4-simple-baselines/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2305.14975">https://arxiv.org/pdf/2305.14975</a><br>- <a href="https://arxiv.org/pdf/2306.13063">https://arxiv.org/pdf/2306.13063</a></p>]]></description>
+    <itunes:summary>This episode argues that beating an uncalibrated model proves little, and that a new LLM calibration method should be measured against the cheapest strong alternatives. It separates calibration (stated confidence matching actual accuracy) from ranking (right answers getting higher confidence than wrong ones). It explains why ECE alone can be gamed by a constant base-rate forecaster, and why Brier score and AUROC should be reported alongside it. It also shows that monotone post-hoc fixes like temperature, Platt and isotonic scaling adjust level but never reorder answers. The discussion lays out a ladder of baselines: base rate, token probabilities, verbalized confidence, rescaling, self-consistency and semantic entropy, P(True), linear probes, verifiers and fine-tuning. It then turns to two 2023–24 papers on prompting chat models for their own confidence, covering why RLHF degrades token-probability calibration and what a fair comparison must control.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-4-simple-baselines/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2305.14975
+- https://arxiv.org/pdf/2306.13063</itunes:summary>
+    <itunes:duration>0:16:46</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-4-simple-baselines/audio.mp3" length="13070793" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-4-simple-baselines/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>RLCR background 3/7: Calibration Metrics Toolkit and Guo et al.'s Temperature Scaling</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-3-calibration-basics</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-3-calibration-basics/</link>
+    <pubDate>Thu, 03 Dec 2026 15:03:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode is a primer on the metrics used in neural-network calibration papers, built around Guo et al.&#x27;s &quot;On Calibration of Modern Neural Networks&quot; and its case for temperature scaling. It separates calibration (whether stated confidence matches how often the model is right) from discrimination (whether confidence ranks correct answers above wrong ones). It then explains why ECE, Brier score and AUROC can each mislead on their own. A base-rate forecaster scores near-perfect ECE while being useless. AUROC ignores overconfidence entirely. ECE is also sensitive to binning and sample size, and it is not a proper scoring rule, unlike Brier and log loss. The episode also covers the paper&#x27;s motivating CIFAR-100 comparison, where a 110-layer ResNet is more accurate than LeNet but more overconfident. Its proposed mechanism is that cross-entropy keeps rewarding higher confidence after training examples are already classified correctly, which shows up as test NLL worsening while error improves. Listeners get the background to read calibration results critically, including the caveats about single-model comparisons and why calibration matters for selective prediction and deferral.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-3-calibration-basics/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-3-calibration-basics/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/1706.04599">https://arxiv.org/pdf/1706.04599</a></p>]]></description>
+    <itunes:summary>This episode is a primer on the metrics used in neural-network calibration papers, built around Guo et al.'s "On Calibration of Modern Neural Networks" and its case for temperature scaling. It separates calibration (whether stated confidence matches how often the model is right) from discrimination (whether confidence ranks correct answers above wrong ones). It then explains why ECE, Brier score and AUROC can each mislead on their own. A base-rate forecaster scores near-perfect ECE while being useless. AUROC ignores overconfidence entirely. ECE is also sensitive to binning and sample size, and it is not a proper scoring rule, unlike Brier and log loss. The episode also covers the paper's motivating CIFAR-100 comparison, where a 110-layer ResNet is more accurate than LeNet but more overconfident. Its proposed mechanism is that cross-entropy keeps rewarding higher confidence after training examples are already classified correctly, which shows up as test NLL worsening while error improves. Listeners get the background to read calibration results critically, including the caveats about single-model comparisons and why calibration matters for selective prediction and deferral.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-3-calibration-basics/#quiz
+
+Sources:
+- https://arxiv.org/pdf/1706.04599</itunes:summary>
+    <itunes:duration>0:15:43</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-3-calibration-basics/audio.mp3" length="12283964" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-3-calibration-basics/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>RLCR background 2/7: Why LLMs Hallucinate and Reward Calibration in RLHF</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-2-why-miscalibrated</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-2-why-miscalibrated/</link>
+    <pubDate>Thu, 03 Dec 2026 15:02:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines why a pretrained language model&#x27;s probabilities roughly track reality while the chat model built from it can sound certain about answers that are often wrong. It draws on two papers: one on why language models hallucinate, and one on reward calibration in RLHF. It first explains calibration, expected calibration error and AUC, and why next-token cross-entropy, a proper scoring rule, pushes base models toward honest probabilities. It then covers the evidence that post-training breaks this, including GPT-4&#x27;s MMLU calibration plots and work on semantic calibration. The discussion goes through candidate causes of the breakdown. Reinforcement learning is mode-seeking and collapses the output distribution. Binary grading on benchmarks rewards bluffing over saying &quot;I don&#x27;t know.&quot; The episode also stresses that some hallucination is statistically unavoidable, such as rare facts seen only once in training. Listeners who rely on model confidence, or who run RL on language models, will get a clear account of what to trust and why.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-2-why-miscalibrated/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-2-why-miscalibrated/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2509.04664">https://arxiv.org/pdf/2509.04664</a><br>- <a href="https://arxiv.org/pdf/2410.09724">https://arxiv.org/pdf/2410.09724</a></p>]]></description>
+    <itunes:summary>This episode examines why a pretrained language model's probabilities roughly track reality while the chat model built from it can sound certain about answers that are often wrong. It draws on two papers: one on why language models hallucinate, and one on reward calibration in RLHF. It first explains calibration, expected calibration error and AUC, and why next-token cross-entropy, a proper scoring rule, pushes base models toward honest probabilities. It then covers the evidence that post-training breaks this, including GPT-4's MMLU calibration plots and work on semantic calibration. The discussion goes through candidate causes of the breakdown. Reinforcement learning is mode-seeking and collapses the output distribution. Binary grading on benchmarks rewards bluffing over saying "I don't know." The episode also stresses that some hallucination is statistically unavoidable, such as rare facts seen only once in training. Listeners who rely on model confidence, or who run RL on language models, will get a clear account of what to trust and why.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-2-why-miscalibrated/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2509.04664
+- https://arxiv.org/pdf/2410.09724</itunes:summary>
+    <itunes:duration>0:17:13</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-2-why-miscalibrated/audio.mp3" length="13459376" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-2-why-miscalibrated/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>RLCR background 1/7: Training Language Models to Express Calibrated Confidence with Proper Scoring Rules</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/rlcr-bg-1-the-problem</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/rlcr-bg-1-the-problem/</link>
+    <pubDate>Thu, 03 Dec 2026 15:01:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines why reinforcement learning on checkable answers pushes reasoning models to claim near-total certainty. It cites a released model that says roughly 1.0 on nearly every HotpotQA question while being right under half the time. It explains the difference between calibration (ECE) and ranking (AUROC), and why a constant confidence can look calibrated yet be useless for abstaining, routing to a bigger model, triggering retrieval, or picking the best sample. It then covers two 2025 ICLR 2026 fixes, MIT&#x27;s RLCR and Munich&#x27;s Rewarding Doubt, which add a proper scoring rule to the reward so honest confidence is the best policy. RLCR uses a bounded Brier term, which keeps correctness in charge, and Rewarding Doubt uses a clipped log score. The episode also notes that a proper scoring rule shows what the best policy is but doesn&#x27;t guarantee that noisy RL training reaches it. That caveat is why the variance of the confidence gradient matters.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/rlcr-bg-1-the-problem/#quiz">https://rrenaud.github.io/podcast/episodes/rlcr-bg-1-the-problem/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2507.16806">https://arxiv.org/pdf/2507.16806</a><br>- <a href="https://arxiv.org/pdf/2503.02623">https://arxiv.org/pdf/2503.02623</a><br>- <a href="https://rrenaud.github.io/rlcr-exact/">https://rrenaud.github.io/rlcr-exact/</a></p>]]></description>
+    <itunes:summary>This episode examines why reinforcement learning on checkable answers pushes reasoning models to claim near-total certainty. It cites a released model that says roughly 1.0 on nearly every HotpotQA question while being right under half the time. It explains the difference between calibration (ECE) and ranking (AUROC), and why a constant confidence can look calibrated yet be useless for abstaining, routing to a bigger model, triggering retrieval, or picking the best sample. It then covers two 2025 ICLR 2026 fixes, MIT's RLCR and Munich's Rewarding Doubt, which add a proper scoring rule to the reward so honest confidence is the best policy. RLCR uses a bounded Brier term, which keeps correctness in charge, and Rewarding Doubt uses a clipped log score. The episode also notes that a proper scoring rule shows what the best policy is but doesn't guarantee that noisy RL training reaches it. That caveat is why the variance of the confidence gradient matters.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/rlcr-bg-1-the-problem/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2507.16806
+- https://arxiv.org/pdf/2503.02623
+- https://rrenaud.github.io/rlcr-exact/</itunes:summary>
+    <itunes:duration>0:18:04</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-1-the-problem/audio.mp3" length="14112942" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/rlcr-bg-1-the-problem/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Teaching Language Models to Report Several Answers With Calibrated Confidence</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-11-27-beyond-the-mode</guid>

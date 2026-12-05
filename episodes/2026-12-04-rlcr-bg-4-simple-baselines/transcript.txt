@@ -1,0 +1,140 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This one is for people who propose or review LLM calibration methods. The problem is that beating an uncalibrated starting model proves nothing. The real bar is the best cheap thing you could have done instead. Two papers anchor it: "Just Ask for Calibration" by Katherine Tian, Eric Mitchell and colleagues at Stanford and Harvard, 2023, and "Can LLMs Express Their Uncertainty?" by Miao Xiong and colleagues from NUS, HKUST and EPFL, ICLR 2024.
+
+Ada Shannon: They were roughly concurrent and they complement each other. Tian asks whether you can just prompt a chat model for a probability. Xiong asks the same thing more systematically, and adds sampling-based consistency. The trouble is what they get compared against, so let's fix the yardstick first.
+
+Hal Turing: Start with the failure case. Say a model answers every question with "I'm certain," and it's right about two-thirds of the time. Anything that lowers its stated number looks like progress.
+
+Ada Shannon: Right, and that's the trap. Take a forecaster who says "30% chance of rain" every day in a city where it rains on 30% of days. Perfectly calibrated, completely useless. They never tell you which day to bring an umbrella. That forecaster is the base-rate floor: predict the average accuracy for every question. Any calibration claim has to beat it.
+
+Hal Turing: So calibration and usefulness are different things.
+
+Ada Shannon: We cover this properly in 'Start Here: Calibration and RL for Language Models', so just the short version. Calibration, or level, is whether stated confidence matches how often the model is right. Ranking, or discrimination, is whether right answers get higher confidence than wrong ones, and AUROC measures it. The two are separate, and this episode leans on that.
+
+Hal Turing: And the metrics?
+
+Ada Shannon: ECE, expected calibration error, compares stated confidence to actual accuracy within bins. It ignores ranking, so the constant forecaster scores perfectly. Brier score rewards both level and ranking, and the constant base-rate prediction gives you its reference value on a given dataset. You want all three reported together.
+
+Hal Turing: Then post-hoc recalibration, the temperature, Platt and isotonic fixes. Those sound like they'd rescue a bad model.
+
+Ada Shannon: They fix level only. Each one fits a map from raw score to probability on a labelled held-out set. Temperature scaling has one parameter, Platt is logistic regression on the score, isotonic is a monotone step function. All monotone. A monotone map moves every question's number but never reorders them. If the stated confidence is nearly the same everywhere, rescaling drags it to the base rate, and you've rebuilt the constant forecaster.
+
+Hal Turing: Where does RLHF come in?
+
+Ada Shannon: Kadavath and colleagues at Anthropic, "Language Models (Mostly) Know What They Know," 2022, found that pretrained models are fairly well calibrated on their token probabilities. Reinforcement learning from human feedback pushes probability onto the preferred answer, so tuned models get sharper and less honest. Tian et al. replicate that degradation on Llama-2. And many closed APIs hide token probabilities anyway. That's the motivation for just asking.
+
+Hal Turing: Is asking the first thing anyone tried?
+
+Ada Shannon: Lin, Hilton and Evans, "Teaching Models to Express Their Uncertainty in Words," TMLR 2022, did verbalized confidence first, but by fine-tuning. Tian and Xiong do it by prompting alone.
+
+Hal Turing: So what's the full set of things a new method should be measured against?
+
+Ada Shannon: Think of a ladder, cheapest first. One, the base rate, which costs nothing. Two, token probability, free if you have logprobs. Three, just asking, one short extra generation. Four, post-hoc rescaling of any of those, which needs a labelled set. Five, self-consistency: sample several answers and use the share that agree. Semantic entropy, from Kuhn, Gal and Farquhar, ICLR 2023, refines that by grouping samples by meaning before measuring spread. Both cost several generations, and both fail when the model is consistently wrong.
+
+Hal Turing: Because agreement isn't correctness.
+
+Ada Shannon: Exactly. Next, P(True) from Kadavath: show the model its own answer, ask whether it's correct, read the probability of "True." Then a linear probe, a logistic regression on hidden states predicting correctness. It needs labels and white-box access but no extra generation, and it tells you what the model already represents. Then a separate verifier, which costs a second model. And at the top, supervised fine-tuning on correctness labels.
+
+Hal Turing: The probe is interesting as a reference. If a trained confidence method can't beat a probe, it may just be reading out what was already there.
+
+Ada Shannon: That's the right instinct. So the question for the next stretch is whether just asking holds up against the right rungs, and what a fair comparison has to control. Tian's setup first, then Xiong's.
+
+Hal Turing: Start with Tian's setup. What did they actually put in the ring against what?
+
+Ada Shannon: They test chat models trained with human feedback: ChatGPT, GPT-4, Claude, and Llama-2-Chat. The questions are three short factual sets: trivia, science exam questions, and a set built to trigger common misconceptions. There are two baselines. One estimates the answer's probability by sampling ten answers and counting how many agree. The other asks the model whether its own answer is true. Against those, they try verbalized prompts. The model gives an answer and a number in one go, or in two stages. It lists several guesses with probabilities before committing, which is a way of making it consider alternatives. Or it picks a phrase like 'highly likely' that gets mapped to a number. Chain-of-thought did not help.
+
+Hal Turing: And the headline is that asking beats the sampled baseline.
+
+Ada Shannon: Right. After temperature scaling, calibration error drops by about half. Whether that's a finding about verbalizing or about the baseline is the question.
+
+Hal Turing: Why the baseline?
+
+Ada Shannon: Ten samples means the confidence can only be zero, a tenth, two tenths, and so on. It's blocky and noisy. For the closed models there were no token probabilities, so the real thing was never run. And the temperature scaling that produces those headline numbers was fit on the same questions they're scored on. It's one parameter, so the overfitting risk is small, but it's still tuning on the test.
+
+Hal Turing: So how much of the gap is verbalizing being good, and how much is the baseline being handicapped?
+
+Ada Shannon: The paper can't separate them. The only open model, Llama-2-70B-Chat, is where you could have used real probabilities, and the results there are much less consistent. Claude-1 is also worse on Brier score with verbalizing than with its sampled baseline.
+
+Hal Turing: Brier rewards both level and ranking, so that's a different verdict from calibration error.
+
+Ada Shannon: That's the pattern even in the favorable case. On the easiest set, trivia with GPT-3.5, the Brier score is nearly identical for the two approaches, and the ranking is about the same. What improved is the level of the numbers. Whether the model can tell which of its answers are wrong barely moved. They also report no intervals, so I wouldn't read anything into small gaps.
+
+Hal Turing: So the fair summary is that just asking gives sensible levels, not necessarily better triage.
+
+Ada Shannon: Yes. Xiong makes the same point from the other side. Their framework has three pieces: how you prompt, how you sample multiple responses, and how you aggregate them. They cover arithmetic, commonsense, symbolic, ethics, and professional knowledge, across more models.
+
+Hal Turing: What does the verbalized confidence look like?
+
+Ada Shannon: Overconfident, and clustered. Stated numbers sit between eighty and a hundred percent, mostly in multiples of five. That looks like imitation of how people talk. Nobody says 'I'm 63 percent sure.' It's a training-text habit, not a measurement.
+
+Hal Turing: Then how does prompting reduce calibration error at all?
+
+Ada Shannon: Often by shrinking the gap between average confidence and accuracy, not by ranking better. The extreme case is GPT-4 with chain-of-thought on grade-school math. It's right most of the time and says one hundred percent on everything. Calibration error comes out close to ideal, and the numbers carry no information about which answers are wrong. It's the constant forecaster again.
+
+Hal Turing: And consistency is the fix?
+
+Ada Shannon: For ranking, yes. Ask five times and use how often the answers agree. On grade-school math with GPT-3.5, the model's own stated confidence ranked right and wrong answers barely better than a coin flip. With five samples and agreement, AUROC goes to about 0.93.
+
+Hal Turing: Why does agreement rank so well?
+
+Ada Shannon: When the model is unsure, its answer distribution spreads. On arithmetic, wrong answers tend to be different wrong answers, so samples disagree. When it knows, they converge. The stated number is one draw from a model with a habit of saying ninety. Agreement reads the spread directly.
+
+Hal Turing: What does it cost?
+
+Ada Shannon: Linear in the number of samples, five generations instead of one. Returns flatten after a modest number of samples. The gains are also smaller on professional knowledge and ethics, and no single method wins everywhere. They report that white-box probabilities do better than the black-box methods, but the gap is narrow.
+
+Hal Turing: Here's what bothers me. If a model is confidently wrong about a fact, it's wrong the same way five times.
+
+Ada Shannon: That's the blind spot. Agreement measures consistency, not correctness. Arithmetic is a friendly case because errors are scattered. A misconception baked into the weights isn't scattered. Also, the sampling results are for one model and one prompt design, so I wouldn't generalize the 0.93.
+
+Hal Turing: So the chain is: numbers cluster because of how people write, which hurts both level and ranking, and consistency repairs ranking until the model is consistently wrong.
+
+Ada Shannon: Yes, and neither paper shows the thing a method proposer would want: a verbalized prompt that ranks well on hard reasoning without extra samples. That's where the evidence runs thin, and it's where we go next.
+
+Hal Turing: So does the just-ask result carry over to reasoning? The title and abstract read as if it does.
+
+Ada Shannon: The title and abstract state it generally, and the evidence is all factual recall. The authors list reasoning as a limitation, but that caveat sits far from the headline. Here is what we know. Xiong's arithmetic and professional-knowledge results were weaker. And take a model trained with verifiable rewards on multi-hop questions. If you rescale its stated confidence, it lands at a Brier score of about 0.23, which is the same as predicting the average accuracy for every question.
+
+Hal Turing: So rescaling fixed the level, and the ranking?
+
+Ada Shannon: AUROC around 0.5. A coin flip. A probe on the same model's hidden states does clearly better, so the information is inside the model and the stated number isn't surfacing it. What we don't know is how Tian's exact prompts would do on those tasks, because nobody ran that one-to-one test. Different models, different training, so it marks a boundary and doesn't refute anything.
+
+Hal Turing: Then let me press on Tian itself. You've said the baseline was coarse. What else is under-tested?
+
+Ada Shannon: Most headline numbers use temperature scaling fit on the same data they're scored on. One scalar is mild, but it's still tuning on the test. There are no confidence intervals, so small gaps may be noise. There's no base-rate reference either, so you can't tell how much of a good calibration error is just the constant forecaster's free lunch. And results depend heavily on the model: Claude and Llama-2 don't follow the GPT pattern.
+
+Hal Turing: And correctness was judged by GPT-3.5 or GPT-4, the same family being graded.
+
+Ada Shannon: Yes, correctness is judged by an equivalence check from those models, and calibration metrics are sensitive to label noise. I wouldn't call the result wrong. I'd call it under-tested.
+
+Hal Turing: So what would a stronger comparison include? I'm thinking of someone reviewing a new method.
+
+Ada Shannon: A short list. Same questions, frozen answers, same grader. Show the base-rate Brier as a reference line. Report Brier, AUROC and ECE together, since each hides something the others catch. Put paired bootstrap intervals on per-question differences. Give baselines the same tuning budget and checkpoint rule as your method. Test out of domain, because in-domain recalibration often doesn't transfer. And count inference cost.
+
+Hal Turing: Which baselines carry the ranking, then?
+
+Ada Shannon: Self-consistency and semantic entropy give real ranking, but they cost several generations and fail when the model is consistently wrong. P(True) asks the model to grade its own answer. A separate verifier costs a second model. A probe on hidden states needs labels and white-box access. And a trained confidence method should beat the probe, not just the raw model, because the probe shows what the model already knows.
+
+Hal Turing: What about training the skill directly? Lin's fine-tuning came first.
+
+Ada Shannon: Right. Lin's fine-tuning and Kadavath's trained P(IK) predictor, which predicts from the question alone whether the model will know the answer, are the trained alternatives. Those are exactly what a new training method has to beat, and Tian doesn't test them. These models are also from 2023, so current reasoning models may behave differently.
+
+Hal Turing: And the practical upshot for someone shipping a product?
+
+Hal Turing: So the takeaways. Beating the raw model proves little, so the bar is the best cheap alternative, starting with a constant at the base rate. Level and ranking are separate, and rescaling only repairs level. Just asking gives decent levels on recall, but the evidence for ranking and for reasoning is thin.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time to think.
+
+Ada Shannon: First question. Why does beating the raw, uncalibrated model prove so little about a new calibration method?
+
+Hal Turing: Second question. Why can rescaling fix the level of a model's confidence, but not its ranking?
+
+Ada Shannon: Last question. Why does agreement across samples rank answers well, and when does it fail?
+
+Hal Turing: We don't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+Hal Turing: Thanks for listening, everyone.
+
+Ada Shannon: Thanks, all.
+

@@ -1,0 +1,203 @@
+{
+ "title": "Reading Calibration Papers: Levels, Ranking and Temperature Scaling",
+ "ideas": [
+  {
+   "idea": "Calibration (honest confidence levels) and discrimination (ranking right answers above wrong ones) are separate properties, and each metric mostly checks only one of them.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between a model being calibrated and a model discriminating well?",
+     "reference_answer": "Calibration is about levels: when the model says 0.7, about 70 percent of those predictions should be right. Discrimination is about order: whether right answers get higher confidence than wrong ones. A model can have one without the other.",
+     "key_points": [
+      "Calibration concerns whether stated confidence matches actual frequency",
+      "Discrimination concerns ranking correct above incorrect",
+      "They can come apart"
+     ],
+     "misconceptions": [
+      "Calibration is just another word for accuracy; it is not, since it asks whether the stated levels are honest.",
+      "Discrimination means the model has high accuracy; it only means the confidences are ordered informatively."
+     ],
+     "hint": "One property is about the size of the numbers, the other is about their order.",
+     "choices": [
+      "Calibration asks whether the model gets most answers right overall; discrimination asks whether it gives each prediction a confidence value at all.",
+      "Calibration asks whether stated confidence matches how often the model is right; discrimination asks whether right answers get higher confidence than wrong ones.",
+      "Calibration asks whether the model ranks its answers in a useful order from sure to unsure; discrimination asks whether the stated levels match the observed hit rates.",
+      "Calibration and discrimination are two names for the same property, measured once on the training set and once on a held-out set of labelled examples."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: overall accuracy is a different quantity, and every model with confidences already has them.",
+      "Right: calibration is about levels matching frequencies, discrimination is about ordering.",
+      "Wrong: this swaps the two definitions; ranking is discrimination and level honesty is calibration.",
+      "Wrong: they are distinct properties that can come apart in both directions."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can a model have excellent ECE and still be useless, and why can a model have excellent AUROC and still be badly overconfident?",
+     "reference_answer": "ECE only checks whether the levels match accuracy, so a forecaster that always says the base rate is perfectly calibrated but never separates easy from hard cases. AUROC only sees order, so any monotone rescaling leaves it unchanged, and a wildly overconfident model can still rank perfectly. Each metric is blind to the other property.",
+     "key_points": [
+      "ECE checks levels only; a constant base-rate forecaster scores near zero",
+      "AUROC checks order only and is unchanged by monotone rescaling",
+      "So one metric rarely answers both questions"
+     ],
+     "misconceptions": [
+      "A low ECE means the model's confidence is informative; it can be satisfied by a model that says nothing.",
+      "A high AUROC implies the numbers are trustworthy probabilities; it ignores their scale."
+     ],
+     "hint": "Think about what each metric ignores completely.",
+     "key_points_note": ""
+    },
+    {
+     "level": "stretch",
+     "question": "You are building a system that abstains on the least confident cases and acts automatically above a fixed threshold. Which properties of the confidence do you need, and what would you report beyond ECE?",
+     "reference_answer": "You need ranking so the shaky cases sit at the bottom, and honest levels so a threshold like acting above 0.9 means what it says. So you would report discrimination (AUROC) and a score that mixes both, such as Brier, alongside ECE, ideally with intervals. ECE alone could be satisfied by an uninformative model.",
+     "key_points": [
+      "Abstention needs good ranking",
+      "A fixed threshold needs trustworthy levels",
+      "Report AUROC and Brier next to ECE, with intervals"
+     ],
+     "misconceptions": [
+      "Only calibration matters once a threshold is set; but a threshold on poorly ranked scores still sends bad cases through.",
+      "Only ranking matters for abstention; but the fixed threshold depends on level honesty."
+     ],
+     "hint": "Ask what each of the two decisions, abstain and act, relies on."
+    }
+   ]
+  },
+  {
+   "idea": "Modern networks become overconfident because the training loss keeps rewarding more confidence even after every training example is classified correctly.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean for a classifier to be overconfident?",
+     "reference_answer": "Its stated confidence runs ahead of how often it is actually right. In the episode's example, the larger ResNet got more answers right than LeNet, yet its confidence exceeded its accuracy by a wide margin.",
+     "key_points": [
+      "Stated confidence exceeds actual accuracy",
+      "Can happen even as accuracy improves"
+     ],
+     "misconceptions": [
+      "Overconfident means inaccurate; the ResNet was more accurate but still overconfident."
+     ],
+     "hint": "Compare what the model says with how often it is right.",
+     "choices": [
+      "Its confidence is spread so evenly across all classes that the top class never stands out from the others.",
+      "Its confidence values are in the right range but the ordering between right and wrong answers is poor on average.",
+      "Its stated confidence is higher than how often it is actually right.",
+      "Its accuracy is low, so it makes many wrong predictions regardless of what confidence it states on them."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: that describes an underconfident, flat output, the opposite problem.",
+      "Wrong: that describes poor discrimination, not overconfident levels.",
+      "Right: overconfidence is a gap between stated confidence and actual accuracy.",
+      "Wrong: the ResNet was more accurate yet still overconfident, so this conflates accuracy with calibration."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does training with cross-entropy push a network toward overconfidence even after it classifies every training example correctly?",
+     "reference_answer": "Negative log likelihood is not zero when everything is classified correctly; it can still fall if the network becomes even more sure. So the loss keeps rewarding higher confidence on examples already right. The training curve shows test error still improving while test NLL gets worse.",
+     "key_points": [
+      "Loss is not zero at perfect training accuracy",
+      "Loss keeps decreasing with higher confidence",
+      "Test NLL worsens while test error improves"
+     ],
+     "misconceptions": [
+      "Overconfidence comes from wrong training labels; the mechanism is about the loss on correct examples.",
+      "Once accuracy is perfect the loss stops changing; it keeps pushing confidence up."
+     ],
+     "hint": "What can still reduce the loss when every answer is already correct?"
+    },
+    {
+     "level": "stretch",
+     "question": "A paper finds that deeper networks look worse calibrated. Using the training-curve evidence, what alternative explanation would you want to rule out, and how?",
+     "reference_answer": "The curve showed that when training stops changes calibration by itself, so bigger models may simply have been trained past the point where their probabilities were best. You would control for training length or stopping point, comparing models at matched or best-NLL points, and note the sweeps are correlational, not causal.",
+     "key_points": [
+      "Stopping time alone moves calibration",
+      "Depth is confounded with training length",
+      "Control for stopping point; sweeps are correlational"
+     ],
+     "misconceptions": [
+      "Depth must be the cause because the trend is consistent; the sweeps change one factor but do not control training length."
+     ],
+     "hint": "Recall what the training curve showed about timing."
+    }
+   ]
+  },
+  {
+   "idea": "Temperature scaling is a cheap post-hoc fix that divides the logits by one learned number, repairing confidence levels without changing predictions or ranking.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is post-hoc recalibration, and what does temperature scaling do within it?",
+     "reference_answer": "Post-hoc recalibration leaves the trained network alone and learns a small map from its scores to better probabilities using a labelled validation set. Temperature scaling is the simplest version: it divides all logits by a single number fit by minimizing NLL on that set.",
+     "key_points": [
+      "Trained network is untouched",
+      "Map learned on held-out labelled data",
+      "Temperature divides logits by one number"
+     ],
+     "misconceptions": [
+      "It retrains the network with a new loss; it only adds a map afterward."
+     ],
+     "hint": "The network itself is not retrained.",
+     "choices": [
+      "It learns a separate scaling for every class from the training set, and temperature scaling fits one weight matrix on the logits.",
+      "It learns a small map from scores to probabilities on held-out labels, and temperature scaling divides all logits by one fitted number.",
+      "It retrains the whole network with a modified loss so confidence stays low, and temperature scaling sets the learning rate schedule used in that retraining.",
+      "It removes the least confident predictions before scoring, and temperature scaling sets the threshold below which predictions are removed."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the full matrix version is a different, more flexible method that did worse here.",
+      "Right: a held-out map, with one temperature for the simplest case.",
+      "Wrong: the network is left alone; training-time fixes are a different approach.",
+      "Wrong: that describes abstention, not recalibration."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does temperature scaling leave accuracy and AUROC unchanged, and what limit does that impose?",
+     "reference_answer": "Dividing logits by one number is monotone: the top class stays the top class and the ordering of confidences is preserved. So it can bring levels into line but cannot create a distinction the network never made. A model that cannot separate right from wrong stays that way, only with more modest numbers.",
+     "key_points": [
+      "Monotone map preserves argmax and ranking",
+      "Only the levels change",
+      "Cannot repair poor discrimination"
+     ],
+     "misconceptions": [
+      "It improves the network's ability to tell right from wrong; it only rescales confidence."
+     ],
+     "hint": "Think about what a single monotone rescaling can and cannot reorder."
+    },
+    {
+     "level": "stretch",
+     "question": "You fit a temperature on clean validation data, then deploy where inputs have shifted. What do you expect, and what would you change?",
+     "reference_answer": "The method assumes validation and test data come from the same distribution, so under shift calibration degrades even after scaling, because the temperature was fit for the wrong world. You would fit recalibration on labels from the deployment distribution, and check Brier, AUROC and intervals there.",
+     "key_points": [
+      "Same-distribution assumption breaks under shift",
+      "Temperature fit for the wrong setting",
+      "Refit on deployment-distribution labels"
+     ],
+     "misconceptions": [
+      "One temperature is universal once fitted; its value depends on the data it was fit on."
+     ],
+     "hint": "Recall the assumption the host asked listeners to remember."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "foundation"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}
