@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-07-rb-answer-forcing",
+ "title": "Learning From All-Pass and All-Fail Prompts in RLVR",
+ "summary": "This episode explores how to get useful training signal in reinforcement learning on language models when every sampled response to a prompt passes or fails, leaving GRPO with zero advantage and no policy gradient. It draws on VeriFree, which rewards a reasoning trace by the probability the model assigns to a teacher-forced reference answer, and VinePPO, which estimates the chance of success partway through a solution by sampling several continuations from that point. The discussion explains why VeriFree's reward is a Rao-Blackwellised form of ordinary verifiable-reward RL, keeping the same expected value with no added variance, but only under strict exact-match conditions that break when a checker accepts several forms of an answer. It also takes on the worry that forcing the correct answer could teach models to produce decorative reasoning, which makes it useful for practitioners who want denser rewards without quietly changing what they are optimizing.",
+ "date": "2026-12-07T00:40:00-08:00",
+ "duration": 1105.34,
+ "bytes": 14489897,
+ "sources": [
+  "https://arxiv.org/abs/2505.21493",
+  "https://arxiv.org/abs/2410.01679"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}

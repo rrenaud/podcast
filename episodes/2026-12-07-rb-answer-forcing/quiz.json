@@ -1,0 +1,272 @@
+{
+ "title": "Signal from all-pass and all-fail groups",
+ "ideas": [
+  {
+   "idea": "With a single exact-match correct string, using the probability of the forced reference answer as the reward keeps the RLVR objective and removes the noise from sampling the answer.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In GRPO, why does a prompt give no policy gradient when every response in its group fails?",
+     "reference_answer": "GRPO compares each response's reward with the group's average. If every response gets the same reward, every advantage is zero. That does not mean there is nothing left to learn, only that this group saw no difference.",
+     "key_points": [
+      "GRPO uses the group average as the baseline",
+      "Identical rewards make every advantage zero",
+      "The model may still have something to learn on that prompt"
+     ],
+     "misconceptions": [
+      "The model has nothing left to learn there: a rare success may exist that the group did not sample.",
+      "The failed responses are all pushed down: with the group average as baseline, none is worse than expected."
+     ],
+     "hint": "Think about what each response is being compared against.",
+     "choices": [
+      "The checker cannot score a response unless at least one other response in the group is correct",
+      "The prompt is beyond the model, so the true gradient on it is exactly zero for every possible sample",
+      "The critic network predicts failure for that prompt and so cancels the update",
+      "Each reward equals the group average, so every advantage is zero"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "The checker scores each response on its own against the reference.",
+      "A rare success may exist; this group just did not see it.",
+      "GRPO skips the critic and uses the group average instead.",
+      "Right: with no difference from the baseline, there is nothing to push up or down."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is rewarding the probability of the forced reference answer still the same objective as pass-or-fail RLVR, and what does it gain?",
+     "reference_answer": "For a fixed reasoning trace, the average score of an exact-match checker over sampled answers is the probability of writing the reference answer. Averaging that probability over sampled reasoning gives the original objective. Replacing the sampled answer with its conditional average cannot raise variance.",
+     "key_points": [
+      "The expected binary reward given a trace equals the reference answer's probability",
+      "The equivalence needs one exact correct string",
+      "Noise from drawing the answer is removed",
+      "Noise from sampling the reasoning remains"
+     ],
+     "misconceptions": [
+      "It changes the task because the reward is a fraction: the fraction is the expected value of the binary reward.",
+      "It removes all sampling noise: reasoning traces are still sampled."
+     ],
+     "hint": "Fix one reasoning trace and imagine sampling the answer many times."
+    },
+    {
+     "level": "stretch",
+     "question": "Your checker accepts several written forms of the same answer, but you force only one. What goes wrong, and how would you find out how much forcing actually helps?",
+     "reference_answer": "The true reward is the combined probability of all accepted forms, so forcing one optimizes something narrower. To measure the benefit of forcing, compare it with binary exact-match training with everything else held fixed. Logging the forced probabilities also helps: if they pile up near zero or one, they say about as much as a sample would.",
+     "key_points": [
+      "One forced form is a narrower objective than the combined probability",
+      "The missing control is matched binary exact-match training",
+      "Probabilities near zero or one suggest little noise was removed"
+     ],
+     "misconceptions": [
+      "VeriFree's comparison with its verifier already isolates the effect: that baseline is a learned judge with format and length penalties.",
+      "The equality still holds for any correct form: it assumes a single correct string."
+     ],
+     "hint": "Ask which strings the checker would reward, and what a fair comparison would hold constant."
+    }
+   ]
+  },
+  {
+   "idea": "Forcing the answer adds no new incentive to ignore the reasoning only if the answer-token update stays weighted by the answer's probability.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is meant by decorative reasoning?",
+     "reference_answer": "It is text that looks like a derivation but does not actually determine the answer. The model can still see the question, so nothing in the architecture forces it to use what it wrote.",
+     "key_points": [
+      "It looks like a derivation",
+      "It does not determine the answer",
+      "The model can answer from the question directly"
+     ],
+     "misconceptions": [
+      "It means reasoning that reaches a wrong answer: the issue is whether the answer depends on the text.",
+      "It means extra formatting or politeness: it can look like a real derivation."
+     ],
+     "hint": "Consider whether changing the written steps would change the answer.",
+     "choices": [
+      "Reasoning text that follows each step carefully but arrives at an answer the checker marks as wrong",
+      "Reasoning that tries one approach, says wait, and then switches to another approach",
+      "Reasoning that is padded with formatting and restatements to make the response longer",
+      "Reasoning that looks like a derivation but does not determine the answer"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "A wrong conclusion can still be what drove the answer; the concern is dependence.",
+      "Backtracking can be useful work and may rescue hard problems.",
+      "Padding is a different matter from whether the answer depends on the reasoning.",
+      "Right: the text is there, but the answer does not rest on it."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does keeping the probability weight on the answer tokens matter for whether the model learns to ignore its reasoning?",
+     "reference_answer": "With the weight, the expected push on the reference answer matches what ordinary RLVR already does, and traces that make the answer unlikely count for little. Without the weight, or with a log-probability reward, you optimize a Jensen lower bound, a different objective. Its answer-token push is strongest where the reference was unlikely, such as after reasoning that concluded something else.",
+     "key_points": [
+      "The weighted term matches ordinary RLVR in expectation",
+      "Unweighted or log-probability variants are a different objective",
+      "They push hardest where the reasoning pointed elsewhere"
+     ],
+     "misconceptions": [
+      "Any teacher forcing creates fake reasoning: under exact match, the weighted version adds no new incentive in expectation.",
+      "Keeping the weight guarantees faithful reasoning: it only avoids adding pressure beyond outcome-only reward."
+     ],
+     "hint": "Picture a trace that concludes one number when the reference says another."
+    },
+    {
+     "level": "stretch",
+     "question": "After training with forced answers, how would you check that the reasoning is doing real work, and why not just look at the answer's probability?",
+     "reference_answer": "Truncate or corrupt the reasoning and see whether the answer changes, or plant a hint and check whether the model admits using it. Answer probability is what training optimized, so it is no longer an independent check of confidence or reasoning quality.",
+     "key_points": [
+      "Intervene on the reasoning and watch the answer",
+      "Plant a hint and check whether it is acknowledged",
+      "A trained-on quantity is not an independent measure"
+     ],
+     "misconceptions": [
+      "A high answer probability shows the reasoning is sound: it can rise through priming or by ignoring the reasoning.",
+      "Reading traces to see that they look logical is enough: decorative reasoning also looks logical."
+     ],
+     "hint": "Change something upstream and see what moves."
+    }
+   ]
+  },
+  {
+   "idea": "Dividing by the group's reward spread turns tiny differences between soft rewards into full-sized advantages, on both very hard and very easy prompts.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does group-std normalization do to the rewards in a group?",
+     "reference_answer": "It takes each reward's gap from the group average and divides it by the group's spread. The size of the resulting advantage is therefore relative to how much the group varied.",
+     "key_points": [
+      "Subtracts the group average",
+      "Divides by the group's spread"
+     ],
+     "misconceptions": [
+      "It only subtracts the average: that is the mean baseline without the scaling.",
+      "It drops groups with little variation: that is a separate safeguard."
+     ],
+     "hint": "There are two operations, and the second one changes the scale.",
+     "choices": [
+      "Subtracts the group average from each reward and then divides by the group's spread",
+      "Removes any group whose rewards are all close together, so that it contributes no update at all",
+      "Subtracts the group average from each reward and leaves the size of the gap alone",
+      "Divides each reward by the length of its response"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the division is what rescales small gaps.",
+      "Dropping near-zero groups is a separate fix for hard prompts.",
+      "That is the safer alternative the episode recommends, not std normalization.",
+      "That would be a length normalization, not group-std normalization."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is dividing by the spread especially risky when the reward is a probability on a very hard prompt?",
+     "reference_answer": "If every probability is nearly zero, the spread is tiny, so trivial differences become full-sized advantages. Those differences may reflect surface priming, such as a trace mentioning the right digits, rather than correct reasoning. Leave the scale alone, drop groups where even the best probability is tiny, or mix the binary reward back in.",
+     "key_points": [
+      "A tiny spread inflates trivial differences",
+      "The differences may be priming rather than reasoning",
+      "Fixes: no std division, drop tiny groups, or mix in binary reward"
+     ],
+     "misconceptions": [
+      "The soft reward has already solved the all-fail problem, so any scaling is fine: scaling can manufacture a signal from noise.",
+      "The risk is that updates become too small: they become too large relative to what the differences mean."
+     ],
+     "hint": "Consider what happens when you divide by a very small number."
+    },
+    {
+     "level": "stretch",
+     "question": "On an easy prompt where every trace gives the reference answer a very high probability, what would std normalization do, and what would you do instead?",
+     "reference_answer": "The spread is again tiny, so noise-level differences become full-sized advantages, the mirror image of the hard case. Subtract the mean and leave the scale alone.",
+     "key_points": [
+      "Tiny spread near the top also inflates noise",
+      "It mirrors the hard-prompt failure",
+      "Subtract the mean without rescaling"
+     ],
+     "misconceptions": [
+      "Normalization is only a problem near zero: what matters is the small spread, wherever it sits.",
+      "Inflating the differences helps find rare failures: the large updates do not reflect the real, small gradient."
+     ],
+     "hint": "The problem depends on how spread out the rewards are, not on how high they are."
+    }
+   ]
+  },
+  {
+   "idea": "On easy prompts, failures are better sought by branching at forking tokens and estimating each branch's value than by inserting a hunted-down failed trace into the group.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a forking token?",
+     "reference_answer": "It is a position where the model has more than one live choice and the choice can change the outcome.",
+     "key_points": [
+      "The model has more than one live choice",
+      "The choice can change success or failure"
+     ],
+     "misconceptions": [
+      "Any high-entropy token: a harmless wording choice can have high entropy.",
+      "The first wrong token in a failed trace: a fork is defined by the live choices and their effect on the outcome."
+     ],
+     "hint": "It takes both a real choice and a consequence.",
+     "choices": [
+      "Any position where the model is unsure which word to use, even if every option leads to the same result",
+      "A position with more than one live choice that can change the outcome",
+      "The final token of the reasoning, where the reference answer gets pasted in",
+      "The token with the lowest probability in a response that went on to fail the checker"
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "A harmless wording choice does not affect the outcome.",
+      "Right: there is a real choice and it matters.",
+      "That is the patching point for answer forcing, not a fork.",
+      "A low-probability token need not be what decided the outcome."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is branching at a fork better than finding a failed trace and adding it to the group?",
+     "reference_answer": "An inserted failure is counted like any other group member, which heavily overweights something that rarely happens, and a trace-level penalty blames all the good tokens too. At a fork you keep the model's real prefix, weight branches by their real token probabilities, estimate each branch's value from continuations, and update only at that position.",
+     "key_points": [
+      "An inserted failure is heavily overweighted",
+      "A trace-level penalty smears blame",
+      "Branches are weighted by real token probabilities",
+      "Only the fork position is updated"
+     ],
+     "misconceptions": [
+      "The goal is a bigger push on easy prompts: the goal is a less noisy estimate of a small true gradient.",
+      "Importance weights easily fix the inserted trace: over long traces they are extremely noisy."
+     ],
+     "hint": "Ask how often the failure really happens and which tokens deserve the blame."
+    },
+    {
+     "level": "stretch",
+     "question": "You pick forks by high entropy on passing traces. What kinds of failure could this miss?",
+     "reference_answer": "Entropy can miss a rare bad alternative beside a dominant token, while flagging harmless wording choices. A failure built up over many small choices can slip through, and starting only from passing traces means you never visit doomed prefixes. The gradient is estimated only at the chosen positions, and the sources do not test this fork method.",
+     "key_points": [
+      "Rare alternatives beside a dominant token barely raise entropy",
+      "Failures spread over many choices are missed",
+      "Passing-only prefixes skip doomed ones",
+      "The method is an untested extension"
+     ],
+     "misconceptions": [
+      "VinePPO showed that fork mining works on easy prompts: it estimated values per reasoning step and did not branch at forks.",
+      "Needing no importance weights means the whole gradient is covered: it covers only the chosen positions."
+     ],
+     "hint": "Think about what the selection rule never looks at."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

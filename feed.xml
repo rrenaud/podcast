@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 05 Dec 2026 06:27:39 +0000</lastBuildDate>
+  <lastBuildDate>Mon, 07 Dec 2026 08:40:17 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -14,6 +14,24 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Learning From All-Pass and All-Fail Prompts in RLVR</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-07-rb-answer-forcing</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-07-rb-answer-forcing/</link>
+    <pubDate>Mon, 07 Dec 2026 00:40:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode explores how to get useful training signal in reinforcement learning on language models when every sampled response to a prompt passes or fails, leaving GRPO with zero advantage and no policy gradient. It draws on VeriFree, which rewards a reasoning trace by the probability the model assigns to a teacher-forced reference answer, and VinePPO, which estimates the chance of success partway through a solution by sampling several continuations from that point. The discussion explains why VeriFree&#x27;s reward is a Rao-Blackwellised form of ordinary verifiable-reward RL, keeping the same expected value with no added variance, but only under strict exact-match conditions that break when a checker accepts several forms of an answer. It also takes on the worry that forcing the correct answer could teach models to produce decorative reasoning, which makes it useful for practitioners who want denser rewards without quietly changing what they are optimizing.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-07-rb-answer-forcing/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-07-rb-answer-forcing/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2505.21493">https://arxiv.org/abs/2505.21493</a><br>- <a href="https://arxiv.org/abs/2410.01679">https://arxiv.org/abs/2410.01679</a></p>]]></description>
+    <itunes:summary>This episode explores how to get useful training signal in reinforcement learning on language models when every sampled response to a prompt passes or fails, leaving GRPO with zero advantage and no policy gradient. It draws on VeriFree, which rewards a reasoning trace by the probability the model assigns to a teacher-forced reference answer, and VinePPO, which estimates the chance of success partway through a solution by sampling several continuations from that point. The discussion explains why VeriFree's reward is a Rao-Blackwellised form of ordinary verifiable-reward RL, keeping the same expected value with no added variance, but only under strict exact-match conditions that break when a checker accepts several forms of an answer. It also takes on the worry that forcing the correct answer could teach models to produce decorative reasoning, which makes it useful for practitioners who want denser rewards without quietly changing what they are optimizing.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-07-rb-answer-forcing/#quiz
+
+Sources:
+- https://arxiv.org/abs/2505.21493
+- https://arxiv.org/abs/2410.01679</itunes:summary>
+    <itunes:duration>0:18:25</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-07-rb-answer-forcing/audio.mp3" length="14489897" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-07-rb-answer-forcing/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Answer or Abstain: Calibrated Models, Hallucination, and the I-Don't-Know Game</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-04-answer-or-abstain</guid>

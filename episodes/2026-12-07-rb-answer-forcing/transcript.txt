@@ -1,0 +1,184 @@
+Hal Turing: This episode is AI-generated. It's for people running GRPO or PPO on language models, with an exact reference answer for every prompt. On a hard prompt every rollout can fail, on an easy one every rollout can pass, and either way you may get nothing to learn from. Can we get signal from both without teaching the model something we didn't intend?
+
+Dr. Ada Shannon: Two works help answer that. One is "Reinforcing General Reasoning without Verifiers", by Xiangxin Zhou and colleagues at Sea AI Lab with university collaborators, a 2025 preprint that went to ICLR 2026. It introduces a method called VeriFree. The other is "VinePPO: Refining Credit Assignment in RL Training of LLMs", by Amirhossein Kazemnejad and colleagues at Mila, McGill and elsewhere, from ICML 2025.
+
+Hal Turing: And what ties them together? One is about dropping the verifier, and the other sounds like it's about PPO's internals.
+
+Dr. Ada Shannon: Both ask where you can get a better estimate than one pass-or-fail bit at the end of a response. VeriFree computes the chance of success at the answer step. VinePPO estimates it partway through a solution, by continuing from there several times.
+
+Hal Turing: Start with the bit. What does the ordinary training loop do with it?
+
+Dr. Ada Shannon: This is reinforcement learning with verifiable rewards, or RLVR. The model samples some reasoning and then an answer. A program checks the answer and returns right or wrong. You then raise the probability of responses that did better than a baseline, and lower it for those that did worse. It's still gradient descent on a transformer, except the model generates its own training examples.
+
+Hal Turing: And the baseline is what "expected" means.
+
+Dr. Ada Shannon: Right. PPO usually trains a second network, a critic, to predict it. GRPO, introduced in the DeepSeekMath paper by Zhihong Shao and colleagues at DeepSeek in 2024, skips the critic. It samples a group of responses to the same prompt and compares each with the group's average.
+
+Hal Turing: So if the whole group fails, everyone is exactly average. Same if the whole group passes.
+
+Dr. Ada Shannon: Every advantage is zero, so that prompt contributes no policy gradient. That doesn't mean there's nothing left to learn. An easy prompt may still have a rare failure, and a hard one a rare success. This group just didn't see it.
+
+Hal Turing: For the easy ones, I'd guess you go hunting for the failure. Hard-negative mining, like in retrieval, where you train on the wrong results the model finds most tempting.
+
+Dr. Ada Shannon: That's the instinct. The catch is that a failure you went looking for mustn't be counted as though it turned up naturally. Hold that thought, because the hard prompts have a surprisingly clean move.
+
+Hal Turing: Which is?
+
+Dr. Ada Shannon: Let the model write its own reasoning, up to where it would naturally end. Don't let it sample an answer. Paste in the reference answer, and read off the probability the model assigns to those tokens. That's called teacher forcing, it takes a forward pass, and the probability becomes the reward.
+
+Hal Turing: But my checker says right or wrong, and now the reward is some fraction. Haven't we changed the task?
+
+Dr. Ada Shannon: Fix one reasoning trace and imagine sampling the answer over and over. Sometimes it finishes with forty-two, sometimes forty-one, and forty-two is correct. The checker gives a one when you get forty-two and a zero otherwise. So its average score, given that reasoning, is simply the probability of writing forty-two.
+
+Hal Turing: So instead of flipping the coin and scoring heads or tails, we read the coin's bias.
+
+Dr. Ada Shannon: Yes. Average that over the reasoning the model samples and you have the original RLVR objective, with answer sampling integrated out. Statisticians call this Rao-Blackwellisation: replace a sampled quantity with its conditional average. The expected value stays the same, and the variance can't go up. It's the move behind an exact confidence reward, where you sum over every confidence level the model might state instead of sampling one.
+
+Hal Turing: What does "correct" have to mean for that equality to hold? Because my checker accepts one half written two different ways.
+
+Dr. Ada Shannon: Then it doesn't hold as stated. It needs an exact match with one correct string, including where the answer ends. If several forms count, the true reward is their combined probability. Forcing only one of them optimizes something narrower.
+
+Hal Turing: Was scoring reasoning by the reference answer's likelihood new with VeriFree?
+
+Dr. Ada Shannon: No. LaTRO, from Haolin Chen and colleagues in 2024, already did that, but using the log of the probability. That small-looking difference matters.
+
+Hal Turing: Here's what bothers me. We're pasting the right answer after whatever the model wrote and training on it. Couldn't it learn that the reasoning is optional?
+
+Dr. Ada Shannon: That's the worry about decorative reasoning: text that looks like a derivation but doesn't actually determine the answer. The model can still see the question, so nothing in the architecture forces it to use what it wrote.
+
+Hal Turing: So does forcing the answer teach exactly that?
+
+Dr. Ada Shannon: It depends on precisely how you train on it. The gradient pushes on two things. One is REINFORCE on the reasoning: traces that make the reference answer likelier get reinforced, with that probability as a soft reward. The other is supervised learning on the answer tokens, weighted by the same probability.
+
+Hal Turing: The second one is what worries me. That's directly saying, "After this reasoning, say the right answer."
+
+Dr. Ada Shannon: Ordinary RLVR says it too. Sample answers after one fixed trace, reward the right ones against a constant baseline, and average the updates. You get exactly the same push on the reference answer's probability. Forcing removes the luck. So under exact match it adds no new incentive in expectation.
+
+Hal Turing: Which isn't a promise that the reasoning is faithful.
+
+Dr. Ada Shannon: No. Outcome-only reward already had whatever pressure it had. The trouble comes from variants. Drop the probability weight, or reward the log-probability, and you're averaging logs instead of taking the log of the average. That's a Jensen lower bound, a different objective.
+
+Hal Turing: What does that do to a bad trace?
+
+Dr. Ada Shannon: VeriFree's example, offered as a hypothesis, has reasoning that concludes seven apples when the answer is six. With full weight, you still push it to say six. The answer-token push is strongest where the reference was unlikely, so the model can learn to ignore its reasoning.
+
+Hal Turing: Does anyone optimize that bound deliberately?
+
+Dr. Ada Shannon: Yes. "Beyond Verifiable Rewards", by Yunhao Tang and colleagues, 2025. Their method, JEPO, aims mainly at long-form answers. Whether answers actually decouple from reasoning there is something to check.
+
+Hal Turing: Okay, I keep the weight. Am I safe in GRPO?
+
+Dr. Ada Shannon: Watch group-std normalization: each reward's gap from the group average, divided by the group's spread. If every probability is nearly zero, the spread is tiny, and trivial differences become full-sized advantages. One trace may just have mentioned the right digits.
+
+Hal Turing: So surface priming gets promoted as insight.
+
+Dr. Ada Shannon: Right. Don't divide by the spread, or drop groups where even the best probability is tiny, or mix the pass-or-fail reward back in. Another risky variant is putting the answer in the prompt. Now you're training rationales written after the fact.
+
+Hal Turing: Can't importance weights fix that? Reweight each trace by how likely it was without the hint.
+
+Dr. Ada Shannon: In principle. "Training Chain-of-Thought via Latent-Variable Inference", by Du Phan and colleagues at Google, 2023, treats reasoning as a hidden variable that way. The method is called TRICE. But those weights are very heavy-tailed. Forcing a whole reference trace is different again: off-policy imitation.
+
+Hal Turing: So what does the clean version look like?
+
+Dr. Ada Shannon: VeriFree. Sample reasoning from the current model, keep the probability weight, and compare each trace with the average of the others, without dividing by the spread. Also cut at a safe token boundary, so the pasted answer tokenizes as it would naturally.
+
+Hal Turing: Wouldn't long answers be punished? Every extra token multiplies in another probability.
+
+Dr. Ada Shannon: They would. "RLPR", by Tianyu Yu and colleagues at Tsinghua and collaborators, 2025, averages per token and works to tame reward noise. Useful, but it's no longer the same objective.
+
+Hal Turing: And does the clean version work?
+
+Dr. Ada Shannon: On broad multiple-choice reasoning tests, it lands from level with a model-verifier baseline to about one more question right in a hundred. The smallest model is a tie, and no uncertainty is reported. The baseline is also a small learned judge with format and length penalties, so this doesn't isolate forcing versus sampling.
+
+Hal Turing: Now flip it. My easy problem fails one time in a thousand.
+
+Dr. Ada Shannon: Then nearly every small group passes completely. The true gradient is small, not zero. You want a less noisy estimate of that small thing. At the answer level, raising the reference probability already pushes competitors down. An explicit penalty on the likeliest wrong answer mostly adds a margin.
+
+Hal Turing: I'd be tempted to hunt down a failed trace and drop it into the group.
+
+Dr. Ada Shannon: A small group then counts it like any other member, overweighting it about a hundredfold compared with how often failures really happen. Importance weights over a long trace are extremely noisy, and a trace-level penalty also blames all the good tokens.
+
+Hal Turing: So where should the blame go?
+
+Dr. Ada Shannon: To a forking token, where the model has more than one live choice and the choice can change the outcome. Keep the prefix the model really produced, try the alternatives, and continue each to estimate its value. Update only at that position, weighting branches by their real token probabilities.
+
+Hal Turing: Say the bad branch gets taken one time in twenty. If I force it, I should see a failure within about twenty tries?
+
+Dr. Ada Shannon: Check it against the total. Failures through that branch can't exceed all failures. So once you're on it, it fails at most about one time in fifty. At best you expect about fifty continuations per failure, instead of about a thousand full rollouts.
+
+Hal Turing: So at best a twenty-fold saving, if nearly every failure goes through that fork. And I still have to find it.
+
+Dr. Ada Shannon: Yes. The continuation idea is what VinePPO supports. They restart from partway through a solution, sample continuations, and average the outcomes. That's an unbiased Monte Carlo value, with one advantage per reasoning step.
+
+Hal Turing: Instead of PPO's critic.
+
+Dr. Ada Shannon: Which they found poor at ranking possible next steps. With the larger of their two smallish math models, VinePPO gets about three more competition problems in a hundred right than PPO. Each training step is slower, but it reaches PPO's quality in less total time. They didn't branch at forks or target easy prompts. That's our extension.
+
+Hal Turing: How would I pick the forks?
+
+Dr. Ada Shannon: Entropy is a cheap hint. "Beyond the 80/20 Rule", by Shenzhi Wang and colleagues at Qwen and Tsinghua, 2025, finds that only a small minority of reasoning tokens are high-entropy, and updating just those holds up. "Forking Paths in Neural Text Generation", by Eric Bigelow and colleagues, 2025, resamples to analyze where outcomes split. At a chosen fork, you can also sum over the top tokens exactly and sample the rest, in the spirit of Wouter Kool and colleagues' 2020 sum-and-sample estimators.
+
+Hal Turing: Sum what's cheap. But back on the hard problem, how much noise did summing over the answer really remove?
+
+Dr. Ada Shannon: Only the noise from drawing the answer. If the reasoning nearly fixes the answer, the probability sits close to zero or one and tells you about what a sample would. If good reasoning is rare, you still need lots of traces.
+
+Hal Turing: So log those probabilities. If they pile up at the ends, don't expect much. And differences among the near-zero traces may just be priming.
+
+Dr. Ada Shannon: And VeriFree's comparison can't tell us how much the averaging bought, because the two setups differ in more than answer sampling. The missing control is binary exact-match training with everything else held fixed.
+
+Hal Turing: They also report faster learning, and credit it to lower gradient variance.
+
+Dr. Ada Shannon: Plausibly, but the text we have doesn't measure that variance. So I'm comfortable with "matches the verifier" and much less with "beats it." Their variance theorem is also narrower than the experiment. It assumes one correct string, while their training questions can have several.
+
+Hal Turing: What about a reference that's simply wrong?
+
+Dr. Ada Shannon: In expectation, exact-match RLVR chases the wrong label too. But now every trace feels a graded pull toward it. Whether that gets label errors absorbed faster is open. They also kept very short answers and used a much larger model to filter the data. Long free-form answers remain untested.
+
+Hal Turing: Now the easy side. A risky branch and a safe one might differ by a sliver. Run a few continuations and they all pass.
+
+Dr. Ada Shannon: Usually, yes. You could score each continuation by the reference answer's probability instead, which is graded and has the same expected value under exact match. But does it separate risky branches from safe ones, or just pick up formatting noise? We don't know. Test it against values from many continuations on the same forks.
+
+Hal Turing: And "no importance weights" has fine print?
+
+Dr. Ada Shannon: The prefix has to come from the current policy, and you choose the fork without peeking at which continuations failed. Starting only from passing traces is already a filter, mild on very easy prompts, but you never visit doomed prefixes. And you've estimated the gradient only at the positions you chose.
+
+Hal Turing: So a failure that builds up over many small choices slips through.
+
+Dr. Ada Shannon: Right, and nothing here measures how often one fork is to blame. Entropy can miss it too. A rare bad alternative beside a dominant token barely registers, while a harmless wording choice can light up.
+
+Hal Turing: Suppose I build it anyway. What bites first?
+
+Dr. Ada Shannon: The checker. If it calls one half written as a decimal a failure, you're training formatting, and the forced-answer reward has the same problem. Check equivalence first. Then normalization: on easy prompts, nearly identical high probabilities divided by their tiny spread become full-sized advantages. Subtract the mean and leave the scale alone.
+
+Hal Turing: And if it all works, do I get a more reliable model that's stopped exploring?
+
+Dr. Ada Shannon: That's the risk. "The Surprising Effectiveness of Negative Reinforcement in LLM Reasoning," by Xinyu Zhu and colleagues, 2025, found that training only on failures improved success across both few and many attempts. Mildly encouraging, though it isn't fork mining. A branch that says "wait, try another way" might look wasteful on easy problems and rescue hard ones.
+
+Hal Turing: So watch hard held-out problems and backtracking. And mine at the temperature I'll actually deploy?
+
+Dr. Ada Shannon: Weight failures by their probability under that sampler. A branch that only appears at high temperature may not matter.
+
+Hal Turing: What about whether the reasoning is doing any work?
+
+Dr. Ada Shannon: Measure it. Truncate or corrupt the reasoning and see whether the answer changes. Or plant a hint, as in "Reasoning Models Don't Always Say What They Think," by Yanda Chen and colleagues at Anthropic, 2025, and check whether the model admits using it. And once you've trained on answer probability, don't treat it as an independent confidence check.
+
+Hal Turing: Here's what I'd take to a training run. On hard prompts, force the reference answer, keep the probability weight, and don't divide by the spread. Run the matched binary control. On easy prompts, treat fork branching as an experiment, and check that its values mean something before training on them.
+
+Dr. Ada Shannon: I'd sign that. The equivalence under exact match is established. The fork idea is reasoned, but these sources don't test it.
+
+Hal Turing: Sum where it's cheap, sample the rest, and remember that exactness only covers the step you summed. A strict checker or a bad normalization can still undo it.
+
+Hal Turing: Before we sign off, I have a few questions to check understanding. Pause the episode if you want more time.
+
+Hal Turing: First one. Why does forcing the reference answer keep the same objective?
+
+Dr. Ada Shannon: Next. Why keep the probability weight on the answer tokens?
+
+Hal Turing: Last one. Why branch at a fork instead of adding a failed trace to the group?
+
+Dr. Ada Shannon: We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it.
+
+Hal Turing: Thanks for listening, everyone.
+
+Dr. Ada Shannon: Goodbye.
+
