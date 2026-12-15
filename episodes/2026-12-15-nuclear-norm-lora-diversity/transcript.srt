@@ -1,0 +1,284 @@
+1
+00:00:01,000 --> 00:00:03,399
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:03,399 --> 00:00:46,839
+[Hal Turing] This one is for people who train RL-with-verifiable-rewards LoRA adapters and want an ensemble of them to disagree usefully. The question is whether a nuclear-norm diversity penalty on the weights delivers that, and whether weight space is even the right place to look. We have three sources. The first is our own small replication notes on nuclear-norm diversity for LoRA collections. It's one seed at small scale, and it's not a paper. The other two are Adapter Thickets, from Jonathan Williams and colleagues at Princeton in 2026, and UP-RLHF, from Yuanzhao Zhai and colleagues at the National University of Defense Technology and collaborators, in 2023.
+
+3
+00:00:46,839 --> 00:00:59,399
+[Dr. Ada Shannon] Start with why anyone wants this. A majority vote can only fix mistakes the voters don't share. Eight voters who make the same errors give you one opinion repeated eight times.
+
+4
+00:00:59,399 --> 00:01:08,679
+[Hal Turing] And RLVR makes that worse? Remind me what it is. The reward is a checkable right or wrong, like a math answer compared against the reference.
+
+5
+00:01:08,679 --> 00:01:30,199
+[Dr. Ada Shannon] Yes. GRPO is the usual algorithm. For each problem it samples a group of rollouts and scores them, and it learns from how each rollout did relative to the rest of its group. The effect is sharpening. The policy shifts toward answers it already produces, so its samples start repeating the same mistakes.
+
+6
+00:01:30,199 --> 00:01:35,319
+[Hal Turing] So Adapter Thickets says: don't train one adapter hard on everything.
+
+7
+00:01:35,319 --> 00:02:00,919
+[Dr. Ada Shannon] Right. A thicket is K LoRA adapters, each trained with GRPO on its own disjoint shard of the problems, then combined by majority vote. They compare that against one adapter given the whole budget. Their stated mechanism is that shallowly trained members on different slices keep more dissent. They also show the voters' error correlation rising during single-adapter training.
+
+8
+00:02:00,919 --> 00:02:12,279
+[Hal Turing] Let me pin down some terms. Pass@1 is single-sample accuracy. Coverage is pass@k, meaning whether any of k samples is correct. And rho?
+
+9
+00:02:12,279 --> 00:02:42,759
+[Dr. Ada Shannon] Rho is the average pairwise correlation, across voters, of which problems each one gets wrong. High rho means shared mistakes, so the vote adds little. Hold onto one caveat: rho mixes in problem difficulty, because hard problems are hard for everyone. The other term is the clones control, which is K adapters on the same shard, differing only in random init and sampling seed. Clones are the deliberately homogeneous baseline.
+
+10
+00:02:42,759 --> 00:02:52,119
+[Hal Turing] Now the math. UP-RLHF uses a nuclear norm to keep members apart. I know the Frobenius norm, but not that one.
+
+11
+00:02:52,119 --> 00:03:21,959
+[Dr. Ada Shannon] Build it from singular values. Stack K vectors as rows of a matrix. The singular values say how much independent spread the matrix has along orthogonal directions. If all the rows are parallel, you get one nonzero singular value. If they're mutually perpendicular and equal in length, you get K equal ones. The nuclear norm is the sum of the singular values. The Frobenius norm is the square root of the sum of their squares.
+
+12
+00:03:21,959 --> 00:03:26,759
+[Hal Turing] So why divide one by the other? Why not just maximize the nuclear norm?
+
+13
+00:03:26,759 --> 00:03:52,919
+[Dr. Ada Shannon] Because you could inflate it by making the weights bigger, and that isn't diversity. Double every weight and the nuclear norm doubles, but the ratio doesn't change. The ratio runs from 1, when everything is parallel, to the square root of K, when everything is orthogonal. Divide by root K and you get a score that tops out at 1. You can read it as a soft count of independent directions.
+
+14
+00:03:52,919 --> 00:03:55,079
+[Hal Turing] A soft rank, basically.
+
+15
+00:03:55,079 --> 00:04:08,999
+[Dr. Ada Shannon] Basically. Minimizing the nuclear norm is the classic convex stand-in for low rank, like L1 for sparsity. Here it's flipped, and you maximize the ratio to push toward full spread.
+
+16
+00:04:08,999 --> 00:04:11,159
+[Hal Turing] And LoRA enters where?
+
+17
+00:04:11,159 --> 00:04:48,039
+[Dr. Ada Shannon] LoRA freezes a weight and learns a low-rank update, delta W equals B times A. A starts random. B starts at zero, so the model begins unchanged. UP-RLHF trains an ensemble of reward-model LoRA adapters and penalizes the policy's reward by the ensemble's disagreement, to fight over-optimization of an imperfect reward model. For that penalty to mean anything, members must disagree. So they add a regularizer that maximizes this ratio on the stacked A matrices, in their Eq. 12.
+
+18
+00:04:48,039 --> 00:04:50,119
+[Hal Turing] Is that the same problem as ours?
+
+19
+00:04:50,119 --> 00:05:01,799
+[Dr. Ada Shannon] No, and that's the limitation. Their context is uncertainty estimation in reward modeling, not RLVR voting. We're borrowing their regularizer for a different job.
+
+20
+00:05:01,799 --> 00:05:12,279
+[Hal Turing] Here's what bugs me. LoRA members share a frozen base and only learn small updates. I'd expect them to be more homogeneous than independently initialized full networks.
+
+21
+00:05:12,279 --> 00:05:24,359
+[Dr. Ada Shannon] That's the worry, and it sets up the tension for this episode. A weight-space score can look excellent while behavior stays the same. Whether that happens here is what our replication tests.
+
+22
+00:05:24,359 --> 00:05:28,919
+[Hal Turing] So the score and the behavior might come apart. Let's see what we ran.
+
+23
+00:05:28,919 --> 00:05:40,599
+[Dr. Ada Shannon] It's our own small replication: one training seed, one small model, GRPO on math problems with a checkable answer. Everything below carries that caveat.
+
+24
+00:05:40,599 --> 00:06:03,399
+[Dr. Ada Shannon] Every arm gets the same total rollout budget. The base model is untrained. The single arm is one adapter trained on everything. The thicket is several adapters on disjoint shards. The clones are the same number of adapters on one shared shard. Then we cross the adapter arms with and without the nuclear-norm regularizer.
+
+25
+00:06:03,399 --> 00:06:10,759
+[Hal Turing] Start with the regularizer as UP-RLHF has it, on the stacked A matrices. Does it do anything?
+
+26
+00:06:10,759 --> 00:06:29,800
+[Dr. Ada Shannon] It barely acts. A starts as random noise, and random vectors in a high-dimensional space are already nearly perpendicular. At initialization the A-version score is about 0.98 of its maximum. The regularizer is pushing on something that's already nearly maxed out.
+
+27
+00:06:29,800 --> 00:06:36,120
+[Hal Turing] But even if the score were low, is A the right thing to push on? It's only the input projection.
+
+28
+00:06:36,120 --> 00:06:53,480
+[Dr. Ada Shannon] No, and that's the second problem. The model only sees the product B times A. Two members can have very different A matrices and still produce similar updates, because B can cancel the difference. So A alone is the wrong object.
+
+29
+00:06:53,480 --> 00:06:56,600
+[Hal Turing] So you apply the penalty to the product instead.
+
+30
+00:06:56,600 --> 00:07:30,040
+[Dr. Ada Shannon] That's the delta version. For each layer you take each member's full update, B_k A_k, flatten it, and stack the K of them. The ratio needs only the singular values of that stack. Those are the square roots of the eigenvalues of a K by K Gram matrix, the table of inner products between members' updates. You build that table from small rank-sized blocks, so you never form the giant full-size matrices. The loss is minus lambda times the mean ratio over layers.
+
+31
+00:07:30,040 --> 00:07:32,040
+[Hal Turing] Does that version move anything?
+
+32
+00:07:32,040 --> 00:07:53,080
+[Dr. Ada Shannon] Here's the central result. Even without the regularizer, the delta ratio sits at essentially its maximum. The clones are the cleanest case. Adapters trained on identical data end up with a cosine of about 0.001 between their updates. They're orthogonal in weight space, and nobody arranged it.
+
+33
+00:07:53,080 --> 00:07:57,560
+[Hal Turing] So by the score, the clones are already as diverse as members can be.
+
+34
+00:07:57,560 --> 00:08:20,920
+[Dr. Ada Shannon] Yes. By behavior, though, the error correlation among clone voters is about 0.82. Independent samples from the untrained base, regrouped into voters, give about 0.79. So clones with perpendicular weights err together at least as much as one model sampled repeatedly. Different weights, same function.
+
+35
+00:08:20,920 --> 00:08:23,240
+[Hal Turing] Why is orthogonality so cheap?
+
+36
+00:08:23,240 --> 00:08:45,880
+[Dr. Ada Shannon] Dimension. Pick two random directions in a space with millions of coordinates and they're almost certainly near-perpendicular. A cosine near zero says the updates don't overlap as vectors. It says nothing about whether the functions disagree. So a weight-space score saturates, and then it can't tell homogeneous behavior from diverse behavior.
+
+37
+00:08:45,880 --> 00:08:49,160
+[Hal Turing] Then the benchmark. Did training help at all?
+
+38
+00:08:49,160 --> 00:09:08,120
+[Dr. Ada Shannon] Individual accuracy, pass@1, rose three to six points depending on the arm. That's real, so training did change the members. But the majority vote barely moved. Every arm landed within about a point and a half of the untrained model's own vote over 32 samples.
+
+39
+00:09:08,120 --> 00:09:11,880
+[Hal Turing] Why would the vote not budge if each voter got better?
+
+40
+00:09:11,880 --> 00:09:40,680
+[Dr. Ada Shannon] Think of Yue and colleagues, 2025, 'Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?' Their argument is that RLVR mostly sharpens the policy toward answers the base could already produce. So the single-sample number climbs, because the right answer is sampled more often. But a 32-sample vote from the base already finds that answer, so sharpening has little left to add.
+
+41
+00:09:40,680 --> 00:09:44,200
+[Hal Turing] And the thicket didn't beat the single adapter or the clones.
+
+42
+00:09:44,200 --> 00:10:01,240
+[Dr. Ada Shannon] Right, with a careful reading. The gaps between arms are smaller than the noise, so this shows no detectable benefit from splitting. It doesn't show harm. Adding the delta regularizer changed nothing either, which is what you'd expect if the score was already pinned.
+
+43
+00:10:01,240 --> 00:10:03,639
+[Hal Turing] So what do we actually know?
+
+44
+00:10:03,639 --> 00:10:21,240
+[Dr. Ada Shannon] The weight-space picture is solid. Near-orthogonality is free, and the score saturates. What it means for behavior is where I'd slow down. 0.82 against 0.79 looks like clones behave as one model, but I wouldn't lean on it yet.
+
+45
+00:10:21,240 --> 00:10:23,799
+[Hal Turing] Why not? That looked like the punchline.
+
+46
+00:10:23,799 --> 00:10:46,919
+[Dr. Ada Shannon] Because there's no positive control. Nothing in our run shows that correlation would drop if the members really were diverse. Rho mixes problem difficulty with homogeneity. The base model's own independent samples already sit at 0.79, so 0.82 may be close to the floor that this model and this benchmark allow.
+
+47
+00:10:46,919 --> 00:10:49,319
+[Hal Turing] So what would a control look like?
+
+48
+00:10:49,319 --> 00:11:15,319
+[Dr. Ada Shannon] Members trained on different tasks, or started from different base checkpoints, or sampled at different temperatures. Any of those should be behaviorally different. If rho barely moves for them either, rho is mostly measuring difficulty. If it falls, then 0.82 for clones really means homogeneous. We didn't run that, so the behavioral half of the claim is suggestive, not established.
+
+49
+00:11:15,319 --> 00:11:16,519
+[Hal Turing] And the weight half?
+
+50
+00:11:16,519 --> 00:11:44,279
+[Dr. Ada Shannon] That part is solid. Random high-dimensional updates are near-perpendicular, and the score pins at its maximum. There's a consequence people may miss, though. With the score already at its ceiling, the regularizer had almost nothing to push on at the strength we tried. A stronger setting was queued but not run. So our result shows the loss is flat here. It isn't a fair test of nuclear-norm regularization in general.
+
+51
+00:11:44,279 --> 00:11:50,039
+[Hal Turing] What about thicket against clones? That's the only comparison where disjoint data could matter.
+
+52
+00:11:50,039 --> 00:12:15,319
+[Dr. Ada Shannon] It's one seed, a small slice of problems and few steps per member. The bootstrap intervals on vote accuracy are several points wide, and the gaps between arms are about a point. So we can't say disjoint shards diversify members, and we can't say they don't. It's an underpowered null. Detecting a one-point effect would take many more seeds and a much larger evaluation set.
+
+53
+00:12:15,319 --> 00:12:17,799
+[Hal Turing] Does that contradict Adapter Thickets?
+
+54
+00:12:17,799 --> 00:12:52,279
+[Dr. Ada Shannon] No. Their setup is multi-seed and larger. In it, a single adapter trained hard dragged the vote below the untrained base on three of four models, and splitting avoided much of that loss. In our run the single adapter's vote wasn't below base, so there was no damage for a diversity fix to repair. They also found that early stopping a single adapter matches splitting at small K, and thickets pull ahead at larger K. Our no-effect result at small scale is interesting, but it isn't a contradiction.
+
+55
+00:12:52,279 --> 00:12:58,759
+[Hal Turing] So why would LoRA members be different from ordinary deep ensembles? Those get diversity almost free.
+
+56
+00:12:58,759 --> 00:13:20,439
+[Dr. Ada Shannon] Fort, Hu and Lakshminarayanan, 'Deep Ensembles: A Loss Landscape Perspective', 2019. They show random initialization drops members into different modes in function space. LoRA members share a frozen base, so they share a basin. Their weights can be perpendicular while the functions stay in one mode.
+
+57
+00:13:20,439 --> 00:13:23,319
+[Hal Turing] Fine, so what do we measure instead?
+
+58
+00:13:23,319 --> 00:13:56,839
+[Dr. Ada Shannon] Start with function. Disagreement on the same prompts, or CKA on hidden activations. That's centered kernel alignment, from Kornblith, Norouzi, Lee and Hinton, 2019, a ready-made similarity measure for neural network representations. Then Fisher-weighted update geometry, which asks whether updates differ in directions the loss actually cares about. We proposed that but didn't compute it, so 'weights are the wrong space' is a hypothesis, not a result.
+
+59
+00:13:56,839 --> 00:14:00,039
+[Hal Turing] And for tasks where vote accuracy isn't the goal?
+
+60
+00:14:00,039 --> 00:14:24,839
+[Dr. Ada Shannon] Count distinct correct solutions on tasks with many valid answers, graph problems for instance, using pass@k. And suppress strategies, so members differ in method, not just wording. Majority voting on math may simply be capped by the base model's competence. Where coverage sits well above the vote, diversity has room to pay. Nobody here tested that.
+
+61
+00:14:24,839 --> 00:14:32,119
+[Hal Turing] One more blind spot. We scored only the vote, while UP-RLHF cared about uncertainty.
+
+62
+00:14:32,119 --> 00:14:43,959
+[Dr. Ada Shannon] Right, and we never ran their task. Weight diversity might help calibration or verifier-guided selection even when plain voting doesn't. Our result says nothing about that.
+
+63
+00:14:43,959 --> 00:14:48,119
+[Hal Turing] So what should someone training RLVR LoRA ensembles do?
+
+64
+00:14:48,119 --> 00:15:01,879
+[Dr. Ada Shannon] Don't trust a weight-space diversity metric. If you want a diversity penalty, apply it to function. And watch the vote, not only pass@1, because pass@1 rose for us while the vote stayed put.
+
+65
+00:15:01,879 --> 00:15:18,679
+[Hal Turing] So where I land: a weight-space nuclear-norm score saturates, because independent LoRA members are nearly orthogonal without any push. What we haven't shown is whether disjoint shards ever diversify behavior, or whether a function-space penalty would raise the vote.
+
+66
+00:15:18,679 --> 00:15:25,479
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time to think.
+
+67
+00:15:25,479 --> 00:15:37,199
+[Dr. Ada Shannon] First question. Why does a majority vote gain little when all the voters make the same mistakes?
+
+68
+00:15:37,199 --> 00:15:51,319
+[Hal Turing] Second question. Why do we apply the nuclear-norm penalty to each member's full update, B times A, and not just to the A matrices?
+
+69
+00:15:51,319 --> 00:16:03,599
+[Dr. Ada Shannon] Last question. How can two adapters be orthogonal in weight space and still behave like the same model?
+
+70
+00:16:03,599 --> 00:16:13,359
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+71
+00:16:13,359 --> 00:16:16,159
+[Dr. Ada Shannon] That's the boundary. Thanks for listening.
+

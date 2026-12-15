@@ -1,0 +1,208 @@
+{
+ "title": "Weight-space diversity in LoRA ensembles",
+ "ideas": [
+  {
+   "idea": "A majority vote only helps when voters' errors differ, and RLVR sharpening raises single-sample accuracy without adding that diversity, so pass@1 can rise while the vote stays put.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why does a majority vote gain little when all the voters tend to make the same mistakes?",
+     "reference_answer": "A vote can only fix mistakes the voters do not share. If every voter errs on the same problems, the majority is wrong on those problems too. Eight voters with identical errors amount to one opinion repeated eight times.",
+     "key_points": [
+      "A vote corrects only errors that are not shared",
+      "Shared errors mean the majority is wrong too",
+      "Correlated voters act like a single voter"
+     ],
+     "misconceptions": [
+      "More voters always help, whatever their errors. This is wrong because identical errors are simply repeated.",
+      "A vote helps only if each voter is individually very accurate. Accuracy alone does not help if the mistakes coincide."
+     ],
+     "hint": "Think about what happens on a problem that every voter gets wrong.",
+     "choices": [
+      "Majority voting needs every voter to be individually very accurate, and voters who share mistakes must therefore have been trained with too little reward signal.",
+      "A vote only works when the voters were trained on the same data, so correlated mistakes show the voters were trained on different shards.",
+      "The vote can only correct mistakes the voters do not share, so identical errors just get repeated by the majority.",
+      "Voters that make the same mistakes cancel each other out during counting, which leaves the vote less accurate than any single voter."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the issue is correlation of errors, not low individual accuracy or too little reward signal.",
+      "Wrong: the episode argues for disjoint shards to reduce shared mistakes, so training on the same data does not make a vote work.",
+      "Right: the vote fixes only unshared errors, so shared errors pass straight through to the majority.",
+      "Wrong: shared errors do not cancel. They reinforce each other and leave the vote about as accurate as one voter."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why did single-sample accuracy rise after RLVR training while the majority vote barely moved?",
+     "reference_answer": "RLVR mostly sharpens the policy toward answers the base model could already produce, so the right answer is sampled more often and pass@1 climbs. A 32-sample vote from the untrained base already finds those answers. Sharpening therefore has little left to add to the vote.",
+     "key_points": [
+      "RLVR sharpens toward answers the base already produces",
+      "Sharpening raises single-sample accuracy",
+      "The base model's many-sample vote already captures those answers"
+     ],
+     "misconceptions": [
+      "Training did not change the members. It did change them, since pass@1 rose.",
+      "The vote must have been broken by the regularizer. The regularizer changed nothing here."
+     ],
+     "hint": "Compare the trained model's single sample to the untrained model's 32-sample vote."
+    },
+    {
+     "level": "stretch",
+     "question": "A team reports that RLVR training raised pass@1 for their LoRA members and claims their ensemble is better. What else should they check before believing it?",
+     "reference_answer": "They should compare the ensemble's vote against the untrained base model's own many-sample vote, since pass@1 gains can come from sharpening alone. They should also look at coverage (pass@k) relative to the vote to see whether any headroom exists. A diversity measure on behavior, checked against a positive control, would show whether the members' errors really differ.",
+     "key_points": [
+      "Compare the vote to the base model's own many-sample vote",
+      "Check whether coverage sits above the vote, meaning there is headroom",
+      "Measure behavioral error correlation with a control"
+     ],
+     "misconceptions": [
+      "Higher pass@1 is enough evidence. Here pass@1 rose while the vote did not.",
+      "Only more voters are needed. More voters with shared errors add little."
+     ],
+     "hint": "What did pass@1 do in the episode that the vote did not?"
+    }
+   ]
+  },
+  {
+   "idea": "The nuclear-norm to Frobenius-norm ratio is a scale-free soft count of independent directions among members, and it must be applied to the full update B times A rather than to A alone.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the ratio of the nuclear norm to the Frobenius norm of a stack of member vectors tell you?",
+     "reference_answer": "It acts as a soft count of independent directions among the members. It is lowest when all rows are parallel and highest when they are mutually orthogonal. Because it is a ratio, scaling all the weights up or down does not change it.",
+     "key_points": [
+      "Soft rank, or count of independent directions",
+      "Lowest for parallel rows, highest for orthogonal rows",
+      "Unchanged by overall scale"
+     ],
+     "misconceptions": [
+      "It measures how large the weights are. The ratio cancels scale.",
+      "It measures accuracy differences between members. It measures only geometry of the vectors."
+     ],
+     "hint": "Think about what the singular values of the stacked vectors say about their spread.",
+     "choices": [
+      "A measure of how far each member's weights have moved from the base model, which grows whenever training makes the weights larger overall.",
+      "A scale-free soft count of independent directions among the members, from fully parallel up to fully orthogonal.",
+      "A convex stand-in for low rank like L1 for sparsity, where a higher value means the members are being pushed toward sharing the same direction.",
+      "A measure of how often the members disagree on the same prompts, which rises whenever the vote accuracy of the ensemble improves."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the ratio is scale-free, so making weights larger does not raise it.",
+      "Right: it reads as a soft number of independent directions and is unchanged when weights are rescaled.",
+      "Wrong: minimizing the nuclear norm is the low-rank stand-in, but here the ratio is maximized to push members toward full spread.",
+      "Wrong: it is computed from weights and says nothing directly about behavioral disagreement."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why apply the penalty to each member's full update, B times A, rather than just the A matrices?",
+     "reference_answer": "The model only sees the product B times A, so A alone is the wrong object. Two members can have very different A matrices and still produce similar updates because B can cancel the difference. Also, A starts as random noise and is already nearly maximally spread at initialization, so penalizing it has almost nothing to push on.",
+     "key_points": [
+      "The model only sees the product B times A",
+      "B can cancel differences in A",
+      "A is already near its maximum spread at initialization"
+     ],
+     "misconceptions": [
+      "A is the only trainable part. B is trained too and starts at zero.",
+      "Using A is fine because A fully determines the update. It does not, since B matters equally."
+     ],
+     "hint": "Ask what the network actually computes with the adapter."
+    },
+    {
+     "level": "stretch",
+     "question": "Someone applies the regularizer to the A matrices, sees a score near its maximum, and concludes their members are diverse. What is wrong with that conclusion?",
+     "reference_answer": "Random A matrices are nearly perpendicular at initialization, so the score is near maximum before any training or penalty. The score also ignores B, which can make the actual updates similar. So the number says nothing about whether the members differ in what they compute.",
+     "key_points": [
+      "A is near the maximum score at initialization",
+      "A ignores B, which shapes the real update",
+      "A high score does not show functional difference"
+     ],
+     "misconceptions": [
+      "A high score proves the regularizer worked. It was high before the regularizer did anything.",
+      "The fix is a larger penalty on A. The problem is that A is the wrong object."
+     ],
+     "hint": "What was the score at initialization, before any penalty?"
+    }
+   ]
+  },
+  {
+   "idea": "In high dimensions, independently trained LoRA members are nearly orthogonal in weight space for free, so a weight-space diversity score saturates and cannot distinguish homogeneous from diverse behavior.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean for two adapters' updates to be orthogonal in weight space?",
+     "reference_answer": "It means the two update vectors have a cosine near zero, so they do not overlap as vectors. It is a statement about the geometry of the weights. It does not say whether the two models give different outputs.",
+     "key_points": [
+      "Cosine near zero between update vectors",
+      "A statement about weight geometry",
+      "Not a statement about output behavior"
+     ],
+     "misconceptions": [
+      "Orthogonal weights mean the models answer differently. The episode shows they can still err together.",
+      "Orthogonality needs deliberate effort. In high dimensions it happens almost for free."
+     ],
+     "hint": "Is it a claim about vectors or about outputs?",
+     "choices": [
+      "The two adapters are individually near their maximum pass@1, and their updates are of equal length because the regularizer pushed their sizes to match.",
+      "The update vectors have a cosine near zero, which describes weight geometry and not whether outputs differ.",
+      "The adapters were trained on different shards of data, which guarantees that their updates point in unrelated directions in weight space.",
+      "The two adapters make different mistakes on the benchmark, which shows up as a low error correlation between the voters."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: orthogonality concerns direction, not accuracy or length, and the regularizer did not arrange it.",
+      "Right: it is a statement about the vectors' overlap, not about function.",
+      "Wrong: clones trained on the same shard still ended up orthogonal, so data differences are not required.",
+      "Wrong: error correlation is a behavioral measure, and the episode found clones had high error correlation despite orthogonal weights."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How can LoRA members be orthogonal in weight space and yet behave like the same model?",
+     "reference_answer": "Two random directions in a space with millions of coordinates are almost always near-perpendicular, so orthogonality costs nothing and the score saturates at its maximum. A cosine near zero says nothing about whether the functions disagree. Clones had about 0.001 cosine between updates, yet their error correlation was about 0.82, at least as high as independent samples from the base. LoRA members also share a frozen base and so one basin, unlike randomly initialized deep ensemble members.",
+     "key_points": [
+      "Random high-dimensional vectors are nearly orthogonal for free",
+      "The score saturates, so it cannot separate homogeneous from diverse behavior",
+      "Shared frozen base keeps members in one functional mode"
+     ],
+     "misconceptions": [
+      "The regularizer made the weights orthogonal. They were orthogonal without it.",
+      "Orthogonal weights imply independent errors. The clones' errors were highly correlated."
+     ],
+     "hint": "Think about dimension and about what the cosine leaves out."
+    },
+    {
+     "level": "stretch",
+     "question": "The clones' error correlation was about 0.82 against about 0.79 for the base model's own samples. What control would show whether 0.82 really means homogeneous behavior?",
+     "reference_answer": "A positive control: members that should be behaviorally different, such as ones trained on different tasks, started from different base checkpoints, or sampled at different temperatures. If their error correlation falls clearly below the clones' value, then 0.82 does mean homogeneous. If it barely moves, the measure mostly reflects problem difficulty. The episode did not run this, so the behavioral claim is only suggestive.",
+     "key_points": [
+      "Need members that are known to be behaviorally different",
+      "Compare their error correlation to the clones'",
+      "Little change would mean the measure mostly tracks difficulty"
+     ],
+     "misconceptions": [
+      "0.82 versus 0.79 already proves the clones act as one model. Difficulty alone may set a high floor.",
+      "More clones would settle it. Clones cannot show what correlation looks like for diverse members."
+     ],
+     "hint": "What would a deliberately diverse ensemble look like on this same measure?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "foundation"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

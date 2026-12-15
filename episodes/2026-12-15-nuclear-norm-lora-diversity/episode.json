@@ -1,0 +1,13 @@
+{
+ "slug": "2026-12-15-nuclear-norm-lora-diversity",
+ "title": "Nuclear-Norm Diversity Penalties for Ensembling RLVR LoRA Adapters",
+ "summary": "This episode examines whether a nuclear-norm diversity penalty can make an ensemble of RLVR-trained LoRA adapters disagree usefully, and whether weight space is the right place to measure that. It draws on the Adapter Thickets idea of training adapters with GRPO on disjoint problem shards and combining them by majority vote, and on UP-RLHF's regularizer, which maximizes the ratio of the nuclear norm to the Frobenius norm as a soft count of independent directions. The discussion explains the math and why shared errors limit majority voting. It also defines the key terms: error correlation, coverage, and the \"clones\" control. The episode then turns to a small one-seed replication. In it, the regularizer on the LoRA A matrices barely acts, because random initialization already scores about 0.98 of the maximum. That raises the concern that a weight-space diversity score can look excellent while the models' behavior stays the same. Listeners who build ensembles or care about RL sharpening will find a clear account of why diversity is hard to get from low-rank adapters.",
+ "date": "2026-12-15",
+ "duration": 978.06,
+ "bytes": 12823790,
+ "sources": [
+  "https://arxiv.org/abs/2610.00991",
+  "https://arxiv.org/abs/2401.00243"
+ ],
+ "tags": []
+}
