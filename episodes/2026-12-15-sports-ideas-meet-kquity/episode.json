@@ -1,0 +1,16 @@
+{
+ "slug": "2026-12-15-sports-ideas-meet-kquity",
+ "title": "Building a Trustworthy Win-Probability Model for Killer Queen",
+ "summary": "This episode examines how to build a trustworthy win-probability model for Killer Queen, a ten-player arcade game with three separate win conditions (military, economic and snail), by borrowing from sports analytics. It covers gradient-boosted trees trained on logged games and scored with paired log-loss comparisons. It also covers the VAEP approach to crediting individual actions, and the point that snapshots from one game share a single label, so effective sample size is closer to the number of games than the number of plays. The discussion sorts sports ideas into three groups. Some transferred well, such as a pregame skill rating that plays the role of the NFL point spread. Some failed, including bootstrapped targets. Others are still untested. Listeners get a candid look at which borrowed methods held up on a quirky new test bed. The episode also flags that the source notes are unreviewed and that the evidence from small holdout sets is thin.",
+ "date": "2026-12-15T02:10:00-08:00",
+ "duration": 1047.9,
+ "bytes": 13701036,
+ "sources": [
+  "https://github.com/rrenaud/KQuity",
+  "https://arxiv.org/abs/1802.07127",
+  "https://arxiv.org/abs/2311.03490"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

@@ -1,0 +1,288 @@
+1
+00:00:01,000 --> 00:00:03,399
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:03,399 --> 00:00:47,000
+[Hal Turing] This one is for sports analytics people curious about a strange new test bed, and for game builders who want to borrow from sports. The problem is how to build a trustworthy win-probability model for Killer Queen, a ten-player arcade game, using what sports and esports already know. Our sources are our own unreviewed project notes on KQuity; "Actions Speak Louder than Goals: Valuing Player Actions in Soccer," by Tom Decroos and colleagues at KU Leuven and SciSports, KDD 2019, which introduced VAEP; and "Analytics, have some humility," by Ryan Brill, Ronald Yurko and Abraham Wyner at Penn and Carnegie Mellon, 2025.
+
+3
+00:00:47,000 --> 00:01:06,359
+[Dr. Ada Shannon] One flag up front. KQuity is the host project's own work, and the notes aren't peer reviewed. We're grading our own homework, so skepticism is warranted. VAEP is the template for crediting individual actions, and Brill and Wyner supply the warning about uncertainty.
+
+4
+00:01:06,359 --> 00:01:20,439
+[Hal Turing] Before any of that, the game. Killer Queen is five versus five, Blue against Gold. Each side has a queen and four workers. Why does a sports listener care about the rules? Because there are three ways to win.
+
+5
+00:01:20,439 --> 00:01:48,679
+[Dr. Ada Shannon] Military: kill the enemy queen three times. Economic: fill all twelve berry holes in your hive. Snail: ride the giant snail into your goal. Think of three clocks running at once. One win-probability number has to blend very different kinds of progress. A queen kill can swing it sharply, while berries creep up. Hockey doesn't have that problem, because everything is goals.
+
+6
+00:01:48,679 --> 00:01:51,479
+[Hal Turing] So what is KQuity, concretely?
+
+7
+00:01:51,479 --> 00:02:18,519
+[Dr. Ada Shannon] A win-probability model. After every event it looks at a snapshot of the game, such as eggs, berries, snail position and warrior gates, and outputs the chance Blue wins. It's gradient-boosted trees, a stack of small decision trees, each fixing the previous ones' mistakes. It powers live graphs on HiveMind, and it's a small open-source project trained on hundreds of thousands of logged games.
+
+8
+00:02:18,519 --> 00:02:21,399
+[Hal Turing] Is that the same recipe as the NFL models?
+
+9
+00:02:21,399 --> 00:02:39,399
+[Dr. Ada Shannon] Yes. Lock and Nettleton in 2014 used random forests on NFL plays, and the nflfastR project later moved to boosted trees. Every snapshot gets the final win or loss as its label, and the model learns to output honest probabilities.
+
+10
+00:02:39,399 --> 00:02:41,799
+[Hal Turing] And honesty is how you score it?
+
+11
+00:02:41,799 --> 00:03:19,159
+[Dr. Ada Shannon] Log loss. It scores the probabilities themselves, not just who was favored. Lower is better, and a coin flip scores about point six nine nats. Confidently wrong costs far more than hedging. Many effects in these notes are tiny, so the comparisons are paired: both models are scored on the same games, and the confidence intervals come from resampling whole cabinet-days, because games at the same arcade cabinet on the same day aren't independent. Gains also get expressed as a data multiplier: how much more training data would give the same improvement?
+
+12
+00:03:19,159 --> 00:03:24,039
+[Hal Turing] Now the sports background. Lock and Nettleton's key trick was the point spread?
+
+13
+00:03:24,039 --> 00:03:41,319
+[Dr. Ada Shannon] Yes. The Vegas spread is a pregame strength rating. It matters most at kickoff and fades as the scoreboard absorbs the information. KQuity's analogue is a TrueSkill-style skill rating, computed only from earlier games so no result leaks in.
+
+14
+00:03:41,319 --> 00:03:44,519
+[Hal Turing] VAEP is a different kind of model, though.
+
+15
+00:03:44,519 --> 00:04:10,119
+[Dr. Ada Shannon] Right. VAEP trains two classifiers: the chance a team scores within the next ten actions, and the chance it concedes. An action's value is how much it shifts those two chances. The short window gives a local label, which suits crediting individual actions. The window came from domain knowledge and preliminary experiments, and no sweep is reported.
+
+16
+00:04:10,119 --> 00:04:14,199
+[Hal Turing] The notes also try TD(lambda). What's that?
+
+17
+00:04:14,199 --> 00:04:28,759
+[Dr. Ada Shannon] Instead of training on the final result, you train on a blend of the model's own later predictions and the eventual outcome. That's a bootstrapped target. It's less noisy but biased toward whatever the earlier model believed.
+
+18
+00:04:28,759 --> 00:04:32,199
+[Hal Turing] What does Brill and Wyner add that the other two lack?
+
+19
+00:04:32,199 --> 00:04:59,719
+[Dr. Ada Shannon] A statistical fact that governs everything else. All snapshots in one game share one label, so a play-level dataset is really a game-level dataset. Effective sample size is how many independent observations the data is really worth, and it sits closer to the number of games than the number of plays. Their remedy is a cluster bootstrap: resample whole games, refit, and see what changes.
+
+20
+00:04:59,719 --> 00:05:11,559
+[Hal Turing] So here's the spine. Some sports ideas KQuity rediscovered and profited from: the pregame prior, difficulty-adjusted berry counts, and swapping Blue and Gold as free data.
+
+21
+00:05:11,559 --> 00:05:36,039
+[Dr. Ada Shannon] Some failed to transfer: bootstrapped targets, transformers against trees on counting features, and count-based state tables. And some borrowed ideas are untested, mainly error bars on decisions, per-action player credit, and scene effects like the NHL rink bias. We'll also flag where the evidence is thin, especially the small late-tournament holdouts.
+
+22
+00:05:36,039 --> 00:05:45,719
+[Hal Turing] Let's start with the biggest win. KQuity added one number per game, a pregame skill rating. How is it built, and why would trees need it?
+
+23
+00:05:45,719 --> 00:06:06,039
+[Dr. Ada Shannon] It's a Weng-Lin rating, a TrueSkill-style system, computed only from earlier games. The point is what the game state can't tell you. A snapshot shows eggs, berries and snail position. It doesn't show whether the five people are a tournament lineup or a bar-night lineup. A million game states can't supply that.
+
+24
+00:06:06,039 --> 00:06:09,239
+[Hal Turing] So it's the Vegas spread in the NFL models.
+
+25
+00:06:09,239 --> 00:06:29,639
+[Dr. Ada Shannon] Same job. The nflfastR model multiplies the spread by a time-remaining term, so its weight shrinks as the game goes on. KQuity uses a logistic stack with an exponential time decay, which is essentially that interaction. The rating helps most early, then the scoreboard absorbs what it knew.
+
+26
+00:06:29,639 --> 00:06:31,639
+[Hal Turing] Give me the number that matters.
+
+27
+00:06:31,639 --> 00:06:52,999
+[Dr. Ada Shannon] Five thousand games plus the rating beat a hundred and thirty-one thousand games without it. In the data-multiplier framing, the rating is worth about twenty-six times the training data. That was measured on fourteen thousand seven hundred and sixty-one rated games from 2025, and the gain was concentrated in the first half of a game.
+
+28
+00:06:52,999 --> 00:06:54,519
+[Hal Turing] Where did it not help?
+
+29
+00:06:54,519 --> 00:07:15,399
+[Dr. Ada Shannon] Late tournaments. The teams are evenly matched, so the rating alone is a coin flip. But the rating model still beat the base model there. Told the teams were even, it stopped treating an early lead as proof of a better team. Without a rating, the base model uses 'who's ahead early' as a stand-in for skill.
+
+30
+00:07:15,399 --> 00:07:20,759
+[Hal Turing] So the base model was guessing skill from the scoreboard. Was getting the rating in easy?
+
+31
+00:07:20,759 --> 00:07:38,439
+[Dr. Ada Shannon] No. Per-seat ratings and averaged-worker ratings both raised accuracy but worsened log loss, so the model was overconfident. The same rating gets copied onto hundreds of snapshots that share one outcome, so the trees can memorize 'this lineup won.'
+
+32
+00:07:38,439 --> 00:07:41,719
+[Hal Turing] Is there a transferable idea that worked as cleanly?
+
+33
+00:07:41,719 --> 00:08:10,199
+[Dr. Ada Shannon] Difficulty-adjusted berry counts. It's expected-goals logic. A shot isn't just a shot, and a berry hole isn't just a hole, because some are much harder to fill. Per map, they estimated how long the last empty hole takes to fill and weighted the counts by that. It helped on tournament, competitive and casual games alike. Replacing the raw counts with the adjusted ones didn't help, so they have to sit alongside each other.
+
+34
+00:08:10,199 --> 00:08:15,239
+[Hal Turing] Now the one that failed. TD(lambda), the bootstrapped targets.
+
+35
+00:08:15,239 --> 00:08:35,239
+[Dr. Ada Shannon] At five thousand games it was worth about two and a half times the data. By eighty thousand it was worth nothing, and at the largest size it was slightly worse. The mechanism is that it trades outcome noise for the value model's own bias. Noise averages away with data. Bias doesn't.
+
+36
+00:08:35,239 --> 00:08:38,199
+[Hal Turing] So it was only ever a small-data trick?
+
+37
+00:08:38,199 --> 00:08:58,839
+[Dr. Ada Shannon] Partly. Some of the early win was regularization. The fixed-size baseline was too big for small data, and soft targets calmed it. Once capacity was tuned, most of the gain vanished. An underconfident value model also compounds, because each bootstrapping round pulls targets toward fifty percent.
+
+38
+00:08:58,839 --> 00:09:04,039
+[Hal Turing] Then why does VAEP use a short horizon? Isn't that the same smoothing?
+
+39
+00:09:04,039 --> 00:09:28,199
+[Dr. Ada Shannon] Not really. VAEP asks how much one action changed the odds of a goal soon after. A short window pins credit to the action that caused it, which a final result can't do. It isn't trying to predict who wins better. And the hockey deep-RL work trained on only about a thousand games, which is exactly the regime where TD helps.
+
+40
+00:09:28,199 --> 00:09:30,599
+[Hal Turing] And the drift test? What did it show?
+
+41
+00:09:30,599 --> 00:09:45,639
+[Dr. Ada Shannon] A calibrated probability shouldn't move predictably over the next few seconds. TD smoothing fixed the undervalued egg lead. A two-warrior lead stayed overvalued, which points at missing player skill that smoothing can't supply.
+
+42
+00:09:45,639 --> 00:09:50,759
+[Hal Turing] Skill again. What about neural models? Did transformers do better than trees?
+
+43
+00:09:50,759 --> 00:10:17,399
+[Dr. Ada Shannon] They didn't. A transformer over the event stream plateaued below the boosted trees. The signal is counts: eggs, berries, snail position. Trees are handed those counts, and attention has to rebuild them from raw events. The CS:GO benchmark ESTA from Xenopoulos and colleagues found something similar: set-based neural models didn't beat vector models on aggregated features.
+
+44
+00:10:17,399 --> 00:10:22,119
+[Hal Turing] But they also built a worker-formation table, and the trees loved it.
+
+45
+00:10:22,119 --> 00:10:45,559
+[Dr. Ada Shannon] They leaned on it heavily, and it added nothing out of sample. It re-encoded what the trees already knew. Importance inside a model isn't evidence of value outside it. The berry difficulty feature added new information, and the table didn't. A side note: CatBoost beat LightGBM, at much higher training cost, and it's now preferred.
+
+46
+00:10:45,559 --> 00:10:47,879
+[Hal Turing] Is there a cheap win in there somewhere?
+
+47
+00:10:47,879 --> 00:11:13,320
+[Dr. Ada Shannon] Symmetry. SPADL, the VAEP paper's action language, flips every action so the possessing team always attacks left to right. KQuity swaps Blue and Gold instead. The swapped copies matched the log loss of twice the real data, and predictions became more consistent under the swap. The gap is tiny and the notes give no interval.
+
+48
+00:11:13,320 --> 00:11:17,640
+[Hal Turing] Last piece. Is the model's win probability even well behaved?
+
+49
+00:11:17,640 --> 00:11:33,400
+[Dr. Ada Shannon] There's a martingale check. A calibrated probability's swings should be about the size its own uncertainty implies. KQuity comes out near that. HiveMind's older built-in model overreacted and then drifted back toward fifty percent.
+
+50
+00:11:33,400 --> 00:11:40,280
+[Hal Turing] Let me push on the headline. The rating is worth twenty-six times the data. Does that hold for every kind of game?
+
+51
+00:11:40,280 --> 00:12:17,800
+[Dr. Ada Shannon] The notes do split it, and the gain shrinks. On games where most seats are logged in, or tournament lineups are known, log loss drops by about five hundredths of a nat. On partially logged-in games it's only about one hundredth, because empty seats get each cabinet's generic unknown-player rating. Across all logged-in games, most of which have only one to four logins, the gain is about nine thousandths. So the twenty-six-times figure is for rated games. For casual cabinet traffic the rating is worth much less, and for fully anonymous games it's worth nothing.
+
+52
+00:12:17,800 --> 00:12:19,320
+[Hal Turing] And the million-game number?
+
+53
+00:12:19,320 --> 00:12:45,960
+[Dr. Ada Shannon] That's an extrapolation: a power-law fit pushed far past the sizes they trained. The asymptote comes from the same curve, and the notes give no interval on it. A different functional form could turn a million into a few hundred thousand, or into never, and the notes can't settle which. The measured comparison, five thousand games with the rating beating a hundred and thirty-one thousand without, is much firmer.
+
+54
+00:12:45,960 --> 00:12:50,280
+[Hal Turing] Same question for the TD result. What exactly got rejected?
+
+55
+00:12:50,280 --> 00:13:33,080
+[Dr. Ada Shannon] Two things. First, most of the early gain vanished once the baseline's capacity was tuned, so the first headline was partly an artifact. Second, the deciding rungs are small: the intervals are about four to six ten-thousandths of a nat, and the eighty- and hundred-and-sixty-thousand-game sizes had only one seed each. The direction is consistent, but the large-scale numbers are thin. The reading that VAEP's short horizon is really about credit assignment is also an interpretation. It fits VAEP's design and our result, but nobody tested it head to head, and VAEP itself reports no sweep over the horizon.
+
+56
+00:13:33,080 --> 00:13:37,000
+[Hal Turing] So how much should anyone trust the pile of tiny effects?
+
+57
+00:13:37,000 --> 00:14:15,240
+[Dr. Ada Shannon] Cautiously. Many differences are a tiny fraction of a nat, and the late-tournament holdouts are small. The notes record their own reversal: 'smaller, cleaner training sets are better' held on a small tournament holdout and failed on thousands of fresh games. The same lack of power cuts the other way, since a 'neutral' verdict, like the formation table, may be an effect the intervals can't see. And the source is our own notes. VAEP has the mirror problem: its player rankings are validated against market values and anecdotes, because no ground truth exists.
+
+58
+00:14:15,240 --> 00:14:19,480
+[Hal Turing] Fine. What do we do next, starting with the one you flagged earlier?
+
+59
+00:14:19,480 --> 00:14:45,320
+[Dr. Ada Shannon] Error bars on decisions. KQuity computes the minimum fight-win chance that makes a fight worth taking, from differences of model outputs, and reports no uncertainty on it. A difference of two probabilities is noisier than either one. Brill and Wyner resampled whole games and refit, and many fourth-down calls flipped. They say the data is worth roughly half what it looks like.
+
+60
+00:14:45,320 --> 00:14:50,520
+[Hal Turing] But KQuity has far more games than the NFL. Wouldn't the flips mostly disappear?
+
+61
+00:14:50,520 --> 00:15:21,720
+[Dr. Ada Shannon] Some would. But the effective sample still sits between the number of games, a couple hundred thousand, and the number of snapshots, tens of millions, and much closer to the game count for rare situations like a particular fight on a particular map. We don't know how many recommendations flip, because nobody has run the bootstrap. The cheap first step is to apply it, or reuse the existing multi-seed ensembles, on the fight threshold, lockout value and berry-slot choices.
+
+62
+00:15:21,720 --> 00:15:24,920
+[Hal Turing] What about VAEP-style player credit?
+
+63
+00:15:24,920 --> 00:15:45,080
+[Dr. Ada Shannon] Lineups never change within a game, so plus-minus collapses into the game-level rating. But every event has a known actor, so you can attribute win-probability changes to that player, shrink by role and map, and check whether credit predicts future results. And it would be descriptive, not causal.
+
+64
+00:15:45,080 --> 00:15:48,200
+[Hal Turing] And the scene effect, the rink-bias idea?
+
+65
+00:15:48,200 --> 00:16:14,440
+[Dr. Ada Shannon] NHL rinks record events differently enough to bias player metrics. In our data, one scene's games hurt predictions elsewhere on every seed, yet look average to the quality filter. That's suggestive of a recording difference, but the notes haven't tested it. One more untried transfer: feed the rating as an offset so the trees model only the residual, and see whether the two-warrior miscalibration goes away.
+
+66
+00:16:14,440 --> 00:16:25,560
+[Dr. Ada Shannon] Get the pregame prior right first, tune the baseline before crediting a trick, treat feature importance as a hint, and report decision quantities with intervals.
+
+67
+00:16:25,560 --> 00:16:37,640
+[Hal Turing] So the rating is a large, measured win, and bootstrapped targets help mainly when data is small. Before we sign off, I have a few questions to check understanding. Pause the episode if you want more time.
+
+68
+00:16:37,640 --> 00:16:52,080
+[Dr. Ada Shannon] First one. Why does the skill rating help most early in a game, and why did it still help in late tournaments where it alone was a coin flip?
+
+69
+00:16:52,080 --> 00:17:03,800
+[Hal Turing] Next. Why did bootstrapped TD targets help with small data, but fade away as the data grew?
+
+70
+00:17:03,800 --> 00:17:15,680
+[Dr. Ada Shannon] Last one. How does a cluster bootstrap work, and why does it give fairer error bars on decisions?
+
+71
+00:17:15,680 --> 00:17:24,800
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer, gives you an easier question if you're stuck, and a harder one if you get it right.
+
+72
+00:17:24,800 --> 00:17:25,920
+[Hal Turing] Thanks for listening.
+

@@ -1,0 +1,273 @@
+{
+ "title": "KQuity: what sports models taught a win-probability model",
+ "ideas": [
+  {
+   "idea": "A pregame skill rating gives the model information the game snapshot cannot, which is who is playing, much as the Vegas spread does in NFL models.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does a pregame skill rating tell the model that a snapshot of eggs, berries and snail position does not?",
+     "reference_answer": "The snapshot shows the state of the game but not who the five players are, such as a tournament lineup or a bar-night lineup. The rating supplies that missing strength information, computed only from earlier games. It plays the role the Vegas spread plays in NFL models.",
+     "key_points": [
+      "Snapshot shows state, not player strength",
+      "Rating is built only from earlier games",
+      "Analogous to the Vegas spread"
+     ],
+     "misconceptions": [
+      "The rating encodes the current score, but the snapshot already contains that.",
+      "The rating is computed after the game ends, which would leak the result; it is built only from earlier games."
+     ],
+     "hint": "Ask what is invisible in a single frame of the game.",
+     "choices": [
+      "Which of the three win conditions each team is most likely to pursue, based on how those lineups have played in the past",
+      "How far each side has progressed toward its economic win, which the snapshot already records in the berry count",
+      "How strong the teams are, which the board state cannot show because it only records eggs, berries and snail position",
+      "The eventual outcome of the current game, summarized from the results of the same players' most recent matches"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the rating is a strength estimate, not a prediction of which win condition a team will chase.",
+      "Wrong: berry progress is already in the snapshot, so the rating adds nothing there.",
+      "Right: the snapshot shows the state of play but not who is playing, and the rating fills that gap.",
+      "Wrong: the rating uses only earlier games and does not know the outcome of this one, since that would leak the result."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the rating help most early in a game, and why did the rating model still beat the base model in late tournaments where it alone was a coin flip?",
+     "reference_answer": "Early on the scoreboard has absorbed little information, so the prior carries a lot. Later the state itself reveals who is better, so the rating fades, as with the spread times a time-remaining term. In late tournaments the teams are even, so the rating model knows an early lead is not proof of a better team. The base model, lacking a rating, treats 'who is ahead early' as a stand-in for skill.",
+     "key_points": [
+      "Prior matters most when the scoreboard says little, then fades",
+      "Rating tells the model the teams are evenly matched",
+      "Base model infers skill from early lead and so misreads leads"
+     ],
+     "misconceptions": [
+      "The rating helps equally throughout a game; in fact its gain is concentrated early.",
+      "The rating won late tournaments by predicting winners; it was a coin flip there and helped by stopping the model overreading leads."
+     ],
+     "hint": "Consider what the base model uses to guess skill when it has no rating.",
+     "misc_note": ""
+    },
+    {
+     "level": "stretch",
+     "question": "The rating's gain is about 0.026 nats of log loss on rated games but about 0.009 across all logged-in games. Why the difference, and what does it imply for casual cabinets?",
+     "reference_answer": "Most logged-in games have only one to four logins. Empty seats are rated as each cabinet's generic unknown player, which carries little information, so the rating knows little about who is playing. The gain is largest on games where most seats are logged in or tournament lineups are known. For casual or fully anonymous traffic, the rating adds little or nothing, so the twenty-six-times-data figure applies to rated games only.",
+     "key_points": [
+      "Most logged-in games have few logins",
+      "Unknown seats get a weak per-cabinet rating",
+      "Headline multiplier applies to rated games, not casual traffic"
+     ],
+     "misconceptions": [
+      "The gain is the same everywhere; it shrinks sharply with fewer logins.",
+      "The notes never split the gain; they did, by login count and game type."
+     ],
+     "hint": "Think about what the rating knows about a seat with no login.",
+     "misc_note": ""
+    }
+   ]
+  },
+  {
+   "idea": "Bootstrapped TD(lambda) targets trade outcome noise for the value model's own bias, so they help only at small data sizes, partly as regularization.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a bootstrapped TD(lambda) target, compared with training on the final result?",
+     "reference_answer": "Instead of labeling every snapshot with the final win or loss, you label it with a blend of the model's own later predictions and the eventual outcome. This is less noisy but biased toward whatever the earlier model believed.",
+     "key_points": [
+      "Blend of own later predictions and final outcome",
+      "Less noisy",
+      "Biased toward earlier model's beliefs"
+     ],
+     "misconceptions": [
+      "It uses extra labeled data from other games; it reuses the model's own predictions.",
+      "It removes bias; it reduces noise but adds bias."
+     ],
+     "hint": "Where does the label come from besides the final result?",
+     "choices": [
+      "A label taken only from the next few seconds of the game, which the notes borrowed directly from the hockey and soccer models and which discards the final result entirely",
+      "A label that blends the model's own later predictions with the eventual outcome, giving softer but self-influenced targets",
+      "A label built from an ensemble of independent models trained on other arcades, which removes the bias of any single model",
+      "A label that weights each snapshot by how hard the berry holes are to fill, so harder positions count for more"
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: a short-window label is VAEP's approach, and TD still uses the final outcome in its blend.",
+      "Right: the target mixes the model's later predictions with the real outcome.",
+      "Wrong: the targets come from the same model's own later predictions, not independent models, so bias is not removed.",
+      "Wrong: weighting by berry difficulty belongs to the adjusted berry counts, not to TD targets."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why did TD help at small data sizes but fade to nothing, then slightly worse, at large sizes?",
+     "reference_answer": "TD trades outcome noise for the value model's own bias. Noise averages away as data grows, but bias does not, so the benefit shrinks and then reverses. Some of the early win was also regularization, because the fixed-size baseline was too big for small data, and most of the gain vanished once capacity was tuned.",
+     "key_points": [
+      "Trades noise for bias",
+      "Noise shrinks with data, bias doesn't",
+      "Part of the early gain was regularization of an oversized baseline"
+     ],
+     "misconceptions": [
+      "TD stopped working because there was too little data; it stopped helping because there was more.",
+      "TD was proven useless; the claim is about this data volume and an untuned baseline."
+     ],
+     "hint": "Which of the two, noise or bias, shrinks as you add games?"
+    },
+    {
+     "level": "stretch",
+     "question": "A team with only about a thousand games builds a model. Should they expect TD targets to help, and what should they check before crediting TD?",
+     "reference_answer": "Probably yes, since a thousand games is the small-data regime where TD helped, as in the hockey deep-RL work. But they should first tune the baseline's capacity, because much of the early gain was regularization that a smaller or better-tuned model could provide. They should also remember the result is about data volume, not a law of the sport.",
+     "key_points": [
+      "Small-data regime favors TD",
+      "Tune baseline capacity before crediting TD",
+      "Result is about data volume, not the sport"
+     ],
+     "misconceptions": [
+      "TD never helps; it did help at small sizes.",
+      "TD would help at any size, since it reduces noise; bias keeps it from helping at large sizes."
+     ],
+     "hint": "Compare their data size to where the crossover happened, and ask what else could explain the gain."
+    }
+   ]
+  },
+  {
+   "idea": "Because all snapshots in a game share one label, effective sample size is closer to the number of games than plays, so decision quantities need cluster-bootstrap error bars.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why is a dataset of many plays really more like a dataset of games?",
+     "reference_answer": "All snapshots from one game share the same final label, so they are not independent observations. The effective sample size is how many independent observations the data is really worth, and it sits closer to the number of games than the number of plays.",
+     "key_points": [
+      "Snapshots in a game share one label",
+      "Not independent observations",
+      "Effective sample size near game count"
+     ],
+     "misconceptions": [
+      "More snapshots per game means more independent evidence, but they repeat the same outcome.",
+      "Effective sample size equals the number of plays."
+     ],
+     "hint": "Think about the label, not the features.",
+     "choices": [
+      "Snapshots within a game are too similar to each other in their features, such as eggs and berries, to be useful for training even if their labels differed across the game",
+      "Plays near the end of a game are weighted more heavily by the model, so the later plays dominate the effective count",
+      "Games at the same cabinet are always played by the same ten players, so the number of plays is automatically inflated by repeat lineups",
+      "Every snapshot from a game carries the same final win or loss, so they are not independent pieces of evidence"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the issue is the shared label, not that the features are too similar to be useful.",
+      "Wrong: nothing in the episode says late plays dominate the effective count.",
+      "Wrong: the notes cluster by cabinet-day for resampling but the core point is the shared per-game label, not fixed lineups.",
+      "Right: one shared label per game means snapshots are heavily dependent."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How does a cluster bootstrap work, and why does it give a fairer picture of uncertainty on decision quantities?",
+     "reference_answer": "You resample whole games, refit the model, and see what changes. Because whole games are the unit, the resampling respects the dependence among snapshots, so the noise in a difference of two probabilities is not understated. Brill and Wyner found many fourth-down calls flipped this way, implying the data is worth roughly half what it looks like.",
+     "key_points": [
+      "Resample whole games and refit",
+      "Respects dependence within games",
+      "Reveals that decisions can flip"
+     ],
+     "misconceptions": [
+      "Resampling individual plays gives the same answer, but it ignores shared labels and understates uncertainty.",
+      "A difference of two probabilities is no noisier than one; it is noisier than either."
+     ],
+     "hint": "The unit being resampled should match the unit that is independent."
+    },
+    {
+     "level": "stretch",
+     "question": "KQuity has far more games than the NFL. Would applying the bootstrap to its fight-win threshold still be worthwhile, and what would you do?",
+     "reference_answer": "Yes. Some flips would disappear with more games, but the effective sample still sits closer to the game count than the play count, and nobody has run the bootstrap, so how many recommendations flip is unknown. A cheap first step is to apply it, or reuse the existing multi-seed ensembles, to the fight threshold, lockout value and berry-slot choices.",
+     "key_points": [
+      "More games help but don't remove the issue",
+      "Number of flips is unknown until tested",
+      "Use the bootstrap or existing multi-seed ensembles on decision quantities"
+     ],
+     "misconceptions": [
+      "With so many games error bars are unnecessary; the effective sample is still game-level.",
+      "The notes show how many recommendations flip; nobody has run it."
+     ],
+     "hint": "Ask whether more games removes the dependence or only shrinks it."
+    }
+   ]
+  },
+  {
+   "idea": "A feature's importance inside a model is not evidence of value outside it; the worker-formation table was heavily used by the trees but added nothing out of sample, unlike difficulty-adjusted berry counts.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does a difficulty-adjusted berry count borrow from expected-goals thinking?",
+     "reference_answer": "A shot isn't just a shot, and a berry hole isn't just a hole, since some are much harder to fill. They estimated per map how long the last empty hole takes to fill and weighted the counts by that. It helped across tournament, competitive and casual games when added alongside the raw counts.",
+     "key_points": [
+      "Not all berry holes are equally hard",
+      "Counts weighted by estimated fill time per map",
+      "Added alongside raw counts"
+     ],
+     "misconceptions": [
+      "It replaces raw counts, but replacing them did not help.",
+      "It estimates player skill; it measures map difficulty."
+     ],
+     "hint": "Which part of the board differs from hole to hole?",
+     "choices": [
+      "Counting progress by how hard each hole is to fill, since some holes are much harder than others",
+      "Counting how many berries a team would be expected to fill given its pregame rating, and subtracting the actual count",
+      "Replacing the raw berry counts with a skill-weighted score for each worker, so strong players' berries count for more",
+      "Counting each berry equally but discounting berries scored early in the game, because early berries tell the model less about who will win"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: it weights counts by how hard the remaining holes are to fill on that map.",
+      "Wrong: the adjustment does not use the rating or an expected-versus-actual gap.",
+      "Wrong: it is a map-level difficulty weighting, not a per-player skill score, and it sits alongside the raw counts.",
+      "Wrong: the adjustment is about hole difficulty, not about when a berry was scored."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why did the worker-formation table look important to the trees yet add nothing out of sample, while berry difficulty did help?",
+     "reference_answer": "The formation table re-encoded information the trees already had, so they leaned on it without gaining anything new. The berry difficulty feature supplied genuinely new information. So importance inside a model is not evidence of value outside it.",
+     "key_points": [
+      "Formation table was redundant",
+      "Berry difficulty added new information",
+      "Importance is a hint, not evidence"
+     ],
+     "misconceptions": [
+      "High importance means a feature improves held-out performance; here it did not.",
+      "The table was harmful; it was neutral out of sample."
+     ],
+     "hint": "Ask whether the feature carried anything the model lacked."
+    },
+    {
+     "level": "stretch",
+     "question": "The formation table was judged 'neutral'. Why might that verdict itself be shaky, and how would you firm it up?",
+     "reference_answer": "Many differences are a tiny fraction of a nat and the holdouts are small, so a neutral verdict may be a real effect the intervals cannot see. Firming it up needs paired comparisons on more fresh games with confidence intervals, resampled by cabinet-day. The notes also record a reversal on a small holdout that failed on thousands of fresh games.",
+     "key_points": [
+      "Low statistical power",
+      "Tiny effects, small holdouts",
+      "Use more fresh games with paired, resampled intervals"
+     ],
+     "misconceptions": [
+      "No measured gain proves no effect; low power can hide one.",
+      "Importance scores can settle it; they are only a hint."
+     ],
+     "hint": "Consider what a small test set can and cannot detect."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

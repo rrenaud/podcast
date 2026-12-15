@@ -16,6 +16,17 @@ channels:
       episode explains ideas rather than reciting benchmark numbers, and
       ends with a quiz you can grade with an AI tutor.
     tags: [calibration]
+  kq-analytics:
+    title: Win Probability Added
+    tagline: Killer Queen meets sports analytics, one model at a time.
+    description: >-
+      Automated game analysis where arcade esports and sports analytics
+      overlap: win-probability models, action valuation, player ratings,
+      and the experiments behind KQuity, an open-source win model for
+      Killer Queen. Each episode puts published sports and esports work
+      next to what actually worked (and failed) on hundreds of thousands
+      of logged games, and ends with a quiz you can grade with an AI tutor.
+    tags: [kq-analytics]
   archive:
     title: "Paper Trail: Early Archive"
     tagline: Original cuts, before the background material moved to its own episode.
