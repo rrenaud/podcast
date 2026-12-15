@@ -50,6 +50,7 @@ color:var(--muted)}
 <p class="muted">2026-12-01 &middot; 17 min</p>
 <audio controls preload="none" src="audio.mp3"></audio>
 <p>This episode examines Tree Training, a method for cutting the wasted compute in agentic LLM training. Agent runs produce trajectory trees rather than flat sequences: parallel tool calls, stripped reasoning tokens, sub-agents, context rewriting and retokenization drift all create branches that share a long prefix. Standard pipelines flatten each root-to-leaf path into its own sequence, so the shared prefix is pushed through the forward and backward pass once per branch. Sequence packing only removes padding, not this repetition. The discussion explains why inference-style prefix caching doesn&#x27;t carry over to training, since a prefix token&#x27;s gradient is the sum of contributions from every branch through it. It then walks through the paper&#x27;s fix: a per-token weight equal to the number of paths through a token divided by the total number of paths, which makes a single pass over unique tokens match the averaged per-branch loss and gradients exactly. Listeners get a clear, worked three-leaf example, a link to exact tree-structured sums in other settings, and the point that the savings depend on how much prefix the trajectories actually share.</p>
+
 <h2>Sources</h2><ul><li><a href="https://arxiv.org/pdf/2511.00413">https://arxiv.org/pdf/2511.00413</a></li></ul>
 <p class="muted"><a href="transcript.txt">Transcript</a></p>
 <h2 id="quiz">Comprehension quiz</h2>

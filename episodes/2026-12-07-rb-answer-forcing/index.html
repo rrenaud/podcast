@@ -50,6 +50,7 @@ color:var(--muted)}
 <p class="muted">2026-12-07 &middot; 18 min</p>
 <audio controls preload="none" src="audio.mp3"></audio>
 <p>This episode explores how to get useful training signal in reinforcement learning on language models when every sampled response to a prompt passes or fails, leaving GRPO with zero advantage and no policy gradient. It draws on VeriFree, which rewards a reasoning trace by the probability the model assigns to a teacher-forced reference answer, and VinePPO, which estimates the chance of success partway through a solution by sampling several continuations from that point. The discussion explains why VeriFree&#x27;s reward is a Rao-Blackwellised form of ordinary verifiable-reward RL, keeping the same expected value with no added variance, but only under strict exact-match conditions that break when a checker accepts several forms of an answer. It also takes on the worry that forcing the correct answer could teach models to produce decorative reasoning, which makes it useful for practitioners who want denser rewards without quietly changing what they are optimizing.</p>
+
 <h2>Sources</h2><ul><li><a href="https://arxiv.org/abs/2505.21493">https://arxiv.org/abs/2505.21493</a></li><li><a href="https://arxiv.org/abs/2410.01679">https://arxiv.org/abs/2410.01679</a></li></ul>
 <p class="muted"><a href="transcript.txt">Transcript</a></p>
 <h2 id="quiz">Comprehension quiz</h2>

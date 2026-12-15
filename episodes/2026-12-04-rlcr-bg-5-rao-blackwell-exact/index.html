@@ -50,6 +50,7 @@ color:var(--muted)}
 <p class="muted">2026-12-04 &middot; 17 min</p>
 <audio controls preload="none" src="audio.mp3"></audio>
 <p>This episode explores a variance-reduction trick for training language models to report calibrated confidence with GRPO or PPO. In the RLCR setup, a model picks one of eleven confidence strings and is rewarded with a Brier term. The episode argues that sampling a single confidence per rollout wastes information, because the softmax already gives the probability of every level. It explains REINFORCE baselines and the Rao-Blackwell theorem, and uses the law of total variance to show that summing over all confidence levels cannot increase variance. It also describes a gradient split in which answer tokens are weighted by the expected reward and the confidence tokens get an exact analytic gradient. The discussion places the idea beside Expected Policy Gradients and related work. It also explains why the approach is practical only for small discrete choices with cheaply evaluable rewards, and it flags that the author&#x27;s own measurements complicate the simple variance-reduction story.</p>
+
 <h2>Sources</h2><ul><li><a href="https://rrenaud.github.io/rlcr-exact/">https://rrenaud.github.io/rlcr-exact/</a></li></ul>
 <p class="muted"><a href="transcript.txt">Transcript</a></p>
 <h2 id="quiz">Comprehension quiz</h2>
