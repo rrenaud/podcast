@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Tue, 15 Dec 2026 10:57:28 +0000</lastBuildDate>
+  <lastBuildDate>Tue, 15 Dec 2026 16:52:04 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -14,6 +14,52 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>What We Found Testing Digit Trees and Answer Forcing (One Narrator; alt version of same episode)</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-15-what-we-found-narrator</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-narrator/</link>
+    <pubDate>Tue, 15 Dec 2026 07:31:00 -0800</pubDate>
+    <description><![CDATA[<p>A follow-up to two earlier episodes, &quot;Numbers digit by digit&quot; and the answer-forcing episode on VeriFree, telling what happened when we tried both ideas on a calibration model trained on HotpotQA. Writing confidence as four binary digits and scoring the whole bit tree exactly stalled near chance for about 550 steps, finished level with plain decimals once the baseline got the same tuning, and collapsed onto a single value in full RL until a small support floor kept every value alive. Pasting gold or wrong answers after truncated reasoning left full rollouts unchanged but broke confidence without reasoning, because every question&#x27;s examples were half right, which taught the model to ignore question difficulty. The lesson: exact objectives remove sampling noise, but you still have to check what your training data teaches.</p><p>This is the single-narrator version. The same episode is also published as a two-host version with Hal and Ada. Voiced locally with Fish Audio S2-Pro using zero-shot clones of the hosts&#x27; voices.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-narrator/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-narrator/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2501.19383">https://arxiv.org/pdf/2501.19383</a><br>- <a href="https://arxiv.org/pdf/2512.06533">https://arxiv.org/pdf/2512.06533</a><br>- <a href="https://arxiv.org/abs/2505.21493">https://arxiv.org/abs/2505.21493</a><br>- <a href="https://arxiv.org/abs/2410.01679">https://arxiv.org/abs/2410.01679</a><br>- <a href="https://github.com/rrenaud/rlcr-exact">https://github.com/rrenaud/rlcr-exact</a></p>]]></description>
+    <itunes:summary>A follow-up to two earlier episodes, "Numbers digit by digit" and the answer-forcing episode on VeriFree, telling what happened when we tried both ideas on a calibration model trained on HotpotQA. Writing confidence as four binary digits and scoring the whole bit tree exactly stalled near chance for about 550 steps, finished level with plain decimals once the baseline got the same tuning, and collapsed onto a single value in full RL until a small support floor kept every value alive. Pasting gold or wrong answers after truncated reasoning left full rollouts unchanged but broke confidence without reasoning, because every question's examples were half right, which taught the model to ignore question difficulty. The lesson: exact objectives remove sampling noise, but you still have to check what your training data teaches.
+
+This is the single-narrator version. The same episode is also published as a two-host version with Hal and Ada. Voiced locally with Fish Audio S2-Pro using zero-shot clones of the hosts' voices.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-narrator/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2501.19383
+- https://arxiv.org/pdf/2512.06533
+- https://arxiv.org/abs/2505.21493
+- https://arxiv.org/abs/2410.01679
+- https://github.com/rrenaud/rlcr-exact</itunes:summary>
+    <itunes:duration>0:10:10</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-narrator/audio.mp3" length="9768168" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-narrator/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>What We Found Testing Digit Trees and Answer Forcing (Two Hosts; alt version of same episode)</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-15-what-we-found-two-hosts</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-two-hosts/</link>
+    <pubDate>Tue, 15 Dec 2026 07:30:00 -0800</pubDate>
+    <description><![CDATA[<p>A follow-up to two earlier episodes, &quot;Numbers digit by digit&quot; and the answer-forcing episode on VeriFree, telling what happened when we tried both ideas on a calibration model trained on HotpotQA. Writing confidence as four binary digits and scoring the whole bit tree exactly stalled near chance for about 550 steps, finished level with plain decimals once the baseline got the same tuning, and collapsed onto a single value in full RL until a small support floor kept every value alive. Pasting gold or wrong answers after truncated reasoning left full rollouts unchanged but broke confidence without reasoning, because every question&#x27;s examples were half right, which taught the model to ignore question difficulty. The lesson: exact objectives remove sampling noise, but you still have to check what your training data teaches.</p><p>This is the two-host version (Hal and Ada). The same episode is also published as a single-narrator version. Voiced locally with Fish Audio S2-Pro using zero-shot clones of the hosts&#x27; voices.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-two-hosts/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-two-hosts/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/pdf/2501.19383">https://arxiv.org/pdf/2501.19383</a><br>- <a href="https://arxiv.org/pdf/2512.06533">https://arxiv.org/pdf/2512.06533</a><br>- <a href="https://arxiv.org/abs/2505.21493">https://arxiv.org/abs/2505.21493</a><br>- <a href="https://arxiv.org/abs/2410.01679">https://arxiv.org/abs/2410.01679</a><br>- <a href="https://github.com/rrenaud/rlcr-exact">https://github.com/rrenaud/rlcr-exact</a></p>]]></description>
+    <itunes:summary>A follow-up to two earlier episodes, "Numbers digit by digit" and the answer-forcing episode on VeriFree, telling what happened when we tried both ideas on a calibration model trained on HotpotQA. Writing confidence as four binary digits and scoring the whole bit tree exactly stalled near chance for about 550 steps, finished level with plain decimals once the baseline got the same tuning, and collapsed onto a single value in full RL until a small support floor kept every value alive. Pasting gold or wrong answers after truncated reasoning left full rollouts unchanged but broke confidence without reasoning, because every question's examples were half right, which taught the model to ignore question difficulty. The lesson: exact objectives remove sampling noise, but you still have to check what your training data teaches.
+
+This is the two-host version (Hal and Ada). The same episode is also published as a single-narrator version. Voiced locally with Fish Audio S2-Pro using zero-shot clones of the hosts' voices.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-two-hosts/#quiz
+
+Sources:
+- https://arxiv.org/pdf/2501.19383
+- https://arxiv.org/pdf/2512.06533
+- https://arxiv.org/abs/2505.21493
+- https://arxiv.org/abs/2410.01679
+- https://github.com/rrenaud/rlcr-exact</itunes:summary>
+    <itunes:duration>0:13:25</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-two-hosts/audio.mp3" length="12888233" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-15-what-we-found-two-hosts/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Building a Trustworthy Win-Probability Model for Killer Queen</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-15-sports-ideas-meet-kquity</guid>

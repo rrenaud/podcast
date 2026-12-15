@@ -1,0 +1,123 @@
+Hal Turing: This episode is AI-generated. It's a follow-up to two earlier episodes in this series. In "Numbers digit by digit" we covered models that write a number as a path down a tree of digits, and we ended by asking whether you could score the whole tree exactly instead of sampling one path. In the answer-forcing episode we covered pasting a reference answer after the model's own reasoning. Since then, we've tried both ideas in our own setup. Neither worked the way we hoped, and the reasons are more interesting than the headline.
+
+Dr. Ada Shannon: Quick reminder of the setup first. A model that has already been through RL with verifiable rewards on HotpotQA, the multi-hop question answering set. For each question it writes its reasoning, then an answer, then a short analysis of that answer, then a confidence between zero and one. We want that confidence to be calibrated and to rank answers well.
+
+Hal Turing: And "exact" is the theme of the series.
+
+Dr. Ada Shannon: Right. The confidence is a few tokens from a small menu, eleven values from zero to one in steps of a tenth. Instead of sampling one value and scoring it, we sum the Brier score over every value on the menu, weighted by the probability the model gives it. That's the exact expected reward, with no sampling noise from the confidence step.
+
+Hal Turing: And there are two stages.
+
+Dr. Ada Shannon: In Stage A the reasoning and answers are frozen. We cache rollouts, eight per training question, and train only what the model says about them. Stage B is online: the model generates fresh rollouts, and the reasoning gets a policy gradient too. Most of what follows is Stage A, because it's cheap, and it isolates the confidence head from everything else.
+
+Hal Turing: How do you score confidence?
+
+Dr. Ada Shannon: Two numbers. Brier score, the squared gap between confidence and the zero-or-one outcome, lower is better. And AUROC: the chance that a randomly chosen right answer gets higher confidence than a randomly chosen wrong one. Point five is a coin flip. Our baseline in Stage A ends around point eight four.
+
+Hal Turing: So, part one. Digits. What did the episode actually claim?
+
+Dr. Ada Shannon: Two papers. Decoding-based regression, from Song and Bahri, says a number written digit by digit is a fine regression head: each level of the digit tree is a histogram, twice as fine as the one above. Beyond Token-level Supervision, from Chen and colleagues, says cross-entropy on each digit can't see how far off the finished number is, and fixes that with a sequence-level reward. You sample a whole number, decode it, score its squared error, and push that score back through every digit choice with ReMax or GRPO.
+
+Hal Turing: And we closed by saying: if the reward is cheap to compute for every leaf, why sample a path at all?
+
+Dr. Ada Shannon: Which is what we built. We called it bits four. The confidence is written as four binary digits inside a tag. Four bits give sixteen leaves, read as zero, one fifteenth, two fifteenths, and so on up to one. And we score the whole tree exactly: the expected Brier score summed over all sixteen leaves, using the product of the bit probabilities along each path.
+
+Hal Turing: So the paper's RL samples one number per update, and we take the expectation over all sixteen.
+
+Dr. Ada Shannon: Yes. And one more difference that matters. In the papers the target is a real label, a price or a latency. Here the target is whether the model's own answer was right. That's a coin with an unknown bias, and the best possible confidence is the bias itself. Brier rewards exactly that.
+
+Hal Turing: Did the format work at all?
+
+Dr. Ada Shannon: The probes were encouraging. Before any training, on the RLVR model, the bits ranked answers better than decimal did, about point six five against point five eight. And at step zero of Stage A, its Brier score was much better, point two eight against point four one.
+
+Hal Turing: And after training?
+
+Dr. Ada Shannon: It ties. Same settings as the decimal baseline, two seeds: bits four ends around point eight two AUROC, decimal around point eight three to point eight four. With its learning rate tuned up, bits four reaches about point eight four five. Then we ran the matched control, decimal at bits four's best settings, and decimal gains too, to about point eight four five. So bits four's edge was tuning.
+
+Hal Turing: What was the shape of the curve? You said tie, but I remember a plateau.
+
+Dr. Ada Shannon: That's the strange part. For about five hundred and fifty steps, on both seeds, bits four's AUROC sits flat around point six one. Then it escapes, over a hundred and fifty steps or so, and catches up. Tuning the learning rate shortens the plateau, but doesn't remove it. The confidence distribution wasn't collapsed during the plateau. It stayed spread out. It just didn't rank.
+
+Hal Turing: Now Stage B. The episode had a warning about RL on digit trees.
+
+Dr. Ada Shannon: Two of them. Chen and colleagues found RL more than halves the decoder's average output entropy: the distribution narrows around the typical answer. And GRPO's division by the spread of rewards made things fragile. Our version was more extreme. In Stage B with no floor, the confidence distribution collapsed onto a single leaf, about point four seven, by step thirty. Around step two seventy it jumped to another single leaf, point six seven, and froze there. We burned about eight and a half GPU hours before cancelling it.
+
+Hal Turing: But the exact sum is over the whole tree. Shouldn't that keep every leaf alive?
+
+Dr. Ada Shannon: It gives every leaf a gradient, but a gradient on a leaf with almost no probability is almost nothing. Once the mass is on one path, the alternatives have nothing to pull them back. The fix was a support floor: a small extra loss, weighted at two percent, that pulls the confidence distribution toward uniform. Its pull on a leaf doesn't vanish when that leaf's probability does. With that, no collapse, and the run escaped between steps three fifty and four hundred, landing at AUROC point seven nine. The decimal baseline was at point eight one to point eight three.
+
+Hal Turing: So the papers saw narrowing from sampled RL, and we got narrowing with an exact objective too.
+
+Dr. Ada Shannon: Exactness removes sampling noise. It doesn't stop the distribution from putting all its mass in one place.
+
+Hal Turing: There was also a side test. More compute before the number.
+
+Dr. Ada Shannon: We call it pause eight. The idea was that a confidence spelled out over more tokens might get more computation. We forced eight dots before the decimal value. It matched the baseline on both seeds. Inert tokens bought nothing.
+
+Hal Turing: Why can't bits win, in your view?
+
+Dr. Ada Shannon: An earlier experiment of ours used a finer decimal grid, steps of a twentieth, and also didn't help. Brier is limited by discrimination: how well the model can tell its right answers from its wrong ones. Resolution isn't the bottleneck. And the episode's bias-variance sweet spot of about five bits answers a different question, how finely you can fit a density from limited data. A format doesn't change what the model knows about its own answer.
+
+Hal Turing: Part two. Answer forcing. What did that episode argue?
+
+Dr. Ada Shannon: VeriFree lets the model write its own reasoning, then pastes in the reference answer and reads off its probability. That probability is the reward for the reasoning, and the answer tokens get supervised learning weighted by that same probability. Under exact match it's the ordinary RLVR objective with the answer sampling summed out. And the episode warned about variants: drop the weight, or put the answer in the prompt, and you can teach the model that the answer doesn't depend on the reasoning.
+
+Hal Turing: We didn't use forcing for a reward, though.
+
+Dr. Ada Shannon: No. We used it to make extra training rows for the confidence head. Take a cached rollout. Cut its reasoning at a random point, anywhere from nothing to all of it. Then force an answer: either the gold answer, labelled right, or a wrong answer taken from a sibling rollout on the same question, labelled wrong. Then ask for the confidence, with no analysis section in between. Each question contributes one gold row and one wrong row, on top of the normal full rollouts.
+
+Hal Turing: What did we hope that would teach?
+
+Dr. Ada Shannon: Two things. To judge an answer from partial reasoning. And to recognise a correct answer even when the reasoning hadn't arrived at it. The episode's last advice was: truncate the reasoning and see whether the answer changes. So we also built an evaluation for that. On two hundred held-out questions, we cut each rollout at none, half and all of its reasoning, and score the model's confidence in its own answer. For the wrong ones we also force the gold answer, and check whether gold gets more confidence than the model's own wrong answer.
+
+Hal Turing: And the result.
+
+Dr. Ada Shannon: On full rollouts, almost nothing changed. AUROC point eight four four against point eight four two on one seed, point eight four seven against point eight four zero on the other. Slightly worse, if anything.
+
+Hal Turing: And on partial reasoning?
+
+Dr. Ada Shannon: That's where it broke. With no reasoning at all, the baseline ranks its own answers at point seven nine. After forced-row training, point four six on one seed and point three one on the other. Below a coin flip. With full reasoning but no analysis, point seven one and point six one, against point eight two.
+
+Hal Turing: But the gold-versus-wrong part improved?
+
+Dr. Ada Shannon: It did. With no reasoning, gold beat the model's own wrong answer at point six one and point six five, against the baseline's point four one. With full reasoning, point seven four and point eight six. So the model learned the thing the forced rows taught, telling gold from wrong, and lost the thing that mattered more.
+
+Hal Turing: Why?
+
+Dr. Ada Shannon: Look at what the forced rows say. Every question gets exactly one right row and one wrong row. So for every question, easy or hard, the forced rows are exactly half right. In that format, how hard the question looks tells you nothing, and the model learned that. Its confidence drifted toward one half everywhere. But question difficulty is most of what a confidence score knows. A question that asks for an obscure date is just harder than one that asks which of two films came first.
+
+Hal Turing: So the episode warned that forcing can cut the link between the reasoning and the answer.
+
+Dr. Ada Shannon: And here forcing cut a different link, between confidence and how hard the question is. Same family of mistake, though: the forced rows came from a different distribution than the model's own behaviour, and the model learned the forced distribution.
+
+Hal Turing: Why were full rollouts spared?
+
+Dr. Ada Shannon: Because full rollouts have the analysis section before the confidence, and the forced rows never did. The model treated the two formats as separate tasks. Which is reassuring for the full-rollout numbers, and a warning for anyone mixing formats in the hope that one transfers to the other.
+
+Hal Turing: Was there anything surprising in the baseline itself?
+
+Dr. Ada Shannon: One thing, from the new evaluation. The baseline's confidence barely depends on the reasoning. With none of it, point seven nine. With all of it, point eight two. Most of what the confidence knows comes from the question and the answer.
+
+Hal Turing: Which connects to the episode's question of whether the reasoning is doing any work.
+
+Dr. Ada Shannon: For the confidence, at least, mostly not. For the answer itself we didn't measure.
+
+Hal Turing: What would you run next, if anything?
+
+Dr. Ada Shannon: The one variant we didn't run keeps the real base rate. Use the model's own answer after truncated reasoning, labelled by whether it's right, so a hard question still looks hard. Gold and wrong pairs could stay in at a small weight. But given how flat the baseline is across reasoning length, I'd expect a small effect at best. We closed it as a negative result.
+
+Hal Turing: So step back. The episodes and our runs agree about some things and not others.
+
+Dr. Ada Shannon: They agree that summing exactly where it's cheap is sound. Neither of our failures was about variance. The exact objective did what it says in both experiments. Where they part is in what the episodes emphasised. The papers asked how to compute the training signal. Our failures came from what the training distribution says: a format that plateaus and collapses without a floor, and forced rows whose labels have a different base rate from the model's own answers.
+
+Hal Turing: And the caveats.
+
+Dr. Ada Shannon: Two seeds per arm, Stage A only for the forced rows, one model, one dataset. The partial-reasoning numbers come from two hundred questions, ninety-one of them wrong. The direction was the same on both seeds, and the gaps are large, but I wouldn't over-read the decimals.
+
+Hal Turing: Here's what I'd take away. If you add synthetic rows to train a confidence, keep each question's real base rate. Evaluate on the inputs you didn't train on, like partial reasoning, not just the format you care about. And when an exact objective collapses, look at the support, not the estimator.
+
+Dr. Ada Shannon: Sum where it's cheap, sample the rest, and check what your data is teaching.
+
+Hal Turing: Thanks for listening, everyone.
+
+Dr. Ada Shannon: Goodbye.

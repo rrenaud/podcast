@@ -1,0 +1,111 @@
+1
+00:00:00,500 --> 00:00:13,782
+[Narrator] This episode is AI-generated, and it's a little different. No back-and-forth today, just one story, told start to finish. It's the story of two ideas this series talked about, and what happened when we actually tried them.
+
+2
+00:00:14,132 --> 00:00:48,079
+[Narrator] Start with the setup, because everything depends on it. We have a language model that has already been trained, with reinforcement learning, to answer HotpotQA questions, the kind where you have to hop between two facts to get there. For every question it writes its reasoning, then an answer, then a short analysis of that answer, and finally a confidence, a number between zero and one. We want that number to mean something. When it says seventy percent, it should be right about seventy percent of the time. And its right answers should get higher confidence than its wrong ones.
+
+3
+00:00:48,429 --> 00:01:31,433
+[Narrator] The theme of this whole series is exactness. The confidence is chosen from a small menu, eleven values, zero to one in steps of a tenth. You could sample one value and score it. Instead, we score every value on the menu, weighted by how likely the model was to say it. That gives the exact expected score, with no luck in it. We train in two stages. In the first, the reasoning and answers are frozen, cached from earlier runs, and only the confidence learns. In the second, the model writes fresh rollouts and everything learns. By the end of the first stage, our baseline ranks right answers above wrong ones about eighty four percent of the time. Hold on to that number.
+
+4
+00:01:31,783 --> 00:02:02,897
+[Narrator] The first idea came from an episode called "Numbers digit by digit." It covered two papers about language models that write a number one digit at a time. A number written that way is a path down a tree: the first digit picks a half, the next picks a half of that half, and so on. One paper argued this is a perfectly good way to predict numbers. The other argued that grading each digit separately misses how far off the finished number is, and fixed that by sampling whole numbers and rewarding them by their error.
+
+5
+00:02:03,247 --> 00:02:12,628
+[Narrator] The episode ended with a question. If you can score every leaf of that tree cheaply, why sample a path at all? Why not sum over the whole tree?
+
+6
+00:02:12,978 --> 00:02:29,372
+[Narrator] So we built it. We called it bits four. The model writes its confidence as four binary digits, which gives sixteen possible values, from zero up to one in fifteenths. And we scored the whole tree exactly, all sixteen leaves, every time.
+
+7
+00:02:29,722 --> 00:02:50,202
+[Narrator] There's one difference from the papers worth saying out loud. They predict a real number, a price or a running time, with a true value to compare against. We predict something stranger: the chance that the model's own answer is right. The target is a coin flip with an unknown bias, and the best possible confidence is that bias.
+
+8
+00:02:50,552 --> 00:03:01,326
+[Narrator] The early signs were good. Before any training, the bits format ranked answers better than plain decimals did. At the very first step of training, its scores were much better too.
+
+9
+00:03:01,676 --> 00:03:25,314
+[Narrator] Then something odd happened. For about five hundred and fifty steps, the bits model simply sat there. Its ranking stuck near sixty one percent, barely better than chance, on both of the seeds we ran. The confidence values weren't collapsed. They were spread out, just not in any useful order. And then, somewhere between steps five fifty and seven hundred, it escaped and caught up.
+
+10
+00:03:25,664 --> 00:03:50,277
+[Narrator] It caught up, but it didn't pass. At matched settings it finished about two points behind the decimal baseline. We tuned it, and the tuned version reached about eighty four and a half percent. For a moment that looked like a win. So we ran the control we should always run: the decimal baseline at the same tuned settings. It improved by the same amount. The edge had come from the tuning, not the bits.
+
+11
+00:03:50,627 --> 00:04:23,553
+[Narrator] The second stage was worse. That episode had warned that reinforcement learning tends to narrow a model's distribution. One paper saw the spread of its outputs fall by more than half. We saw something more extreme. Within thirty steps, the bits model put all its confidence on a single value, about forty seven percent, for every question. Around step two seventy it jumped to another single value, sixty seven percent, and stayed there. We let it run for eight and a half GPU hours before we called it.
+
+12
+00:04:23,903 --> 00:04:57,572
+[Narrator] What surprised us was that the exact sum didn't prevent this. Summing over every leaf gives every leaf a gradient. But the gradient on a leaf is proportional to its probability, and once a leaf has almost none, it has almost no pull. Exactness removes the noise. It doesn't protect the support. What fixed it was a small extra loss, a floor, that keeps a little probability on every value. With the floor, the collapse never happened, and the model landed close to, but still a bit behind, the decimal baseline.
+
+13
+00:04:57,922 --> 00:05:11,900
+[Narrator] We also tried one more thing along the way. If spelling a number with more tokens gives the model more to think with, maybe we could just add tokens. So we put eight dots before the confidence. Eight dots did nothing at all.
+
+14
+00:05:12,250 --> 00:05:31,430
+[Narrator] Looking back, we'd already had a hint. An earlier run used a finer menu, steps of a twentieth instead of a tenth, and that didn't help either. The score we use is limited by one thing: how well the model can tell its right answers from its wrong ones. A different way of writing the number doesn't change what the model knows.
+
+15
+00:05:31,780 --> 00:06:00,294
+[Narrator] The second idea came from the answer-forcing episode. That one was about VeriFree. Let the model write its own reasoning, then paste in the correct answer and read off how likely the model thought it was. That probability becomes the reward. It's exact in the same spirit as our confidence: the luck of sampling the answer is summed out. The episode also carried a warning. Train on pasted answers carelessly, and you can teach the model that the answer doesn't depend on the reasoning.
+
+16
+00:06:00,644 --> 00:06:33,291
+[Narrator] We borrowed the pasting, but for a different purpose. We wanted to train the confidence on extra examples. We took a cached rollout and cut its reasoning off at a random point, sometimes right at the start, sometimes near the end. Then we pasted an answer. Half the time it was the correct answer. The other half, it was a wrong answer the model had given on another attempt at the same question. Then we asked for a confidence, skipping the analysis. Every question got one right example and one wrong one, alongside the normal full rollouts.
+
+17
+00:06:33,641 --> 00:06:59,508
+[Narrator] The hope was that the model would learn to judge an answer from partial reasoning, and to recognise a correct answer even when its own reasoning hadn't reached it. And because the episode had suggested cutting the reasoning short to see what changes, we built a test for exactly that. Two hundred held-out questions. Each one cut at no reasoning, half, and all of it. Score the model's confidence in its own answer at each cut.
+
+18
+00:06:59,858 --> 00:07:08,310
+[Narrator] On full rollouts, the normal format, nothing changed. Eighty four percent before, eighty four percent after, give or take a point.
+
+19
+00:07:08,660 --> 00:07:26,168
+[Narrator] But on the cut rollouts, things fell apart. With no reasoning at all, the baseline still ranked its own answers well, seventy nine percent. After training on the pasted examples, it fell to forty six percent on one seed and thirty one on the other. Worse than a coin flip.
+
+20
+00:07:26,518 --> 00:07:40,636
+[Narrator] And yet the model had learned exactly what we showed it. Asked to choose between the correct answer and its own wrong one, it got much better, from forty one percent up to the sixties with no reasoning, and to the seventies and eighties with full reasoning.
+
+21
+00:07:40,986 --> 00:08:12,426
+[Narrator] Here's what went wrong. Look at the examples from the model's side. Every question, easy or hard, came with exactly one right answer and one wrong one. Half right, every time. So in that format, how hard a question looked told it nothing, and the model learned to ignore it. But question difficulty is most of what a confidence knows. A question about an obscure date is just harder than a question about which of two films came first. Take that away, and confidence drifts toward one half everywhere.
+
+22
+00:08:12,776 --> 00:08:30,608
+[Narrator] The episode warned that forcing can cut the link between reasoning and answer. Here it cut a different link, between confidence and difficulty. It's the same kind of mistake, though. The forced examples came from a different distribution than the model's real behaviour, and the model learned the forced one.
+
+23
+00:08:30,958 --> 00:08:42,476
+[Narrator] Why were full rollouts spared? Because they always have an analysis before the confidence, and the pasted examples never did. The model learned two separate habits for two separate formats.
+
+24
+00:08:42,826 --> 00:09:05,906
+[Narrator] And our test turned up one more surprise, in the baseline itself. Its confidence barely depends on the reasoning. Seventy nine percent with none of it, eighty two with all of it. Most of what it knows comes from the question and the answer. That's a quiet answer to one of the episode's questions: is the reasoning doing any work? For the confidence, mostly not.
+
+25
+00:09:06,256 --> 00:09:27,386
+[Narrator] So what did we learn? Both experiments ended up negative, and both for the same reason. The exact objective did what it promised every time. No variance problem, no estimator bug. What sank us was what the training data said: a format that stalls and collapses without a floor, and pasted examples that were half right for every question.
+
+26
+00:09:27,736 --> 00:09:48,681
+[Narrator] The papers asked how to compute the training signal. Our results say you also have to ask what your data is teaching. If you add synthetic examples, keep each question's real rate of being right. Test on the inputs you didn't train on, not just the format you care about. And when an exact objective collapses, look at the support, not the estimator.
+
+27
+00:09:49,031 --> 00:10:03,102
+[Narrator] A few honest limits. Two seeds per experiment, one model, one dataset, and only the first stage for the pasted examples. The gaps were large and pointed the same way on both seeds, but I wouldn't lean on the decimals.
+
+28
+00:10:03,452 --> 00:10:10,093
+[Narrator] Sum where it's cheap. Sample the rest. And always check what your data is teaching. Thanks for listening.

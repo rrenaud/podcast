@@ -1,0 +1,18 @@
+{
+ "slug": "2026-12-15-what-we-found-two-hosts",
+ "title": "What We Found Testing Digit Trees and Answer Forcing (Two Hosts; alt version of same episode)",
+ "summary": "A follow-up to two earlier episodes, \"Numbers digit by digit\" and the answer-forcing episode on VeriFree, telling what happened when we tried both ideas on a calibration model trained on HotpotQA. Writing confidence as four binary digits and scoring the whole bit tree exactly stalled near chance for about 550 steps, finished level with plain decimals once the baseline got the same tuning, and collapsed onto a single value in full RL until a small support floor kept every value alive. Pasting gold or wrong answers after truncated reasoning left full rollouts unchanged but broke confidence without reasoning, because every question's examples were half right, which taught the model to ignore question difficulty. The lesson: exact objectives remove sampling noise, but you still have to check what your training data teaches.\n\nThis is the two-host version (Hal and Ada). The same episode is also published as a single-narrator version. Voiced locally with Fish Audio S2-Pro using zero-shot clones of the hosts' voices.",
+ "date": "2026-12-15T07:30:00-08:00",
+ "duration": 805.46,
+ "bytes": 12888233,
+ "sources": [
+  "https://arxiv.org/pdf/2501.19383",
+  "https://arxiv.org/pdf/2512.06533",
+  "https://arxiv.org/abs/2505.21493",
+  "https://arxiv.org/abs/2410.01679",
+  "https://github.com/rrenaud/rlcr-exact"
+ ],
+ "tags": [
+  "calibration"
+ ]
+}
