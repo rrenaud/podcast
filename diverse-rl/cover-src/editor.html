@@ -119,12 +119,12 @@ function plot() {
     error_y: {type: 'data', array: s.se, visible: true, color: s.color, thickness: 3, width: 0}});
   const ticks = []; for (let v = Math.ceil(S.ymin / 2) * 2; v <= 10; v += 2) ticks.push(v);
   return Plotly.react('plot', tr, {width: 1400, height: 1400, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-    margin: {l: 150, r: 70, t: 150, b: 130}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: true,
+    margin: {l: 175, r: 60, t: 150, b: 130}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: true,
     legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
     xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
       tickfont: {size: 30, color: mute}, title: {text: 'k', font: {size: 32, color: mute}, standoff: 18}},
     yaxis: {range: [S.ymin, 11], tickvals: ticks, gridcolor: grid, zeroline: false, showline: false, tickfont: {size: 30, color: mute}, ticksuffix: ' ',
-      title: {text: 'Δ pass@k vs GRPO', font: {size: 32, color: mute}, standoff: 16}}}, {staticPlot: true});
+      title: {text: 'pass@k gain:  method − GRPO', font: {size: 50, color: ink, family: 'Archivo', weight: 700}, standoff: 22}}}, {staticPlot: true});
 }
 
 function title() {
