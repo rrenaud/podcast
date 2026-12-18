@@ -65,7 +65,8 @@ textarea{width:100%;box-sizing:border-box;height:110px;margin-top:8px;background
   <label>Text size <output id="o-size"></output></label><input type="range" id="size" min="90" max="230" step="1">
   <label>Letter spacing <output id="o-ls"></output></label><input type="range" id="ls" min="-12" max="12" step="0.5">
   <label>Position along curve <output id="o-off"></output></label><input type="range" id="off" min="20" max="80" step="0.5">
-  <label>Y-axis floor <output id="o-ymin"></output></label><input type="range" id="ymin" min="-10" max="-2" step="0.5">
+  <label>Y-axis floor <output id="o-ymin"></output></label><input type="range" id="ymin" min="-10" max="-2" step="0.1">
+  <label>Y-axis top <output id="o-ymax"></output></label><input type="range" id="ymax" min="9.6" max="14" step="0.1">
   <div class="row">
     <button id="add" type="button">Add point</button>
     <button id="guides" type="button">Hide handles</button>
@@ -83,9 +84,9 @@ const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Ei
 const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
 const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
 const BG = '#000000', ink = '#f4f6fa', mute = '#9aa3b4', grid = '#1d2027', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
-const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v16';
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v17';
 // default: option D with a stronger bend, in 1400px cover coordinates
-const DEFAULT = {"pts": [[490, 1055], [593, 899], [803, 796], [1064, 804], [1189, 890], [1285, 963]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "substyle": "mute", "foot": "", "foot2": "Fast, reproducible CPU envs for Claude Code web", "items": {"legend": {"x": 40, "y": 42, "s": 1}, "vs": {"x": 339, "y": 102, "s": 1}, "arrow": {"x": 62, "y": 233, "s": 1}, "sub": {"x": 1318, "y": 1051, "s": 1.0}, "foot2": {"x": 40, "y": 1372, "s": 1}}};
+const DEFAULT = {"pts": [[490, 1076], [593, 906], [803, 794], [1064, 803], [1189, 897], [1285, 976]], "size": 146, "ls": 1, "off": 44.5, "ymin": -3.5, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "substyle": "mute", "foot": "", "foot2": "Fast, reproducible CPU envs for Claude Code web", "items": {"legend": {"x": 40, "y": 42, "s": 1}, "vs": {"x": 339, "y": 102, "s": 1}, "sub": {"x": 1318, "y": 1072, "s": 1.0}, "foot2": {"x": 40, "y": 1372, "s": 1}}, "ymax": 10.3};
 const SUBS = ['', 'Keep creativity alive.', 'Preserving wide capabilities.', 'More than one right answer.', 'Many paths to a right answer.',
   'Reward the road less taken.', 'RL without the collapse.', 'Sharpen the policy, not the blind spots.', 'When pass@1 isn’t the whole story.',
   'Accuracy without monoculture.', 'Teaching models to keep their options open.', 'Don’t let RL narrow the mind.', 'Exploration that survives training.',
@@ -115,7 +116,7 @@ if (fromHash) document.documentElement.classList.add('clean');
 const SAVED = fromHash || (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 const mergeItems = (o = {}) => Object.fromEntries(Object.keys(DEFAULT.items).map(k => [k, {...DEFAULT.items[k], ...(o[k] || {})}]));
 let S = {...structuredClone(DEFAULT), ...SAVED, items: mergeItems(SAVED.items)};
-const ITEMS = {legend: 'Legend', vs: '“vs GRPO”', arrow: 'Up arrow', sub: 'Subtitle', foot2: 'Claude Code line'};
+const ITEMS = {legend: 'Legend', vs: '“vs GRPO”', sub: 'Subtitle', foot2: 'Claude Code line'};
 let sel = null;
 const tf = k => `transform="translate(${S.items[k].x},${S.items[k].y}) scale(${S.items[k].s})"`;
 // element box in cover coordinates (works whatever the element's own transform)
@@ -141,7 +142,7 @@ function plot() {
     legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
     xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
       tickfont: {size: 30, color: mute}, title: {text: '<b style="color:#f4f6fa">pass@k</b>:  k attempts per prompt — any correct counts', font: {size: 32, color: mute}, standoff: 10}},
-    yaxis: {range: [S.ymin, 11], tickvals: ticks, gridcolor: grid, zeroline: false, showline: false, tickfont: {size: 30, color: mute}, ticksuffix: ' ',
+    yaxis: {range: [S.ymin, S.ymax], tickvals: ticks, gridcolor: grid, zeroline: false, showline: false, tickfont: {size: 30, color: mute}, ticksuffix: ' ',
       title: {text: ''}}}, {staticPlot: true});
 }
 
@@ -151,7 +152,6 @@ function axisLabel() {
   const order = [...D.series].sort((a, b) => b.y[3] - a.y[3]);   // top curve first
   const lh = 40, mid = (order.length - 1) * lh / 2;
   $('axis').innerHTML = `<g font-family="Archivo" font-weight="700">
-    <g id="it-arrow" ${tf('arrow')}><text font-size="64" font-weight="900" fill="#1E8E3E" text-anchor="middle" dominant-baseline="central">↑</text></g>
     <g id="it-legend" ${tf('legend')}>${order.map((s, i) => `<text y="${i * lh}" font-size="34" fill="${s.color}" dominant-baseline="central">${s.label}</text>`).join('')}</g>
     <g id="it-vs" ${tf('vs')}><text font-size="52" fill="${ink}" dominant-baseline="central">vs GRPO${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text></g>
     ${S.foot ? `<text x="40" y="1336" font-size="27" font-weight="600" fill="${mute}">* ${esc(S.foot)}</text>` : ''}
@@ -199,7 +199,7 @@ function itemUI() {
   $('selname').innerHTML = on ? `Selected: <b>${ITEMS[sel]}</b> — drag it, or nudge with arrow keys` : sel === 'title' ? 'Selected: <b>title</b> — drag along the guide, or nudge with arrow keys' : 'Click any text on the cover to select it; drag to move, arrow keys nudge it.';
   if (on) { const p = Math.round(S.items[sel].s * 100); $('isz').value = p; $('o-isz').textContent = p + '%'; }
 }
-function syncInputs() { fontUI(); subUI(); for (const k of ['size', 'ls', 'off', 'ymin', 'wdth']) { $(k).value = S[k]; $('o-' + k).textContent = S[k] + (k === 'off' || k === 'wdth' ? '%' : k === 'size' || k === 'subsize' ? 'px' : ''); } }
+function syncInputs() { fontUI(); subUI(); for (const k of ['size', 'ls', 'off', 'ymin', 'ymax', 'wdth']) { $(k).value = S[k]; $('o-' + k).textContent = S[k] + (k === 'off' || k === 'wdth' ? '%' : k === 'size' || k === 'subsize' ? 'px' : ''); } }
 
 // dragging, in cover coordinates
 let drag = null;
@@ -234,7 +234,7 @@ $('substyle').addEventListener('change', () => { S.substyle = $('substyle').valu
 $('isz').addEventListener('input', () => { if (!ITEMS[sel]) return; S.items[sel].s = +$('isz').value / 100; axisLabel(); title(); });
 $('ireset').onclick = () => { if (!ITEMS[sel]) return; S.items[sel] = {...DEFAULT.items[sel]}; axisLabel(); title(); };
 $('idesel').onclick = () => { sel = null; title(); };
-$('ymin').addEventListener('input', () => { S.ymin = +$('ymin').value; syncInputs(); plot().then(axisLabel); });
+for (const k of ['ymin', 'ymax']) $(k).addEventListener('input', () => { S[k] = +$(k).value; syncInputs(); plot().then(axisLabel).then(title); });
 $('add').onclick = () => { // split the longest segment
   let best = 0, bl = -1; for (let i = 0; i < S.pts.length - 1; i++) { const l = Math.hypot(S.pts[i + 1][0] - S.pts[i][0], S.pts[i + 1][1] - S.pts[i][1]); if (l > bl) { bl = l; best = i; } }
   const a = S.pts[best], b = S.pts[best + 1]; S.pts.splice(best + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); title(); };
