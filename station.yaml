@@ -27,6 +27,19 @@ channels:
       next to what actually worked (and failed) on hundreds of thousands
       of logged games, and ends with a quiz you can grade with an AI tutor.
     tags: [kq-analytics]
+  diverse-rl:
+    title: Diverse RL
+    tagline: Getting reinforcement-learned models to disagree usefully.
+    description: >-
+      Exploration and diversity in reinforcement learning for language
+      models: why RL with verifiable rewards sharpens a policy until its
+      samples repeat the same mistakes, and what keeps pass@k, majority
+      votes and ensembles of adapters from collapsing. Covers diversity
+      regularizers, LoRA collections, weight-space versus function-space
+      diversity and steering toward different solution strategies,
+      alongside our own small-scale experiments. Each episode ends with a
+      quiz you can grade with an AI tutor.
+    tags: [diverse-rl]
   archive:
     title: "Paper Trail: Early Archive"
     tagline: Original cuts, before the background material moved to its own episode.

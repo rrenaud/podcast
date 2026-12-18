@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Diverse RL</title>
+  <link>https://rrenaud.github.io/podcast/diverse-rl/</link>
+  <atom:link href="https://rrenaud.github.io/podcast/diverse-rl/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</description>
+  <language>en-us</language>
+  <lastBuildDate>Fri, 18 Dec 2026 02:36:21 +0000</lastBuildDate>
+  <itunes:author>rrenaud</itunes:author>
+  <itunes:summary>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</itunes:summary>
+  <itunes:image href="https://rrenaud.github.io/podcast/diverse-rl/cover-5bb1316bbf.png"/>
+  <image><url>https://rrenaud.github.io/podcast/diverse-rl/cover-5bb1316bbf.png</url><title>Diverse RL</title><link>https://rrenaud.github.io/podcast/diverse-rl/</link></image>
+  <itunes:category text="Technology"/>
+  <itunes:explicit>false</itunes:explicit>
+  <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Nuclear-Norm Diversity Penalties for Ensembling RLVR LoRA Adapters</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-15-nuclear-norm-lora-diversity</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-15-nuclear-norm-lora-diversity/</link>
+    <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+    <description><![CDATA[<p>This episode examines whether a nuclear-norm diversity penalty can make an ensemble of RLVR-trained LoRA adapters disagree usefully, and whether weight space is the right place to measure that. It draws on the Adapter Thickets idea of training adapters with GRPO on disjoint problem shards and combining them by majority vote, and on UP-RLHF&#x27;s regularizer, which maximizes the ratio of the nuclear norm to the Frobenius norm as a soft count of independent directions. The discussion explains the math and why shared errors limit majority voting. It also defines the key terms: error correlation, coverage, and the &quot;clones&quot; control. The episode then turns to a small one-seed replication. In it, the regularizer on the LoRA A matrices barely acts, because random initialization already scores about 0.98 of the maximum. That raises the concern that a weight-space diversity score can look excellent while the models&#x27; behavior stays the same. Listeners who build ensembles or care about RL sharpening will find a clear account of why diversity is hard to get from low-rank adapters.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-15-nuclear-norm-lora-diversity/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-15-nuclear-norm-lora-diversity/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2610.00991">https://arxiv.org/abs/2610.00991</a><br>- <a href="https://arxiv.org/abs/2401.00243">https://arxiv.org/abs/2401.00243</a></p>]]></description>
+    <itunes:summary>This episode examines whether a nuclear-norm diversity penalty can make an ensemble of RLVR-trained LoRA adapters disagree usefully, and whether weight space is the right place to measure that. It draws on the Adapter Thickets idea of training adapters with GRPO on disjoint problem shards and combining them by majority vote, and on UP-RLHF's regularizer, which maximizes the ratio of the nuclear norm to the Frobenius norm as a soft count of independent directions. The discussion explains the math and why shared errors limit majority voting. It also defines the key terms: error correlation, coverage, and the "clones" control. The episode then turns to a small one-seed replication. In it, the regularizer on the LoRA A matrices barely acts, because random initialization already scores about 0.98 of the maximum. That raises the concern that a weight-space diversity score can look excellent while the models' behavior stays the same. Listeners who build ensembles or care about RL sharpening will find a clear account of why diversity is hard to get from low-rank adapters.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-15-nuclear-norm-lora-diversity/#quiz
+
+Sources:
+- https://arxiv.org/abs/2610.00991
+- https://arxiv.org/abs/2401.00243</itunes:summary>
+    <itunes:duration>0:16:18</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-15-nuclear-norm-lora-diversity/audio.mp3" length="12823790" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-15-nuclear-norm-lora-diversity/transcript.srt" type="application/srt" language="en"/>
+  </item>
+</channel>
+</rss>
