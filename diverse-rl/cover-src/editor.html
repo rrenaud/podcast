@@ -84,9 +84,9 @@ const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Ei
 const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
 const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
 const BG = '#000000', ink = '#f4f6fa', mute = '#9aa3b4', grid = '#1d2027', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
-const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v17';
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v18';
 // default: option D with a stronger bend, in 1400px cover coordinates
-const DEFAULT = {"pts": [[490, 1076], [593, 906], [803, 794], [1064, 803], [1189, 897], [1285, 976]], "size": 146, "ls": 1, "off": 44.5, "ymin": -3.5, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "substyle": "mute", "foot": "", "foot2": "Fast, reproducible CPU envs for Claude Code web", "items": {"legend": {"x": 40, "y": 42, "s": 1}, "vs": {"x": 339, "y": 102, "s": 1}, "sub": {"x": 1318, "y": 1072, "s": 1.0}, "foot2": {"x": 40, "y": 1372, "s": 1}}, "ymax": 10.3};
+const DEFAULT = {"pts": [[490, 1089], [593, 879], [803, 741], [1064, 752], [1189, 868], [1285, 966]], "size": 146, "ls": 1, "off": 44.5, "ymin": -3.5, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "substyle": "mute", "foot": "", "foot2": "Fast, reproducible CPU envs for Claude Code web", "items": {"legend": {"x": 202, "y": 128, "s": 1}, "vs": {"x": 508, "y": 182, "s": 1}, "sub": {"x": 1318, "y": 1084, "s": 1.0}, "foot2": {"x": 730, "y": 1199, "s": 1}}, "ymax": 10.3};
 const SUBS = ['', 'Keep creativity alive.', 'Preserving wide capabilities.', 'More than one right answer.', 'Many paths to a right answer.',
   'Reward the road less taken.', 'RL without the collapse.', 'Sharpen the policy, not the blind spots.', 'When pass@1 isn’t the whole story.',
   'Accuracy without monoculture.', 'Teaching models to keep their options open.', 'Don’t let RL narrow the mind.', 'Exploration that survives training.',
@@ -138,7 +138,7 @@ function plot() {
     error_y: {type: 'data', array: s.se, visible: true, color: s.color, thickness: 3, width: 0}});
   const ticks = []; for (let v = Math.ceil(S.ymin / 2) * 2; v <= 10; v += 2) ticks.push(v);
   return Plotly.react('plot', tr, {width: 1400, height: 1400, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-    margin: {l: 110, r: 60, t: 225, b: 165}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
+    margin: {l: 110, r: 60, t: 40, b: 115}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
     legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
     xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
       tickfont: {size: 30, color: mute}, title: {text: '<b style="color:#f4f6fa">pass@k</b>:  k attempts per prompt — any correct counts', font: {size: 32, color: mute}, standoff: 10}},
@@ -152,8 +152,8 @@ function axisLabel() {
   const order = [...D.series].sort((a, b) => b.y[3] - a.y[3]);   // top curve first
   const lh = 40, mid = (order.length - 1) * lh / 2;
   $('axis').innerHTML = `<g font-family="Archivo" font-weight="700">
-    <g id="it-legend" ${tf('legend')}>${order.map((s, i) => `<text y="${i * lh}" font-size="34" fill="${s.color}" dominant-baseline="central">${s.label}</text>`).join('')}</g>
-    <g id="it-vs" ${tf('vs')}><text font-size="52" fill="${ink}" dominant-baseline="central">vs GRPO${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text></g>
+    <g id="it-legend" ${tf('legend')}>${order.map((s, i) => `<text y="${i * lh}" font-size="34" fill="${s.color}" dominant-baseline="central" paint-order="stroke" stroke="${BG}" stroke-width="8" stroke-linejoin="round">${s.label}</text>`).join('')}</g>
+    <g id="it-vs" ${tf('vs')}><text font-size="52" fill="${ink}" dominant-baseline="central" paint-order="stroke" stroke="${BG}" stroke-width="10" stroke-linejoin="round">vs GRPO${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text></g>
     ${S.foot ? `<text x="40" y="1336" font-size="27" font-weight="600" fill="${mute}">* ${esc(S.foot)}</text>` : ''}
     ${S.foot2 ? `<g id="it-foot2" ${tf('foot2')}><text font-size="27" font-weight="600" font-style="italic" fill="${mute}">${esc(S.foot2)}</text></g>` : ''}</g>`;
 }
