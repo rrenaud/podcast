@@ -77,7 +77,7 @@ const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Ei
 const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
 const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
 const BG = '#000000', ink = '#f4f6fa', mute = '#9aa3b4', grid = '#1d2027', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
-const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v14';
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v15';
 // default: option D with a stronger bend, in 1400px cover coordinates
 const DEFAULT = {"pts": [[490, 1055], [593, 899], [803, 796], [1064, 804], [1189, 890], [1285, 963]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1318, 1051], "foot": "", "foot2": "Fast, reproducible CPU envs for Claude Code web", "foot2pos": [40, 1372]};
 const SUBS = ['', 'Keep creativity alive.', 'Preserving wide capabilities.', 'More than one right answer.', 'Many paths to a right answer.',
@@ -126,7 +126,7 @@ function plot() {
     margin: {l: 110, r: 60, t: 225, b: 165}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
     legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
     xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
-      tickfont: {size: 30, color: mute}, title: {text: 'k attempts per prompt — any correct counts', font: {size: 32, color: mute}, standoff: 10}},
+      tickfont: {size: 30, color: mute}, title: {text: '<b style="color:#f4f6fa">pass@k</b>:  k attempts per prompt — any correct counts', font: {size: 32, color: mute}, standoff: 10}},
     yaxis: {range: [S.ymin, 11], tickvals: ticks, gridcolor: grid, zeroline: false, showline: false, tickfont: {size: 30, color: mute}, ticksuffix: ' ',
       title: {text: ''}}}, {staticPlot: true});
 }
@@ -135,11 +135,12 @@ function plot() {
 function axisLabel() {
   // header across the top: green ↑, the methods stacked (they are the "diff"), then "vs GRPO, pass@k*"; footnotes along the bottom
   const order = [...D.series].sort((a, b) => b.y[3] - a.y[3]);   // top curve first
-  const lh = 40, ns = 34, top = 42, mid = top + (order.length - 1) * lh / 2, sx = 104;
+  const lh = 40, ns = 34, top = 42, mid = top + (order.length - 1) * lh / 2, sx = 40;
+  const L = $('plot')._fullLayout, xa = L.xaxis, ya = L.yaxis;
   $('axis').innerHTML = `<g font-family="Archivo" font-weight="700">
-    <text x="40" y="${mid}" font-size="76" font-weight="900" fill="#1E8E3E" dominant-baseline="central">↑</text>
+    <text x="${xa._offset - 48}" y="${ya._offset + 8}" font-size="64" font-weight="900" fill="#1E8E3E" text-anchor="middle" dominant-baseline="central">↑</text>
     <g id="hst">${order.map((s, i) => `<text x="${sx}" y="${top + i * lh}" font-size="${ns}" fill="${s.color}" dominant-baseline="central">${s.label}</text>`).join('')}</g>
-    <text id="hvs" y="${mid}" font-size="52" fill="${ink}" dominant-baseline="central">vs GRPO, pass@k${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text>
+    <text id="hvs" y="${mid}" font-size="52" fill="${ink}" dominant-baseline="central">vs GRPO${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text>
     ${S.foot ? `<text x="40" y="${S.foot2 ? 1336 : 1372}" font-size="27" font-weight="600" fill="${mute}">* ${esc(S.foot)}</text>` : ''}
     ${S.foot2 ? `<text id="f2" x="${S.foot2pos[0]}" y="${S.foot2pos[1]}" font-size="27" font-weight="600" font-style="italic" fill="${mute}">${esc(S.foot2)}</text>` : ''}</g>`;
   $('hvs').setAttribute('x', sx + $('hst').getBBox().width + 26);
