@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diverse RL cover editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Playfair+Display:wght@700;900&family=DM+Serif+Display&family=Abril+Fatface&family=Fraunces:wght@600;900&family=Bodoni+Moda:wght@700;900&family=Instrument+Serif&family=Oswald:wght@500;700&family=Bebas+Neue&family=Barlow+Condensed:wght@700;900&family=Big+Shoulders+Display:wght@800;900&family=Roboto+Slab:wght@700;900&family=Cormorant+Garamond:wght@600;700&family=Libre+Caslon+Display&family=Antonio:wght@600;700&family=League+Gothic&display=swap">
+<style>
+html,body{margin:0;background:#0d1016;color:#c9d1df;font-family:Archivo,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;max-width:1300px;margin:0 auto;padding:20px}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.frame{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:10px;background:#141820;box-shadow:0 0 0 1px #232a37;touch-action:none}
+.cover{position:absolute;left:0;top:0;width:1400px;height:1400px;transform-origin:0 0;background:#141820}
+.cover>svg,.cover>.plot{position:absolute;inset:0}
+#handles{z-index:2}
+#handles circle{cursor:grab;fill:#141820;stroke:#f1f4f9;stroke-width:4}
+#handles circle:hover,#handles circle.drag{fill:#f1f4f9}
+#handles path{fill:none;stroke:#f1f4f9;stroke-width:2;stroke-dasharray:8 8;opacity:.55;pointer-events:none}
+#handles path.hit{stroke:transparent;stroke-width:170;stroke-dasharray:none;opacity:1;pointer-events:stroke;cursor:move}
+#handles path.hit:hover+path{opacity:.9}
+aside h1{font-size:18px;margin:0 0 4px;color:#f1f4f9}
+aside p{margin:0 0 14px;font-size:13px;color:#8d97aa;line-height:1.45}
+label{display:block;font-size:13px;margin:12px 0 4px;color:#c9d1df}
+label output{float:right;color:#8d97aa;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#5BB8F0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:13px Archivo,sans-serif;background:#1d2330;color:#c9d1df;border:1px solid #2f3746;border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{color:#fff;border-color:#4a5468}
+#kinds{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#kinds button{padding:4px 10px;border-radius:999px}
+#kinds button.on{background:#5BB8F0;color:#0d1016;border-color:#5BB8F0}
+#fonts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+#fonts button{text-align:left;padding:6px 8px;line-height:1.1}
+#fonts button.on{border-color:#5BB8F0;box-shadow:0 0 0 1px #5BB8F0}
+#fonts .sample{display:block;font-size:24px;white-space:nowrap;overflow:hidden;background:linear-gradient(90deg,#F0A93B,#E07BB0,#5BB8F0,#1FB58A);-webkit-background-clip:text;background-clip:text;color:transparent}
+#fonts small{display:block;font-size:11px;color:#8d97aa;margin-top:2px}
+select{width:100%;font:13px Archivo,sans-serif;background:#1d2330;color:#c9d1df;border:1px solid #2f3746;border-radius:6px;padding:5px}
+textarea{width:100%;box-sizing:border-box;height:110px;margin-top:8px;background:#141820;color:#c9d1df;border:1px solid #2f3746;border-radius:6px;font:11px ui-monospace,monospace;padding:6px}
+.clean main{display:block;padding:0;max-width:none}.clean aside{display:none}.clean .frame{border-radius:0;box-shadow:none;width:1400px}.clean #handles{display:none}
+</style></head><body><main>
+<div class="frame" id="frame"><div class="cover" id="cover">
+  <svg id="title" width="1400" height="1400" viewBox="0 0 1400 1400"></svg>
+  <div class="plot" id="plot"></div>
+  <svg id="handles" width="1400" height="1400" viewBox="0 0 1400 1400"></svg>
+</div></div>
+<aside>
+  <h1>Diverse RL cover</h1>
+  <p>Drag a white handle to bend the title; drag the title itself (anywhere along the dashed guide) to move all of it. Arrow keys nudge it 2px, Shift+arrow 10px. Double-click a handle to remove it.</p>
+  <label>Font</label><div id="kinds"></div><div id="fonts"></div>
+  <label>Weight</label><select id="wght"></select>
+  <label id="wdth-l">Width (Archivo only) <output id="o-wdth"></output></label><input type="range" id="wdth" min="62" max="125" step="1">
+  <label>Text size <output id="o-size"></output></label><input type="range" id="size" min="90" max="230" step="1">
+  <label>Letter spacing <output id="o-ls"></output></label><input type="range" id="ls" min="-12" max="12" step="0.5">
+  <label>Position along curve <output id="o-off"></output></label><input type="range" id="off" min="20" max="80" step="0.5">
+  <label>Y-axis floor <output id="o-ymin"></output></label><input type="range" id="ymin" min="-10" max="-2" step="0.5">
+  <div class="row">
+    <button id="add" type="button">Add point</button>
+    <button id="guides" type="button">Hide handles</button>
+    <button id="reset" type="button">Reset</button>
+  </div>
+  <label>Settings — copy this back to Claude to render the final PNG</label>
+  <textarea id="json" readonly></textarea>
+  <div class="row"><button id="copy" type="button">Copy settings</button></div>
+</aside>
+</main>
+<script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js"></script>
+<script>
+const D0 = {"ks": [1, 2, 4, 8, 16, 32, 64], "series": [{"m": "unlikely", "label": "Unlikeliness", "color": "#CC79A7", "y": [-1.872070312500009, 3.3637488278701797, 7.81692585415746, 9.412546857551337, 8.797549320160424, 7.4092582328615375, 6.043668909853246], "se": [0.589523801280493, 0.7294139299206087, 0.7254333366496984, 0.5565519589008301, 0.18773803327913843, 0.16279264688986794, 0.3136446198064464]}, {"m": "eigbase", "label": "LOO-Eigen (base states)", "color": "#009E73", "y": [-0.7641601562500081, 3.924643519651009, 7.699595386230059, 8.9235479389518, 8.202194680214232, 6.778063927780116, 5.453831012216218], "se": [0.35827967367644287, 0.33861730503360093, 0.4055166305548151, 0.3767332908655657, 0.10821756753898068, 0.2786520187635414, 0.5607886930135868]}, {"m": "eiggrad", "label": "LOO-Eigen (gradients)", "color": "#56B4E9", "y": [-2.7478841145833397, 1.6133697967628757, 5.546476985132602, 7.312879903350396, 6.994937271795198, 5.756687660679904, 4.597078538975929], "se": [0.29476181076786184, 0.2545047539294915, 0.7778648141813083, 0.9427043279706026, 0.7013574660699, 0.48263634581548104, 0.4797100624746905]}, {"m": "novelty", "label": "Novelty", "color": "#0072B2", "y": [-1.7680664062500056, 1.709849457762554, 4.752566714657677, 6.1540161382641285, 6.1182208287122615, 5.383831479240165, 4.579105995499781], "se": [1.477458944121399, 1.9882385428007445, 2.1257699493782605, 1.8841719326141282, 1.5354325824546255, 1.2662833173456935, 1.0191716683563654]}]};
+const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Eigen · gradients', novelty: 'Novelty'};
+const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
+const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
+const ink = '#f1f4f9', mute = '#8d97aa', grid = '#252c3a', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v2';
+// default: option D with a stronger bend, in 1400px cover coordinates
+const DEFAULT = {pts: [[493, 1044], [587, 861], [793, 757], [1043, 766], [1163, 862], [1255, 942]], size: 150, ls: -3, off: 50, ymin: -4, font: 'Archivo', wght: 900, wdth: 100};
+const KINDS = [['all', 'All'], ['serif', 'Serif'], ['sans', 'Sans'], ['narrow', 'Narrow']];
+let kind = 'all';
+const FONTS = [
+  {kind: 'sans', f: 'Archivo', note: 'sans · variable width', w: [600, 700, 800, 900], wdth: true},
+  {kind: 'serif', f: 'Playfair Display', note: 'serif · high contrast', w: [700, 900]},
+  {kind: 'serif', f: 'DM Serif Display', note: 'serif · display', w: [400]},
+  {kind: 'serif', f: 'Abril Fatface', note: 'serif · fat face', w: [400]},
+  {kind: 'serif', f: 'Fraunces', note: 'serif · soft', w: [600, 900]},
+  {kind: 'serif', f: 'Bodoni Moda', note: 'serif · didone', w: [700, 900]},
+  {kind: 'serif narrow', f: 'Instrument Serif', note: 'serif · narrow', w: [400]},
+  {kind: 'serif', f: 'Roboto Slab', note: 'serif · slab', w: [700, 900]},
+  {kind: 'serif narrow', f: 'Cormorant Garamond', note: 'serif · narrow, classic', w: [600, 700]},
+  {kind: 'serif', f: 'Libre Caslon Display', note: 'serif · light display', w: [400]},
+  {kind: 'sans narrow', f: 'Antonio', note: 'sans · narrow', w: [600, 700]},
+  {kind: 'sans narrow', f: 'League Gothic', note: 'sans · very narrow', w: [400]},
+  {kind: 'sans narrow', f: 'Oswald', note: 'sans · condensed', w: [500, 700]},
+  {kind: 'sans narrow', f: 'Barlow Condensed', note: 'sans · condensed', w: [700, 900]},
+  {kind: 'sans narrow', f: 'Big Shoulders Display', note: 'sans · narrow', w: [800, 900]},
+  {kind: 'sans narrow', f: 'Bebas Neue', note: 'sans · narrow caps', w: [400]},
+];
+const fromHash = location.hash.startsWith('#s=') ? JSON.parse(decodeURIComponent(location.hash.slice(3))) : null;
+if (fromHash) document.documentElement.classList.add('clean');
+let S = {...structuredClone(DEFAULT), ...(fromHash || (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })())};
+let showHandles = true;
+
+const smooth = p => { if (p.length < 2) return ''; let d = `M${p[0]}`; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
+  d += ` C${[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6]} ${[c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6]} ${c}`; } return d; };
+
+function fit() { $('cover').style.transform = `scale(${$('frame').clientWidth / 1400})`; }
+new ResizeObserver(fit).observe($('frame'));
+
+function plot() {
+  const tr = [{x: [0.8, 80], y: [0, 0], mode: 'lines', name: 'GRPO', line: {color: ink, width: 3, dash: 'dash'}}];
+  for (const s of D.series) tr.push({x: D.ks, y: s.y, name: s.label, mode: 'lines+markers',
+    line: {color: s.color, width: 7, shape: 'spline', smoothing: 0.6}, marker: {size: 15, color: s.color, line: {color: '#141820', width: 3}},
+    error_y: {type: 'data', array: s.se, visible: true, color: s.color, thickness: 3, width: 0}});
+  const ticks = []; for (let v = Math.ceil(S.ymin / 2) * 2; v <= 10; v += 2) ticks.push(v);
+  return Plotly.react('plot', tr, {width: 1400, height: 1400, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    margin: {l: 150, r: 70, t: 150, b: 130}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: true,
+    legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
+    xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
+      tickfont: {size: 30, color: mute}, title: {text: 'k', font: {size: 32, color: mute}, standoff: 18}},
+    yaxis: {range: [S.ymin, 11], tickvals: ticks, gridcolor: grid, zeroline: false, showline: false, tickfont: {size: 30, color: mute}, ticksuffix: ' ',
+      title: {text: 'Δ pass@k vs GRPO', font: {size: 32, color: mute}, standoff: 16}}}, {staticPlot: true});
+}
+
+function title() {
+  const xs = S.pts.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), d = smooth(S.pts);
+  $('title').innerHTML = `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${x0}" y1="0" x2="${x1}" y2="0">
+      ${STOPS.map((c, i) => `<stop offset="${i / (STOPS.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>
+      <path id="arc" d="${d}"/></defs>
+    <text font-family="'${S.font}', serif" font-weight="${S.wght}" style="font-stretch:${S.wdth}%" font-size="${S.size}" letter-spacing="${S.ls}" fill="url(#g)">
+      <textPath href="#arc" startOffset="${S.off}%" text-anchor="middle">Diverse RL</textPath></text>`;
+  $('handles').innerHTML = showHandles ? `<path class="hit" d="${d}"/><path d="${d}"/>` + S.pts.map((p, i) => `<circle data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="16"/>`).join('') : '';
+  const out = {...S, pts: S.pts.map(p => p.map(Math.round))};
+  $('json').value = JSON.stringify(out);
+  if (!fromHash) try { localStorage.setItem(KEY, JSON.stringify(out)); } catch {}
+}
+function fontUI() {
+  const F = FONTS.find(x => x.f === S.font) || FONTS[0];
+  $('kinds').innerHTML = KINDS.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('');
+  $('fonts').innerHTML = FONTS.filter(x => kind === 'all' || x.kind.split(' ').includes(kind)).map(x => `<button type="button" data-f="${x.f}" class="${x.f === S.font ? 'on' : ''}"><span class="sample" style="font-family:'${x.f}';font-weight:${x.w.at(-1)}">Diverse RL</span><small>${x.f} · ${x.note}</small></button>`).join('');
+  $('wght').innerHTML = F.w.map(w => `<option ${w === S.wght ? 'selected' : ''}>${w}</option>`).join('');
+  $('wdth').disabled = !F.wdth; $('wdth-l').style.opacity = F.wdth ? 1 : .4;
+}
+async function setFont() { await document.fonts.load(`${S.wght} 100px '${S.font}'`).catch(() => {}); title(); }
+function syncInputs() { fontUI(); for (const k of ['size', 'ls', 'off', 'ymin', 'wdth']) { $(k).value = S[k]; $('o-' + k).textContent = S[k] + (k === 'off' || k === 'wdth' ? '%' : k === 'size' ? 'px' : ''); } }
+
+// dragging, in cover coordinates
+let drag = null;
+const toCover = e => { const r = $('cover').getBoundingClientRect(), s = r.width / 1400; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
+let grab = null;   // whole-title move: pointer start + original points
+$('handles').addEventListener('pointerdown', e => {
+  const c = e.target.closest('circle');
+  if (c) drag = +c.dataset.i;
+  else if (e.target.classList.contains('hit')) { drag = 'all'; grab = {at: toCover(e), pts: S.pts.map(p => [...p])}; }
+  else return;
+  $('handles').setPointerCapture(e.pointerId); e.preventDefault(); });
+$('handles').addEventListener('pointermove', e => { if (drag === null) return; const [x, y] = toCover(e);
+  if (drag === 'all') { const dx = x - grab.at[0], dy = y - grab.at[1]; S.pts = grab.pts.map(p => [p[0] + dx, p[1] + dy]); title(); return; }
+  S.pts[drag] = [Math.max(0, Math.min(1400, x)), Math.max(0, Math.min(1400, y))]; title();
+  $('handles').querySelector(`circle[data-i="${drag}"]`)?.classList.add('drag'); });
+$('handles').addEventListener('pointerup', () => { drag = null; title(); });
+$('handles').addEventListener('dblclick', e => { const c = e.target.closest('circle'); if (!c || S.pts.length <= 2) return; S.pts.splice(+c.dataset.i, 1); title(); });
+for (const k of ['size', 'ls', 'off']) $(k).addEventListener('input', () => { S[k] = +$(k).value; syncInputs(); title(); });
+$('kinds').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) { kind = b.dataset.k; fontUI(); } });
+$('fonts').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return;
+  const F = FONTS.find(x => x.f === b.dataset.f); S.font = F.f; if (!F.w.includes(S.wght)) S.wght = F.w.at(-1); if (!F.wdth) S.wdth = 100; syncInputs(); setFont(); });
+$('wght').addEventListener('change', () => { S.wght = +$('wght').value; setFont(); });
+$('wdth').addEventListener('input', () => { S.wdth = +$('wdth').value; syncInputs(); title(); });
+$('ymin').addEventListener('input', () => { S.ymin = +$('ymin').value; syncInputs(); plot(); });
+$('add').onclick = () => { // split the longest segment
+  let best = 0, bl = -1; for (let i = 0; i < S.pts.length - 1; i++) { const l = Math.hypot(S.pts[i + 1][0] - S.pts[i][0], S.pts[i + 1][1] - S.pts[i][1]); if (l > bl) { bl = l; best = i; } }
+  const a = S.pts[best], b = S.pts[best + 1]; S.pts.splice(best + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); title(); };
+$('guides').onclick = () => { showHandles = !showHandles; $('guides').textContent = showHandles ? 'Hide handles' : 'Show handles'; title(); };
+$('reset').onclick = () => { S = structuredClone(DEFAULT); syncInputs(); plot(); title(); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); $('copy').textContent = 'Copied'; } catch { $('json').select(); $('copy').textContent = 'Selected — press Ctrl+C'; } setTimeout(() => $('copy').textContent = 'Copy settings', 1500); };
+
+addEventListener('keydown', e => {
+  const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+  if (!v || e.target.matches('input,textarea')) return;
+  const n = e.shiftKey ? 10 : 2; S.pts = S.pts.map(p => [p[0] + v[0] * n, p[1] + v[1] * n]); title(); e.preventDefault(); });
+syncInputs(); fit();
+document.fonts.load('900 30px Archivo').then(() => document.fonts.load(`${S.wght} 100px '${S.font}'`)).then(() => document.fonts.ready).then(plot).then(title).then(() => document.title = 'ready');
+</script></body></html>
