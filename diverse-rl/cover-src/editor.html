@@ -73,9 +73,9 @@ const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Ei
 const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
 const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
 const ink = '#f1f4f9', mute = '#8d97aa', grid = '#252c3a', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
-const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v4';
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v5';
 // default: option D with a stronger bend, in 1400px cover coordinates
-const DEFAULT = {"pts": [[587, 1054], [678, 868], [864, 744], [1095, 754], [1206, 857], [1291, 944]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1305, 1008]};
+const DEFAULT = {"pts": [[642, 1054], [727, 868], [899, 744], [1113, 754], [1216, 857], [1295, 944]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1322, 1050]};
 const SUBS = ['', 'Keep creativity alive.', 'Preserving wide capabilities.', 'More than one right answer.', 'Many paths to a right answer.',
   'Reward the road less taken.', 'RL without the collapse.', 'Sharpen the policy, not the blind spots.', 'When pass@1 isn’t the whole story.',
   'Accuracy without monoculture.', 'Teaching models to keep their options open.', 'Don’t let RL narrow the mind.', 'Exploration that survives training.',
@@ -119,7 +119,7 @@ function plot() {
     error_y: {type: 'data', array: s.se, visible: true, color: s.color, thickness: 3, width: 0}});
   const ticks = []; for (let v = Math.ceil(S.ymin / 2) * 2; v <= 10; v += 2) ticks.push(v);
   return Plotly.react('plot', tr, {width: 1400, height: 1400, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-    margin: {l: 250, r: 60, t: 60, b: 130}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
+    margin: {l: 330, r: 60, t: 60, b: 130}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
     legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
     xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
       tickfont: {size: 30, color: mute}, title: {text: 'k', font: {size: 32, color: mute}, standoff: 18}},
@@ -129,19 +129,19 @@ function plot() {
 
 // y-axis label "pass@k gain: [methods, stacked in their colors] − GRPO", rotated; replaces the legend
 function axisLabel() {
-  const L = $('plot')._fullLayout, ya = L.yaxis, cy = ya._offset + ya._length / 2, x = 50;
+  // y-axis label as a column: "pass@k gain:" (rotated) / methods stacked horizontally in their colours / "− GRPO" (rotated)
+  const L = $('plot')._fullLayout, ya = L.yaxis, cy = ya._offset + ya._length / 2, cx = 148;
   const order = [...D.series].sort((a, b) => b.y[3] - a.y[3]);   // top curve first
-  const lh = 38, fs = 50, ns = 32;
-  $('axis').innerHTML = `<g transform="translate(${x},${cy}) rotate(-90)" font-family="Archivo" font-weight="700">
-    <text id="ax1" font-size="${fs}" fill="${ink}" dominant-baseline="central">pass@k gain:</text>
-    <g id="axs">${order.map((s, i) => `<text y="${(i - (order.length - 1) / 2) * lh}" font-size="${ns}" fill="${s.color}" dominant-baseline="central">${s.label}</text>`).join('')}</g>
-    <text id="ax2" font-size="${fs}" fill="${ink}" dominant-baseline="central">− GRPO</text></g>`;
-  // lay the three parts out along the (rotated) axis, centred on the plot
-  const a1 = $('ax1').getBBox().width, a2 = $('ax2').getBBox().width, st = $('axs').getBBox().width, gap = 22;
-  const total = a1 + gap + st + gap + a2, x0 = -total / 2;
-  $('ax1').setAttribute('x', x0); $('axs').setAttribute('transform', `translate(${x0 + a1 + gap},0)`); $('ax2').setAttribute('x', x0 + a1 + gap + st + gap);
-  // stack sits across the label line: shift the whole group right so the stack's left edge clears the page edge
-  $('axis').firstElementChild.setAttribute('transform', `translate(${x + (order.length - 1) / 2 * lh},${cy}) rotate(-90)`);
+  const lh = 42, fs = 50, ns = 32, gap = 26;
+  $('axis').innerHTML = `<g font-family="Archivo" font-weight="700">
+    <text id="ax1" font-size="${fs}" fill="${ink}" text-anchor="middle" dominant-baseline="central">pass@k gain:</text>
+    <g id="axs">${order.map((s, i) => `<text x="${cx}" y="${i * lh}" font-size="${ns}" fill="${s.color}" text-anchor="middle" dominant-baseline="central">${s.label}</text>`).join('')}</g>
+    <text id="ax2" font-size="${fs}" fill="${ink}" text-anchor="middle" dominant-baseline="central">− GRPO</text></g>`;
+  const a1 = $('ax1').getBBox().width, a2 = $('ax2').getBBox().width, sh = (order.length - 1) * lh + ns;
+  const total = a2 + gap + sh + gap + a1, top = cy - total / 2;
+  $('ax2').setAttribute('transform', `translate(${cx},${top + a2 / 2}) rotate(-90)`);
+  $('axs').setAttribute('transform', `translate(0,${top + a2 + gap + ns / 2})`);
+  $('ax1').setAttribute('transform', `translate(${cx},${top + a2 + gap + sh + gap + a1 / 2}) rotate(-90)`);
 }
 function title() {
   const xs = S.pts.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), d = smooth(S.pts);
