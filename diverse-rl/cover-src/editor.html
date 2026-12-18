@@ -65,7 +65,7 @@ textarea{width:100%;box-sizing:border-box;height:110px;margin-top:8px;background
     <button id="guides" type="button">Hide handles</button>
     <button id="reset" type="button">Reset</button>
   </div>
-  <label>Settings — copy this back to Claude to render the final PNG</label>
+  <label>Changes from the shipped cover — paste these back to Claude (empty = no changes)</label>
   <textarea id="json" readonly></textarea>
   <div class="row"><button id="copy" type="button">Copy settings</button></div>
 </aside>
@@ -77,9 +77,9 @@ const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Ei
 const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
 const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
 const BG = '#000000', ink = '#f4f6fa', mute = '#9aa3b4', grid = '#1d2027', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
-const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v11';
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v12';
 // default: option D with a stronger bend, in 1400px cover coordinates
-const DEFAULT = {"pts": [[490, 1026], [593, 876], [803, 776], [1064, 784], [1189, 867], [1285, 937]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1318, 1022], "foot": "pass@k: chance that at least one of k samples solves the problem", "foot2": "Fast, reproducible CPU envs for Claude Code web"};
+const DEFAULT = {"pts": [[490, 1026], [593, 876], [803, 776], [1064, 784], [1189, 867], [1285, 937]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1318, 1022], "foot": "pass@k: chance that at least one of k samples solves the problem", "foot2": "Fast, reproducible CPU envs for Claude Code web", "foot2pos": [40, 1372]};
 const SUBS = ['', 'Keep creativity alive.', 'Preserving wide capabilities.', 'More than one right answer.', 'Many paths to a right answer.',
   'Reward the road less taken.', 'RL without the collapse.', 'Sharpen the policy, not the blind spots.', 'When pass@1 isn’t the whole story.',
   'Accuracy without monoculture.', 'Teaching models to keep their options open.', 'Don’t let RL narrow the mind.', 'Exploration that survives training.',
@@ -137,11 +137,11 @@ function axisLabel() {
   const order = [...D.series].sort((a, b) => b.y[3] - a.y[3]);   // top curve first
   const lh = 40, ns = 34, top = 42, mid = top + (order.length - 1) * lh / 2, sx = 104;
   $('axis').innerHTML = `<g font-family="Archivo" font-weight="700">
-    <text x="40" y="${mid}" font-size="76" font-weight="900" fill="#1FB58A" dominant-baseline="central">↑</text>
+    <text x="40" y="${mid}" font-size="76" font-weight="900" fill="#1E8E3E" dominant-baseline="central">↑</text>
     <g id="hst">${order.map((s, i) => `<text x="${sx}" y="${top + i * lh}" font-size="${ns}" fill="${s.color}" dominant-baseline="central">${s.label}</text>`).join('')}</g>
     <text id="hvs" y="${mid}" font-size="52" fill="${ink}" dominant-baseline="central">vs GRPO, pass@k${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text>
     ${S.foot ? `<text x="40" y="${S.foot2 ? 1336 : 1372}" font-size="27" font-weight="600" fill="${mute}">* ${esc(S.foot)}</text>` : ''}
-    ${S.foot2 ? `<text x="40" y="1372" font-size="27" font-weight="600" font-style="italic" fill="${mute}">${esc(S.foot2)}</text>` : ''}</g>`;
+    ${S.foot2 ? `<text id="f2" x="${S.foot2pos[0]}" y="${S.foot2pos[1]}" font-size="27" font-weight="600" font-style="italic" fill="${mute}">${esc(S.foot2)}</text>` : ''}</g>`;
   $('hvs').setAttribute('x', sx + $('hst').getBBox().width + 26);
 }
 function title() {
@@ -157,9 +157,11 @@ function title() {
   const sb = S.sub ? $('subt').getBBox() : null;
   if (sb) $('title').querySelector('defs').insertAdjacentHTML('beforeend', `<linearGradient id="gs" gradientUnits="userSpaceOnUse" x1="${sb.x}" y1="0" x2="${sb.x + sb.width}" y2="0">${STOPS.map((c, i) => `<stop offset="${i / (STOPS.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`);
   $('handles').innerHTML = showHandles ? `<path class="hit" d="${d}"/><path d="${d}"/>` + S.pts.map((p, i) => `<circle data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="16"/>`).join('')
+    + ($('f2') ? (b => `<rect class="subhit" data-k="f2" x="${b.x - 8}" y="${b.y - 6}" width="${b.width + 16}" height="${b.height + 12}" rx="6"/>`)($('f2').getBBox()) : '')
     + (sb ? `<rect class="subhit" x="${sb.x - 8}" y="${sb.y - 6}" width="${sb.width + 16}" height="${sb.height + 12}" rx="6"/>` : '') : '';
-  const out = {...S, pts: S.pts.map(p => p.map(Math.round)), subpos: S.subpos.map(Math.round)};
-  $('json').value = JSON.stringify(out);
+  const full = {...S, pts: S.pts.map(p => p.map(Math.round)), subpos: S.subpos.map(Math.round), foot2pos: S.foot2pos.map(Math.round)};
+  const out = Object.fromEntries(Object.entries(full).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(DEFAULT[k])));
+  $('json').value = Object.keys(out).length ? JSON.stringify(out) : '';
   if (!fromHash) try { localStorage.setItem(KEY, JSON.stringify(out)); } catch {}
 }
 function fontUI() {
@@ -183,12 +185,12 @@ let grab = null;   // whole-title move: pointer start + original points
 $('handles').addEventListener('pointerdown', e => {
   const c = e.target.closest('circle');
   if (c) drag = +c.dataset.i;
-  else if (e.target.classList.contains('subhit')) { drag = 'sub'; grab = {at: toCover(e), pos: [...S.subpos]}; }
+  else if (e.target.classList.contains('subhit')) { const k = e.target.dataset.k === 'f2' ? 'foot2pos' : 'subpos'; drag = k; grab = {at: toCover(e), pos: [...S[k]]}; }
   else if (e.target.classList.contains('hit')) { drag = 'all'; grab = {at: toCover(e), pts: S.pts.map(p => [...p])}; }
   else return;
   $('handles').setPointerCapture(e.pointerId); e.preventDefault(); });
 $('handles').addEventListener('pointermove', e => { if (drag === null) return; const [x, y] = toCover(e);
-  if (drag === 'sub') { S.subpos = [grab.pos[0] + x - grab.at[0], grab.pos[1] + y - grab.at[1]]; title(); return; }
+  if (drag === 'subpos' || drag === 'foot2pos') { S[drag] = [grab.pos[0] + x - grab.at[0], grab.pos[1] + y - grab.at[1]]; if (drag === 'foot2pos') axisLabel(); title(); return; }
   if (drag === 'all') { const dx = x - grab.at[0], dy = y - grab.at[1]; S.pts = grab.pts.map(p => [p[0] + dx, p[1] + dy]); title(); return; }
   S.pts[drag] = [Math.max(0, Math.min(1400, x)), Math.max(0, Math.min(1400, y))]; title();
   $('handles').querySelector(`circle[data-i="${drag}"]`)?.classList.add('drag'); });
