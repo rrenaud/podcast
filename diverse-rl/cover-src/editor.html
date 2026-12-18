@@ -50,6 +50,8 @@ textarea{width:100%;box-sizing:border-box;height:110px;margin-top:8px;background
   <label id="wdth-l">Width (Archivo only) <output id="o-wdth"></output></label><input type="range" id="wdth" min="62" max="125" step="1">
   <label>Subtitle</label><select id="subpre"></select>
   <input id="sub" type="text" placeholder="or type your own" style="width:100%;box-sizing:border-box;margin-top:6px;font:13px Archivo,sans-serif;background:#141820;color:#c9d1df;border:1px solid #2f3746;border-radius:6px;padding:6px">
+  <label>Footnote (marked * on the header; empty for none)</label>
+  <input id="foot" type="text" style="width:100%;box-sizing:border-box;font:13px Archivo,sans-serif;background:#141820;color:#c9d1df;border:1px solid #2f3746;border-radius:6px;padding:6px">
   <label>Subtitle style</label><select id="substyle"><option value="mute">Muted grey</option><option value="white">White</option><option value="grad">Gradient</option><option value="italic">Muted italic</option></select>
   <label>Subtitle size <output id="o-subsize"></output></label><input type="range" id="subsize" min="24" max="80" step="1">
   <label>Text size <output id="o-size"></output></label><input type="range" id="size" min="90" max="230" step="1">
@@ -73,9 +75,9 @@ const NAME = {unlikely: 'Unlikeliness', eigbase: 'Eigen · states', eiggrad: 'Ei
 const COL = {unlikely: '#E07BB0', eigbase: '#1FB58A', eiggrad: '#5BB8F0', novelty: '#F0A93B'};
 const D = {ks: D0.ks, series: D0.series.map(s => ({...s, label: NAME[s.m], color: COL[s.m]}))};
 const BG = '#000000', ink = '#f4f6fa', mute = '#9aa3b4', grid = '#1d2027', STOPS = [COL.novelty, COL.unlikely, COL.eiggrad, COL.eigbase];
-const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v8';
+const $ = id => document.getElementById(id), KEY = 'divrl-cover-editor-v10';
 // default: option D with a stronger bend, in 1400px cover coordinates
-const DEFAULT = {"pts": [[490, 1070], [593, 898], [803, 783], [1064, 792], [1189, 888], [1285, 968]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1318, 1066]};
+const DEFAULT = {"pts": [[490, 1045], [593, 878], [803, 766], [1064, 775], [1189, 868], [1285, 946]], "size": 146, "ls": 1, "off": 44.5, "ymin": -4, "font": "Archivo", "wght": 900, "wdth": 100, "sub": "Accuracy without monoculture.", "subsize": 44, "substyle": "mute", "subpos": [1318, 1041], "foot": "Fast, reproducible CPU envs for Claude Code web"};
 const SUBS = ['', 'Keep creativity alive.', 'Preserving wide capabilities.', 'More than one right answer.', 'Many paths to a right answer.',
   'Reward the road less taken.', 'RL without the collapse.', 'Sharpen the policy, not the blind spots.', 'When pass@1 isn’t the whole story.',
   'Accuracy without monoculture.', 'Teaching models to keep their options open.', 'Don’t let RL narrow the mind.', 'Exploration that survives training.',
@@ -119,10 +121,10 @@ function plot() {
     error_y: {type: 'data', array: s.se, visible: true, color: s.color, thickness: 3, width: 0}});
   const ticks = []; for (let v = Math.ceil(S.ymin / 2) * 2; v <= 10; v += 2) ticks.push(v);
   return Plotly.react('plot', tr, {width: 1400, height: 1400, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-    margin: {l: 110, r: 60, t: 150, b: 130}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
+    margin: {l: 110, r: 60, t: 150, b: 160}, font: {family: 'Archivo', color: mute, size: 30}, showlegend: false,
     legend: {orientation: 'h', x: 0.5, xanchor: 'center', y: 1.015, yanchor: 'bottom', font: {size: 29, color: ink, family: 'Archivo'}, itemwidth: 40, entrywidthmode: 'pixels'},
     xaxis: {type: 'log', range: [Math.log10(0.85), Math.log10(75)], tickvals: D.ks, ticktext: D.ks.map(String), gridcolor: grid, zeroline: false, showline: false,
-      tickfont: {size: 30, color: mute}, title: {text: 'k', font: {size: 32, color: mute}, standoff: 18}},
+      tickfont: {size: 30, color: mute}, title: {text: 'k', font: {size: 32, color: mute}, standoff: 10}},
     yaxis: {range: [S.ymin, 11], tickvals: ticks, gridcolor: grid, zeroline: false, showline: false, tickfont: {size: 30, color: mute}, ticksuffix: ' ',
       title: {text: ''}}}, {staticPlot: true});
 }
@@ -134,7 +136,8 @@ function axisLabel() {
   const order = [...D.series].sort((a, b) => b.y[3] - a.y[3]);   // top curve first
   const hx = 40, hy = ya._offset - 62, sx = xa._offset + 36, sy = ya._offset + 62, lh = 44;
   $('axis').innerHTML = `<g font-family="Archivo" font-weight="700">
-    <text x="${hx}" y="${hy}" font-size="52" fill="${ink}" dominant-baseline="central"><tspan font-weight="900">↑</tspan> Diff vs GRPO, pass@k</text>
+    <text x="${hx}" y="${hy}" font-size="52" fill="${ink}" dominant-baseline="central"><tspan font-weight="900">↑</tspan> Diff vs GRPO, pass@k${S.foot ? '<tspan fill="' + mute + '">*</tspan>' : ''}</text>
+    ${S.foot ? `<text x="${hx}" y="1372" font-size="28" font-weight="600" fill="${mute}">* ${esc(S.foot)}</text>` : ''}
     ${order.map((s, i) => `<text x="${sx}" y="${sy + i * lh}" font-size="34" fill="${s.color}" dominant-baseline="central" paint-order="stroke" stroke="${BG}" stroke-width="8">${s.label}</text>`).join('')}</g>`;
 }
 function title() {
@@ -165,7 +168,7 @@ function fontUI() {
 async function setFont() { await document.fonts.load(`${S.wght} 100px '${S.font}'`).catch(() => {}); title(); }
 function subUI() {
   $('subpre').innerHTML = SUBS.map(t => `<option value="${esc(t)}" ${t === S.sub ? 'selected' : ''}>${t ? esc(t) : '(none)'}</option>`).join('') + (SUBS.includes(S.sub) ? '' : `<option selected>${esc(S.sub)}</option>`);
-  $('sub').value = S.sub; $('substyle').value = S.substyle;
+  $('sub').value = S.sub; $('substyle').value = S.substyle; $('foot').value = S.foot || '';
 }
 function syncInputs() { fontUI(); subUI(); for (const k of ['size', 'ls', 'off', 'ymin', 'wdth', 'subsize']) { $(k).value = S[k]; $('o-' + k).textContent = S[k] + (k === 'off' || k === 'wdth' ? '%' : k === 'size' || k === 'subsize' ? 'px' : ''); } }
 
@@ -195,6 +198,7 @@ $('wght').addEventListener('change', () => { S.wght = +$('wght').value; setFont(
 $('wdth').addEventListener('input', () => { S.wdth = +$('wdth').value; syncInputs(); title(); });
 $('subpre').addEventListener('change', () => { S.sub = $('subpre').value; $('sub').value = S.sub; title(); });
 $('sub').addEventListener('input', () => { S.sub = $('sub').value; title(); });
+$('foot').addEventListener('input', () => { S.foot = $('foot').value; axisLabel(); title(); });
 $('substyle').addEventListener('change', () => { S.substyle = $('substyle').value; title(); });
 $('subsize').addEventListener('input', () => { S.subsize = +$('subsize').value; syncInputs(); title(); });
 $('ymin').addEventListener('input', () => { S.ymin = +$('ymin').value; syncInputs(); plot().then(axisLabel); });
