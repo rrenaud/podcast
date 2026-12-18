@@ -6,11 +6,11 @@
   <atom:link href="https://rrenaud.github.io/podcast/diverse-rl/feed.xml" rel="self" type="application/rss+xml"/>
   <description>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 18 Dec 2026 06:00:47 +0000</lastBuildDate>
+  <lastBuildDate>Fri, 18 Dec 2026 06:03:49 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</itunes:summary>
-  <itunes:image href="https://rrenaud.github.io/podcast/diverse-rl/cover-46920a8d52.png"/>
-  <image><url>https://rrenaud.github.io/podcast/diverse-rl/cover-46920a8d52.png</url><title>Diverse RL</title><link>https://rrenaud.github.io/podcast/diverse-rl/</link></image>
+  <itunes:image href="https://rrenaud.github.io/podcast/diverse-rl/cover-daa03b273f.png"/>
+  <image><url>https://rrenaud.github.io/podcast/diverse-rl/cover-daa03b273f.png</url><title>Diverse RL</title><link>https://rrenaud.github.io/podcast/diverse-rl/</link></image>
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
