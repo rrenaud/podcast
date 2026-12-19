@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-19-model-is-the-bookmaker",
+ "title": "Scoring Win-Probability Picks as Bets Against the Model's Price",
+ "summary": "This episode looks at what a small web game, where players call arcade-strategy matches as \"over\" or \"under\" bets, measures when picks are scored at the price set by an open-source win-probability model. The scoring is a contract paying 100 if Gold wins. A pick gains or loses relative to the model's quoted price, and the real result is the answer key. That makes the model a bookmaker and the game a knowledge test, not an agreement test. The argument is that this fairness depends on the model being calibrated, not just accurate. Beating the 0.25 Brier score of always saying fifty-fifty doesn't prove the prices are fair, and the one shipped season can't settle it. The episode also covers the game's limits. Payoffs are linear, so a score shows direction but not confidence. A fourteen-round season is mostly luck, since detecting a five-point-per-round edge takes roughly 350 rounds. Sports-analytics listeners get a clear example of turning a probability model into a scoring system and of how much data it takes to tell skill from noise.",
+ "date": "2026-12-19T07:00:00-08:00",
+ "duration": 817.94,
+ "bytes": 13088017,
+ "sources": [
+  "https://github.com/rrenaud/kq_game_show",
+  "https://pricetheory.uchicago.edu/levitt/Papers/LevittWhyAreGamblingMarkets2004.pdf",
+  "https://mason.gmu.edu/~rhanson/mktscore.pdf",
+  "https://arxiv.org/abs/2303.06021"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

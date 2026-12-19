@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 19 Dec 2026 00:22:21 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 19 Dec 2026 16:07:04 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -14,6 +14,64 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Checking Live Win-Probability Graphs with Belief-Movement Calibration Tests</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-19-is-win-probability-a-martingale</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-19-is-win-probability-a-martingale/</link>
+    <pubDate>Sat, 19 Dec 2026 07:02:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines how to judge a live win-probability graph without knowing the sport. It uses Killer Queen, a five-versus-five arcade game, as the test case. The core idea comes from Augenblick and Rabin&#x27;s work on belief movement. A calibrated forecast should show no predictable drift, and its total squared movement should add up to the game&#x27;s starting uncertainty. A ratio of movement to uncertainty near 1 means the graph is consistent. Values above 1 mean it overreacts, and values below 1 mean it is sluggish. The episode compares an open-source gradient-boosted model at about 1.06 with the community stats site&#x27;s built-in graph at about 1.47. The built-in graph lurches after events and then drifts back toward fifty-fifty. It also covers the limits of the test. A flat line can fake a good score, so the ratio has to be read alongside log loss. A model can also be consistent while knowing little. Overreaction carries into win-probability-added credit, because that credit is just a difference of forecasts. The discussion ties back to Samuelson&#x27;s and Shiller&#x27;s finance work on whether prices move too much.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-19-is-win-probability-a-martingale/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-19-is-win-probability-a-martingale/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/KQuity/tree/main/martingale_analysis">https://github.com/rrenaud/KQuity/tree/main/martingale_analysis</a><br>- <a href="https://faculty.haas.berkeley.edu/ned/AugenblickRabin_MovementUncertainty.pdf">https://faculty.haas.berkeley.edu/ned/AugenblickRabin_MovementUncertainty.pdf</a><br>- <a href="https://arxiv.org/abs/1711.06498">https://arxiv.org/abs/1711.06498</a><br>- <a href="https://arxiv.org/abs/2011.01324">https://arxiv.org/abs/2011.01324</a></p>]]></description>
+    <itunes:summary>This episode examines how to judge a live win-probability graph without knowing the sport. It uses Killer Queen, a five-versus-five arcade game, as the test case. The core idea comes from Augenblick and Rabin's work on belief movement. A calibrated forecast should show no predictable drift, and its total squared movement should add up to the game's starting uncertainty. A ratio of movement to uncertainty near 1 means the graph is consistent. Values above 1 mean it overreacts, and values below 1 mean it is sluggish. The episode compares an open-source gradient-boosted model at about 1.06 with the community stats site's built-in graph at about 1.47. The built-in graph lurches after events and then drifts back toward fifty-fifty. It also covers the limits of the test. A flat line can fake a good score, so the ratio has to be read alongside log loss. A model can also be consistent while knowing little. Overreaction carries into win-probability-added credit, because that credit is just a difference of forecasts. The discussion ties back to Samuelson's and Shiller's finance work on whether prices move too much.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-19-is-win-probability-a-martingale/#quiz
+
+Sources:
+- https://github.com/rrenaud/KQuity/tree/main/martingale_analysis
+- https://faculty.haas.berkeley.edu/ned/AugenblickRabin_MovementUncertainty.pdf
+- https://arxiv.org/abs/1711.06498
+- https://arxiv.org/abs/2011.01324</itunes:summary>
+    <itunes:duration>0:14:46</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-19-is-win-probability-a-martingale/audio.mp3" length="14171368" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-19-is-win-probability-a-martingale/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Auditing a Killer Queen Prediction Game for Selection Bias</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-19-does-the-curation-leak</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-19-does-the-curation-leak/</link>
+    <pubDate>Sat, 19 Dec 2026 07:01:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode audits a prototype prediction game for the arcade strategy game Killer Queen, in which players watch four seconds of frozen tournament footage and bet over or under a model&#x27;s Gold-win probability. It argues that a calibrated win-probability model is only fair on the whole population of moments. Any clip-selection rule that depends on the eventual outcome, such as favoring remembered comebacks, breaks that fairness and lets players profit without reading the game. The hosts propose a design rule that any score used to pick a clip may depend only on pre-freeze information. They then sort the game&#x27;s selection steps into safe ones (the chaos ranking, cancellation and the footage-overlap skip) and leaking ones, starting with a set filter that keeps only sets where both teams won a game. They also cover contamination, where viewers recognize footage and remember who won, and why mirroring the video only partly helps. Anyone who builds benchmarks or evaluations will find the parallels to test sets filtered after seeing model errors useful, and the point holds whatever the model family.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-19-does-the-curation-leak/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-19-does-the-curation-leak/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/kq_game_show">https://github.com/rrenaud/kq_game_show</a><br>- <a href="https://arxiv.org/abs/2406.16171">https://arxiv.org/abs/2406.16171</a></p>]]></description>
+    <itunes:summary>This episode audits a prototype prediction game for the arcade strategy game Killer Queen, in which players watch four seconds of frozen tournament footage and bet over or under a model's Gold-win probability. It argues that a calibrated win-probability model is only fair on the whole population of moments. Any clip-selection rule that depends on the eventual outcome, such as favoring remembered comebacks, breaks that fairness and lets players profit without reading the game. The hosts propose a design rule that any score used to pick a clip may depend only on pre-freeze information. They then sort the game's selection steps into safe ones (the chaos ranking, cancellation and the footage-overlap skip) and leaking ones, starting with a set filter that keeps only sets where both teams won a game. They also cover contamination, where viewers recognize footage and remember who won, and why mirroring the video only partly helps. Anyone who builds benchmarks or evaluations will find the parallels to test sets filtered after seeing model errors useful, and the point holds whatever the model family.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-19-does-the-curation-leak/#quiz
+
+Sources:
+- https://github.com/rrenaud/kq_game_show
+- https://arxiv.org/abs/2406.16171</itunes:summary>
+    <itunes:duration>0:15:10</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-19-does-the-curation-leak/audio.mp3" length="14562577" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-19-does-the-curation-leak/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Scoring Win-Probability Picks as Bets Against the Model's Price</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-19-model-is-the-bookmaker</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-19-model-is-the-bookmaker/</link>
+    <pubDate>Sat, 19 Dec 2026 07:00:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at what a small web game, where players call arcade-strategy matches as &quot;over&quot; or &quot;under&quot; bets, measures when picks are scored at the price set by an open-source win-probability model. The scoring is a contract paying 100 if Gold wins. A pick gains or loses relative to the model&#x27;s quoted price, and the real result is the answer key. That makes the model a bookmaker and the game a knowledge test, not an agreement test. The argument is that this fairness depends on the model being calibrated, not just accurate. Beating the 0.25 Brier score of always saying fifty-fifty doesn&#x27;t prove the prices are fair, and the one shipped season can&#x27;t settle it. The episode also covers the game&#x27;s limits. Payoffs are linear, so a score shows direction but not confidence. A fourteen-round season is mostly luck, since detecting a five-point-per-round edge takes roughly 350 rounds. Sports-analytics listeners get a clear example of turning a probability model into a scoring system and of how much data it takes to tell skill from noise.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-19-model-is-the-bookmaker/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-19-model-is-the-bookmaker/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/kq_game_show">https://github.com/rrenaud/kq_game_show</a><br>- <a href="https://pricetheory.uchicago.edu/levitt/Papers/LevittWhyAreGamblingMarkets2004.pdf">https://pricetheory.uchicago.edu/levitt/Papers/LevittWhyAreGamblingMarkets2004.pdf</a><br>- <a href="https://mason.gmu.edu/~rhanson/mktscore.pdf">https://mason.gmu.edu/~rhanson/mktscore.pdf</a><br>- <a href="https://arxiv.org/abs/2303.06021">https://arxiv.org/abs/2303.06021</a></p>]]></description>
+    <itunes:summary>This episode looks at what a small web game, where players call arcade-strategy matches as "over" or "under" bets, measures when picks are scored at the price set by an open-source win-probability model. The scoring is a contract paying 100 if Gold wins. A pick gains or loses relative to the model's quoted price, and the real result is the answer key. That makes the model a bookmaker and the game a knowledge test, not an agreement test. The argument is that this fairness depends on the model being calibrated, not just accurate. Beating the 0.25 Brier score of always saying fifty-fifty doesn't prove the prices are fair, and the one shipped season can't settle it. The episode also covers the game's limits. Payoffs are linear, so a score shows direction but not confidence. A fourteen-round season is mostly luck, since detecting a five-point-per-round edge takes roughly 350 rounds. Sports-analytics listeners get a clear example of turning a probability model into a scoring system and of how much data it takes to tell skill from noise.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-19-model-is-the-bookmaker/#quiz
+
+Sources:
+- https://github.com/rrenaud/kq_game_show
+- https://pricetheory.uchicago.edu/levitt/Papers/LevittWhyAreGamblingMarkets2004.pdf
+- https://mason.gmu.edu/~rhanson/mktscore.pdf
+- https://arxiv.org/abs/2303.06021</itunes:summary>
+    <itunes:duration>0:13:38</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-19-model-is-the-bookmaker/audio.mp3" length="13088017" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-19-model-is-the-bookmaker/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>LOO-EigenScore: A Log-Determinant Diversity Bonus Against GRPO Collapse</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-18-loo-eigenscore-diversity-bonus</guid>

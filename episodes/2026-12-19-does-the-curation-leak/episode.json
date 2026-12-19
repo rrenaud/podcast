@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-19-does-the-curation-leak",
+ "title": "Auditing a Killer Queen Prediction Game for Selection Bias",
+ "summary": "This episode audits a prototype prediction game for the arcade strategy game Killer Queen, in which players watch four seconds of frozen tournament footage and bet over or under a model's Gold-win probability. It argues that a calibrated win-probability model is only fair on the whole population of moments. Any clip-selection rule that depends on the eventual outcome, such as favoring remembered comebacks, breaks that fairness and lets players profit without reading the game. The hosts propose a design rule that any score used to pick a clip may depend only on pre-freeze information. They then sort the game's selection steps into safe ones (the chaos ranking, cancellation and the footage-overlap skip) and leaking ones, starting with a set filter that keeps only sets where both teams won a game. They also cover contamination, where viewers recognize footage and remember who won, and why mirroring the video only partly helps. Anyone who builds benchmarks or evaluations will find the parallels to test sets filtered after seeing model errors useful, and the point holds whatever the model family.",
+ "date": "2026-12-19T07:01:00-08:00",
+ "duration": 910.08,
+ "bytes": 14562577,
+ "sources": [
+  "https://github.com/rrenaud/kq_game_show",
+  "https://arxiv.org/abs/2406.16171"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

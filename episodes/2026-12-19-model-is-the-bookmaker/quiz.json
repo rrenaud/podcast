@@ -1,0 +1,273 @@
+{
+ "title": "Who Would Win? Scoring Picks at the Model's Price",
+ "ideas": [
+  {
+   "idea": "Scoring picks as bets at the model's own price turns the model into a bookmaker, so the game tests knowledge beyond the model rather than agreement with it.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In the game, what role does the win-probability model play in scoring a pick?",
+     "reference_answer": "The model only sets the price. Over means buying a contract that pays 100 if Gold wins at the model's number, and under means selling it. The answer key is the real result, not the model's opinion.",
+     "key_points": [
+      "The model quotes a price",
+      "Over buys and under sells a contract",
+      "Payoff depends on the real outcome"
+     ],
+     "misconceptions": [
+      "Players score points for agreeing with the model; that would reward copying it.",
+      "The model decides who wins each round; the real result does."
+     ],
+     "hint": "Think about who acts as the bookmaker and what the answer key is.",
+     "choices": [
+      "It quotes the price at which you bet, while the real game result decides who gains or loses.",
+      "It acts as the answer key, so you earn points whenever your pick matches its favorite side in the frozen state.",
+      "It scores your pick afterward by comparing your over or under choice with the probability it showed for the freeze.",
+      "It sets the difficulty by choosing freezes that look close to even, and the final result then decides your points."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the model only quotes the price and the real result settles the bet.",
+      "Wrong: that agreement scoring is exactly what the game avoids, since it rewards copying the model.",
+      "Wrong: the score depends on the actual outcome and the price, not on matching the model's number.",
+      "Wrong: the source does not describe the model setting difficulty; its job in scoring is to quote the price."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does pricing picks this way make the game a knowledge test, and what does that depend on?",
+     "reference_answer": "If the shown price is the true chance, buying and selling both have zero expected value, so you only come out ahead over time by knowing something the model doesn't. That depends on the price being calibrated. If it isn't, someone who fades the model collects free points.",
+     "key_points": [
+      "Zero expected value at a true price",
+      "Profit requires information beyond the model",
+      "Depends on calibration of the price"
+     ],
+     "misconceptions": [
+      "The game is fair automatically; fairness rests on calibration, which is unproven.",
+      "Winning means agreeing with the model; it means beating its price."
+     ],
+     "hint": "What happens to expected points if the price is exactly right?",
+     "choices": [
+      "At a true price every pick has zero expected value, so only extra knowledge pays, provided the model is calibrated.",
+      "Over and under are balanced because both sides pay the same amount, whatever the price shown on screen is.",
+      "Matching the model's favorite earns steady points, so the game rewards those who best understand what the model sees.",
+      "The model is trained on the answers, so its price is fair by construction and skill never matters over a season."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right.",
+      "Wrong: payoffs differ with price, for example gaining 46 or losing 54 at a price of 54.",
+      "Wrong: agreement is not rewarded; only the outcome versus price matters.",
+      "Wrong: whether the model saw such data is unknown and would actually undermine fairness."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose the game's designers tilted the line against favorites. What would the game then measure, and why?",
+     "reference_answer": "It would stop measuring knowledge beyond the model and start measuring whether you know the bias. Fading favorites would win without understanding Killer Queen. An accidentally miscalibrated price is the same thing unchosen.",
+     "key_points": [
+      "Measures knowledge of the bias",
+      "Fading favorites becomes the winning strategy",
+      "Accidental miscalibration has the same effect"
+     ],
+     "misconceptions": [
+      "Shading makes the game harder but still measures game knowledge; it instead rewards exploiting the tilt."
+     ],
+     "hint": "What simple strategy would beat a tilted line?"
+    }
+   ]
+  },
+  {
+   "idea": "Calibration, not accuracy or beating 50-50, is what makes prices fair, and one shipped season cannot show it.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the difference between accuracy and calibration?",
+     "reference_answer": "Accuracy asks whether the favorite won. Calibration asks whether, among moments where the model says 60 percent, the team wins about 60 percent of the time. A model can pick winners well and still be overconfident.",
+     "key_points": [
+      "Accuracy is about picking the winner",
+      "Calibration is about stated probabilities matching win rates",
+      "They can come apart"
+     ],
+     "misconceptions": [
+      "A very accurate model must be calibrated; it can still be overconfident."
+     ],
+     "hint": "One looks at the winner, the other at the stated percentage.",
+     "choices": [
+      "Accuracy measures how close the stated probability is to the outcome; calibration measures how often the model picks the favorite correctly.",
+      "Accuracy asks if the favorite won; calibration asks whether stated probabilities match long-run win rates.",
+      "Accuracy and calibration are two names for the Brier score, which is lowest when the model is both confident and correct.",
+      "Accuracy applies to the whole model while calibration only applies to even moments; both reward confident predictions equally."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: this swaps the two definitions.",
+      "Right.",
+      "Wrong: Brier is one tool for assessing probabilities; it is not a synonym for both ideas.",
+      "Wrong: calibration applies to every probability band and does not reward confidence by itself."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why doesn't a Brier score better than always saying fifty-fifty show the game's prices are fair?",
+     "reference_answer": "Beating 0.25 shows the model carries some information, but not that its prices are calibrated. The clips were also chosen near even odds, so the number describes selected hard moments, not the model overall. Fairness needs a reliability check on many held-out freezes.",
+     "key_points": [
+      "Information is not calibration",
+      "Clips were selected near even odds",
+      "Needs held-out reliability check"
+     ],
+     "misconceptions": [
+      "A good Brier score proves fair prices; it only shows some information."
+     ],
+     "hint": "Carrying information and being right about the percentages are different claims.",
+     "key_points_extra": null
+    },
+    {
+     "level": "stretch",
+     "question": "What evidence would settle whether the model's price is fair, and what could undermine it even then?",
+     "reference_answer": "Group hundreds or thousands of held-out freezes by stated probability, especially in the thirty-to-seventy band, and see whether win rates match. It would be undermined if the model trained on the same games, players or teams, or if someone who knew outcomes picked the freezes. The source says both are unknown.",
+     "key_points": [
+      "Reliability check on held-out freezes",
+      "Training overlap would leak the answer",
+      "Freeze selection could correlate with outcomes"
+     ],
+     "misconceptions": [
+      "Fourteen rounds with an expected underdog count is enough; it fits many miscalibrated models too."
+     ],
+     "hint": "Think about both the size of the test set and how the clips got chosen."
+    }
+   ]
+  },
+  {
+   "idea": "Over/under picks reward direction, not confidence, and a fourteen-round season is mostly luck.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why can an over or under pick not reveal how sure a player was?",
+     "reference_answer": "The payoff is linear in the outcome. Someone with a slight belief and someone nearly certain both pick over at the same price and win or lose the same amount, so the score cannot recover their confidence.",
+     "key_points": [
+      "Same payoff regardless of confidence",
+      "Only direction relative to price matters"
+     ],
+     "misconceptions": [
+      "Bigger confidence earns bigger points; the payoff is the same."
+     ],
+     "hint": "Compare two players with different beliefs choosing the same side.",
+     "choices": [
+      "Both confident and unsure players choose the same side at the same price and get identical payoffs.",
+      "Confident players are penalized the same way as unsure ones when they are wrong, which makes confidence cancel out over a season.",
+      "The game records only whether you agreed with the model, so any extra certainty is thrown away before scoring.",
+      "Confidence is hidden because the model's probability is shown only after the pick, so players cannot use it."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right.",
+      "Wrong: the penalty does not scale with confidence at all, which is the point, rather than cancelling.",
+      "Wrong: the score depends on the real outcome, not on agreement.",
+      "Wrong: the price is shown before the pick."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does a season of fourteen rounds say so little about a player's skill?",
+     "reference_answer": "Each round is close to a coin flip and the points swing widely, so a random guesser's season total spreads very widely. A real edge of a few points per round is a thin signal under that spread, needing hundreds of rounds to separate from luck.",
+     "key_points": [
+      "Rounds are near coin flips with big swings",
+      "Edge is thin relative to spread",
+      "Needs many more rounds, so accumulate across seasons"
+     ],
+     "misconceptions": [
+      "A high season score proves skill; a guesser can land there by luck."
+     ],
+     "hint": "Compare the size of a realistic edge to the random spread."
+    },
+    {
+     "level": "stretch",
+     "question": "How should a leaderboard treat players after one season, and why might it hide scores until all rounds are done?",
+     "reference_answer": "Accumulate rounds across seasons and shrink each player's estimate toward zero until evidence builds. Scores are hidden until finishing so they don't leak outcomes. This assumes a calibrated model and describes a random guesser, with no real player data.",
+     "key_points": [
+      "Shrinkage toward zero",
+      "Accumulate across seasons",
+      "Hiding avoids leaking outcomes"
+     ],
+     "misconceptions": [
+      "Ranking by raw season score is fine; after one season it mostly ranks luck."
+     ],
+     "hint": "How would you treat a number that is mostly noise?"
+    }
+   ]
+  },
+  {
+   "idea": "Letting players type probabilities and paying score differences is Hanson's market scoring rule with the model as the opening price, but the current game does not move the price.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does a proper scoring rule encourage a player to report?",
+     "reference_answer": "A proper scoring rule makes your best long-run report your honest belief. The Brier score is one such rule, and the log rule is another, with different incentives.",
+     "key_points": [
+      "Honest belief is optimal",
+      "Brier and log are examples"
+     ],
+     "misconceptions": [
+      "Proper means the rule never punishes wrong answers; the log rule punishes confident errors without limit."
+     ],
+     "hint": "What report maximizes your expected score?",
+     "choices": [
+      "Your honest probability belief, because misreporting lowers your expected score in the long run.",
+      "The most extreme probability you can defend, because larger confidence is paid more under every rule discussed.",
+      "A probability shaded toward fifty-fifty, because that avoids the largest penalties and keeps long-run results steadier overall.",
+      "Whichever side the model favors, since matching the price is the only report that scores positively over many rounds."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right.",
+      "Wrong: extreme reports risk big penalties, unbounded under the log rule.",
+      "Wrong: shading is not optimal under a proper rule.",
+      "Wrong: following the model gives zero expected value, not an advantage."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why do the payments in Hanson's market scoring rule let a sponsor bound its loss no matter how many people play?",
+     "reference_answer": "Each player replaces the current report and is paid the score difference against the previous report, so the payments telescope. The total depends only on the first and last report, not on how many traded. With the log rule the worst-case loss is bounded.",
+     "key_points": [
+      "Pay score difference to previous report",
+      "Payments telescope",
+      "Total depends on first and last report"
+     ],
+     "misconceptions": [
+      "Each trader costs the sponsor extra; the telescoping means it doesn't."
+     ],
+     "hint": "Think about what cancels when you add differences in a chain."
+    },
+    {
+     "level": "stretch",
+     "question": "If a multiplayer mode let players move the price, what would go wrong, and does Hanson's paper say the crowd would beat the model?",
+     "reference_answer": "Later players could anchor on earlier moves, so the final price may reflect copying instead of independent information, and the score difference doesn't remove that. Hanson's paper is about eliciting and aggregating probabilities, not claiming a crowd adds information beyond the model. That is an untested empirical question.",
+     "key_points": [
+      "Herding and anchoring",
+      "Paper does not claim crowd beats model",
+      "Empirical question untested"
+     ],
+     "misconceptions": [
+      "The mechanism guarantees a better price from more players; it doesn't."
+     ],
+     "hint": "What do later players see that earlier ones didn't?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

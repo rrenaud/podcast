@@ -1,0 +1,141 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This one is for sports analytics people who have stared at a live win-probability graph and wondered whether to trust it. The question is what a trustworthy graph should look like, and how you can check without knowing anything about the game. The main source is Augenblick and Rabin, from UC Berkeley Haas and Harvard, 2020, "Belief Movement, Uncertainty Reduction, and Rational Updating." Two esports papers join us later.
+
+Dr. Ada Shannon: This is the fourth episode in our Killer Queen meets sports analytics run, so the test subject needs a quick primer. Killer Queen is a five-versus-five arcade game, Blue against Gold, with three ways to win. Military: kill the enemy queen three times. Economic: fill twelve berry holes. Snail: ride the giant snail into your goal.
+
+Hal Turing: So for a hockey or soccer fan, a military win is a sudden-death goal, and the other two are a slow possession grind.
+
+Dr. Ada Shannon: Yes, and that matters for graphs. A queen kill can end things in a second. Berries and snail progress creep. A good graph should jump in the first case and drift in the second.
+
+Hal Turing: Two graphs are in play. HiveMind is the community stats service that logs every event from networked cabinets, and it shows a built-in live graph. KQuity is an open-source gradient-boosted tree model that predicts the chance Blue wins after every event, from a snapshot of the game state.
+
+Dr. Ada Shannon: The check starts with what calibrated means. Among moments you forecast at seventy percent, about seventy percent should be won. That has a consequence people miss. Your forecast right now should equal the average of your next forecast. If you could predict that a seventy will usually fall to sixty-five, you should have said sixty-five already. A forecast with no predictable drift is called a martingale.
+
+Hal Turing: And that's testable without a model of the game. All you need is the sequence of probabilities and who won.
+
+Dr. Ada Shannon: Right. Now the budget part. The game starts with uncertainty p0 times one minus p0. A coin-flip start has the most. By the end, the outcome is known, so all of that uncertainty has been resolved. For a calibrated forecaster, the total squared movement along the way should add up to that starting uncertainty. Every swing has to be paid for by uncertainty that actually gets resolved.
+
+Hal Turing: So a graph that swings a lot and then partly undoes itself is overspending.
+
+Dr. Ada Shannon: Exactly. Define R as total squared movement across games divided by starting uncertainty summed across games, with the final move going to the outcome. Calibrated gives about one. Above one is overreaction, jitter. Below one is sluggishness. That's the movement-versus-uncertainty-reduction idea from Augenblick and Rabin. Their instrument mainly detects reversion toward fifty percent, so keep that in mind.
+
+Hal Turing: Is this new? It sounds like finance.
+
+Dr. Ada Shannon: The lineage is finance. Samuelson in 1965 argued that properly anticipated prices fluctuate randomly. Shiller in 1981 argued that stock prices moved too much to be justified by what they forecast. But Shiller also carries a caution: variance-bound tests are sensitive to the information set. If the forecaster knows less than you assume, the verdict changes. Augenblick and Rabin's contribution is a version that works on belief paths directly.
+
+Hal Turing: Here's what bugs me. Can't I game R? Make the graph smoother and the ratio drops.
+
+Dr. Ada Shannon: Yes. A flat line at the starting probability never moves, so it looks perfectly calm, and it's useless. So R is a consistency check, not a quality score. You read it beside log loss, which punishes confident wrong forecasts heavily. Lower is better. Smoothing can lower R without improving log loss, and that mismatch is the tell.
+
+Hal Turing: And the other direction? A model passes R but has bad features?
+
+Dr. Ada Shannon: Sure. It can be a perfectly consistent forecaster of what it knows while knowing little.
+
+Hal Turing: One more definition, because it'll matter later. Win probability added, WPA, credits an action with the change in win probability it causes.
+
+Dr. Ada Shannon: And that's the hint. WPA is just a difference of forecasts. If the forecast overreacts, every credit built from it inherits the overreaction.
+
+Hal Turing: Okay, so how do you actually compute R on real games? And why does everything hang on games rather than events?
+
+Dr. Ada Shannon: For each held-out game, you take the probability after every event, square each move, and add them up, with the last move going to the actual outcome. Then you divide the pooled total by the pooled starting uncertainty. The unit is the game because a game might have hundreds of snapshots but only one result. If you resampled events, you'd fake a huge sample. So the bootstrap resamples whole games, about twenty-three hundred held-out tournament games here.
+
+Hal Turing: And the answer?
+
+Dr. Ada Shannon: KQuity comes out at about 1.06, with an interval that stays just above 1. HiveMind's built-in graph comes out around 1.47. That's roughly half again as much movement as the game's own uncertainty can pay for.
+
+Hal Turing: What does 1.47 look like on the graph, as opposed to 1.06?
+
+Dr. Ada Shannon: Drift. Bin the moments by current probability and ask what the average next change is. KQuity sits within a hair of zero in every bin. HiveMind drifts back toward fifty-fifty from both sides. It lurches after an event, then partly takes it back. Big swings that undo themselves.
+
+Hal Turing: One caveat I want on the table. Is that KQuity the production model?
+
+Dr. Ada Shannon: No, it's a stand-in retrained with the repo's recipe. So read 1.06 as what the recipe produces, not as a certificate for the deployed graph.
+
+Hal Turing: And the rule for reading R is beside log loss, because of the smoothing trick.
+
+Dr. Ada Shannon: Right. R tells you the graph is internally consistent. It doesn't tell you the graph is good. A model with better features can pass, and a worse one can fail. So a low R with a poor log loss means you smoothed, not that you learned.
+
+Hal Turing: Is there a yardstick for what counts as a big R? Is 1.06 fine?
+
+Dr. Ada Shannon: Augenblick and Rabin give one, though not a universal threshold. Their panel of geopolitical forecasters moved about twenty percent more than the uncertainty they resolved. A large betting market, once you strip out high-frequency noise, landed near equal. And a baseball win-probability algorithm leaned slightly the other way, a bit more resolution than movement. So 1.06 is near the good end, and 1.47 is worse than those human forecasters.
+
+Hal Turing: Different domains, though.
+
+Dr. Ada Shannon: Yes, different noise and time resolution, so it's a loose comparison. Their own caveats matter too. The instrument mostly detects reversion toward fifty percent, so it can miss other martingale violations. And the normal approximation needs enough total movement to be trustworthy.
+
+Hal Turing: What about those earlier KQuity findings, the two-warrior lead and the two-egg lead?
+
+Dr. Ada Shannon: Situation-specific drift. A two-warrior lead was overvalued, a two-egg lead undervalued. That looks like missing information, something the snapshot doesn't carry, rather than a broken model. And a pooled R can sit near 1 while pockets like that exist.
+
+Hal Turing: Now the esports side. Where does Dota 2 come in?
+
+Dr. Ada Shannon: Victoria Hodge and colleagues at the Digital Creativity Labs, University of York, 2017, in "Win Prediction in Esports: Mixed-Rank Match Prediction in Multi-player Online Battle Arena Games." Pro matches are scarce, and a new patch can make old data obsolete. So they ask whether very-high-skill public games can stand in as training data for professional ones.
+
+Hal Turing: How did they test that?
+
+Dr. Ada Shannon: They collected replays over a window with no major patch. For mixed data they split chronologically, so the future never predicts the past. For the professional test they held out the Kiev Major tournament and trained on everything else. The answer was yes, with slightly reduced accuracy. Seeing only the lineup barely beats a coin flip. Seeing the game at the twenty-minute mark gets you to roughly three in four.
+
+Hal Turing: So that's the same worry as ours, about who's in the data.
+
+Dr. Ada Shannon: It is. Also, the best algorithm differed between pro and mixed data, which they say may hint at overfitting. But it's accuracy only, at fixed time points. Nothing on calibration, nothing on how a probability moves. Accuracy can't see an overreacting graph.
+
+Hal Turing: And the CS:GO paper?
+
+Dr. Ada Shannon: "Valuing Player Actions in Counter-Strike: Global Offensive," by Peter Xenopoulos at New York University, with Harish Doraiswamy and Claudio Silva, 2020. They build a data model, a graph-based distance measure, and a framework that credits each action by how it changes the team's chance of winning. They call it win probability added, over tens of millions of in-game events.
+
+Hal Turing: So it's built straight on the forecast's differences.
+
+Dr. Ada Shannon: Yes. Every credit is a difference of two forecasts, so it's only as sound as the forecast underneath. The paper reports on consistency and independence from existing valuation measures, and discusses calibration. It doesn't run a movement test, as far as the text shows. That's the gap this check fills.
+
+Hal Turing: Let me start with the caveats, because the stand-in matters. If the held-out games came from the same stretch of play the model trained on, 1.06 could be flattered. Meta-game and player skill would leak across the split. The text doesn't say whether the split was chronological or by tournament.
+
+Dr. Ada Shannon: Right, and that's where the Dota 2 paper sets the standard. Hodge and colleagues split chronologically and held out a whole professional tournament. Nothing here says KQuity's check did either. There's also a smaller point. The interval for KQuity excludes 1, so it is slightly overreactive. Nothing says whether that's big enough to matter.
+
+Hal Turing: And the comparison isn't obviously like for like. HiveMind may see different information. It may be a hand-tuned heuristic that nobody fit to minimize log loss.
+
+Dr. Ada Shannon: Which is why R can't be a quality score. It checks consistency with the forecaster's own information. A model with better features can pass it, and a worse one can fail. So you want log loss, and ideally Brier score and accuracy, on the same games for both graphs. We don't have them.
+
+Hal Turing: Then here's what I'd want to know. If you smoothed HiveMind until its R hit one, would it be any better?
+
+Dr. Ada Shannon: Unknown. If smoothing alone fixes R at a small cost in log loss, then the overreaction finding says less about forecast quality than it seems to. There's a second hiding place too. R pools squared movement across games and times. The final jump to the outcome is a big, fixed chunk of that total. Mid-game jitter could be badly behaved and the pooled ratio could still look fine. Per-win-condition and per-phase breakdowns would show it.
+
+Hal Turing: Military endings jump, snail endings creep. A pooled number could average an overreaction on one against an underreaction on the other.
+
+Dr. Ada Shannon: Exactly. And the earlier drift findings fit that worry, though "missing information" is only a hypothesis. Meta shifts or the trees' discretization could produce the same drift. Adding a pregame skill rating would be one way to tell.
+
+Hal Turing: Okay, the Falcons. Twenty-eight to three, forecast above 99%, and New England won. Does that embarrass the forecast?
+
+Dr. Ada Shannon: Not by itself. A calibrated 99% call should lose about once in a hundred. One comeback is consistent with that. To refute it, you'd need many near-certain moments. But moments inside one game are correlated, so the effective sample is far smaller than the snapshot count. Tree models also see few training examples out there.
+
+Hal Turing: And the cost of tail errors is lopsided.
+
+Dr. Ada Shannon: Yes. A small error at 99% barely dents accuracy but hurts log loss and anyone betting long odds. KQuity's tails haven't been measured separately. The prediction game sidesteps the issue by never freezing at near-certainty. So the headline motivation is still open for the model examined.
+
+Hal Turing: Now the downstream part. Why would action credit care about any of this?
+
+Dr. Ada Shannon: Because win probability added, highlight detection and excitement scores are all sums of changes in the forecast. If the graph overshoots on a queen kill and drifts back, the actor gets credit for the overshoot. The correction quietly gives some back. Xenopoulos and colleagues credit each CS:GO action with the change it causes, so their method assumes a well-behaved forecast.
+
+Hal Turing: Though I'd flag that squared movement isn't the same as signed credit. Per-player totals could partly cancel.
+
+Dr. Ada Shannon: Fair, and nobody has checked how player rankings or highlight lists change between the two graphs. The harm is plausible, not demonstrated. What's justified is a practical rule. Run the martingale check before building credit or excitement on any forecast.
+
+Hal Turing: So the open questions are concrete. Measure calibration at very high and very low probabilities with game-level intervals. See whether R differs by win condition. See whether a pregame skill rating removes the drift.
+
+Dr. Ada Shannon: Plus R on fixed time grids instead of per event, since events themselves might carry information about the outcome.
+
+Hal Turing: Here's where I land. The check is model-free and works at the game level, and it separated a well-behaved graph from an overreacting one. The boundary is that it's a necessary check, not a quality score, so it needs log loss beside it and separate tail checks.
+
+Dr. Ada Shannon: A convincing diagnostic for this one game, not proof about esports analytics in general.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+Dr. Ada Shannon: First question. Why should the total squared movement of a calibrated graph add up to the game's starting uncertainty?
+
+Hal Turing: Second question. Why must you read R beside log loss, and what is the tell that something is wrong?
+
+Dr. Ada Shannon: Third question. Why would an overreacting graph distort action credit and highlight scores?
+
+Hal Turing: We don't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+Hal Turing: That's our time. Thanks for listening, and see you next time.

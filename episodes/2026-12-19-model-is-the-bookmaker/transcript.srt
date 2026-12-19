@@ -1,0 +1,275 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:46,222
+[Hal Turing] This one is for sports-analytics people who have wondered what happens when a win-probability model becomes the scoring system of a game. We're asking what a small web game called "Who would win?" actually measures when it scores picks as bets at the model's own price. Three sources help. Robin Hanson's 2002 George Mason working paper, "Logarithmic Market Scoring Rules for Modular Combinatorial Information Aggregation." Steven Levitt's 2004 Economic Journal paper, "Why Are Gambling Markets Organised So Differently from Financial Markets?" And Conor Walsh and Alok Joshi's University of Bath paper on whether sports-betting model selection should use accuracy or calibration, from 2023 and revised in 2024.
+
+3
+00:00:46,572 --> 00:01:02,919
+[Dr. Ada Shannon] This is the second episode in our series where Killer Queen meets sports analytics, so the sport needs a primer. It's a five-versus-five arcade strategy game, Blue against Gold. Each team has a queen and four workers, and workers can turn into warriors at gates.
+
+4
+00:01:03,269 --> 00:01:04,940
+[Hal Turing] And there are several ways to win?
+
+5
+00:01:05,290 --> 00:01:28,789
+[Dr. Ada Shannon] Three. Military: kill the enemy queen enough times. Economic: fill every berry hole in your hive. Snail: ride the snail to your goal. For this audience, think of three separate routes to the same result. A moment can look even while one team is a berry away from winning and the other is a snail ride away. Same state, very different endings.
+
+6
+00:01:29,139 --> 00:01:30,021
+[Hal Turing] So what's the game?
+
+7
+00:01:30,371 --> 00:01:59,768
+[Dr. Ada Shannon] You watch about four seconds of mirrored tournament footage, mirrored so the broadcast is harder to recognize. Then it freezes and shows KQuity's chance that Gold wins. KQuity is an open-source win-probability model. After each logged game event it reads a snapshot of the state and outputs a probability. The version here is a gradient-boosted tree model. You choose over, meaning Gold is likelier than shown, or under. A season is fourteen rounds.
+
+8
+00:02:00,118 --> 00:02:03,554
+[Hal Turing] The obvious scoring is that you get points if you agree with the model.
+
+9
+00:02:03,904 --> 00:02:16,304
+[Dr. Ada Shannon] That would be a bad rule. It rewards copying the model and tells you nothing about what the player knows. The game doesn't do that. The answer key is the real result. The model only sets the price.
+
+10
+00:02:16,654 --> 00:02:17,490
+[Hal Turing] Make that concrete.
+
+11
+00:02:17,840 --> 00:02:42,639
+[Dr. Ada Shannon] Define a contract that pays 100 if Gold wins and nothing otherwise. The screen says 54. Over means you buy that contract at 54. If Gold wins you gain 46, and if Blue wins you lose 54. Under means you sell it. Take a freeze showing 17. Under at 17 gains 17 if Blue wins and loses 83 if Gold wins.
+
+12
+00:02:42,989 --> 00:02:46,936
+[Hal Turing] So the model is the bookmaker. It quotes the price and I pick a side.
+
+13
+00:02:47,286 --> 00:03:03,633
+[Dr. Ada Shannon] Right. If 54 is the true chance, buying and selling both break even on average. Every pick has zero expected value, and you come out ahead over time only if you know something the model doesn't. That's what makes it a knowledge test and not an agreement test.
+
+14
+00:03:03,983 --> 00:03:07,930
+[Hal Turing] But that depends on 54 being true, which is a claim about calibration.
+
+15
+00:03:08,280 --> 00:03:33,033
+[Dr. Ada Shannon] Yes, and calibration is different from accuracy. Accuracy asks whether the favorite won. Calibration asks whether, among all the moments where the model says 60 percent, the team wins about 60 percent of the time. A model can pick winners well and still be overconfident. If it's miscalibrated, someone who just fades it collects free points, and the game isn't fair anymore.
+
+16
+00:03:33,383 --> 00:03:34,915
+[Hal Turing] And how do you score calibration?
+
+17
+00:03:35,265 --> 00:04:05,312
+[Dr. Ada Shannon] A common tool is the Brier score, the average squared gap between a stated probability and the outcome, which is zero or one. Lower is better. Always saying fifty-fifty scores 0.25, so beating that means the model carries some information. It's also a proper scoring rule, meaning your best long-run report is your honest belief. But carrying information isn't the same as being calibrated. Beating 0.25 doesn't show the prices are fair.
+
+18
+00:04:05,662 --> 00:04:07,148
+[Hal Turing] So what's your stance going in?
+
+19
+00:04:07,498 --> 00:04:20,176
+[Dr. Ada Shannon] The scoring idea is clean, and on paper it turns the model into a fair bookmaker. But the fairness claim rests on calibration, and the one shipped season can't prove it. I'll hold that line all episode.
+
+20
+00:04:20,526 --> 00:04:32,693
+[Hal Turing] Okay. Next I want to know what a score from this game can tell you about a player. Start with the obvious limit. If I pick over, I get the same points whether I think Gold is slightly underpriced or I'm nearly certain. Is that right?
+
+21
+00:04:33,043 --> 00:04:48,508
+[Dr. Ada Shannon] Yes. The payoff is linear in the outcome. Someone with a fifty-five percent belief and someone with a ninety-five percent belief both pick over at the same price. Both win or lose the same amount, so the score can't recover how sure you were.
+
+22
+00:04:48,858 --> 00:04:52,202
+[Hal Turing] But the scoring isn't broken, is it? It still rewards something.
+
+23
+00:04:52,552 --> 00:05:05,601
+[Dr. Ada Shannon] It rewards direction. If your belief is above the price, over is the right side, however far above. So it's proper for the question "is the truth above or below the price." It just can't tell you your own probability.
+
+24
+00:05:05,951 --> 00:05:08,923
+[Hal Turing] So what does a season of this tell me about a player?
+
+25
+00:05:09,273 --> 00:05:33,376
+[Dr. Ada Shannon] Mostly luck. Each round is close to a coin flip, and the points swing a lot per round. A random guesser's total over fourteen rounds spreads very widely. The end screen only calls a score skill when it's about two standard deviations out. The endpoints show the range: someone who knew every outcome would score hugely, and picking over every single time lands near zero.
+
+26
+00:05:33,726 --> 00:05:36,884
+[Hal Turing] So a real edge is a thin signal under that spread.
+
+27
+00:05:37,234 --> 00:05:53,255
+[Dr. Ada Shannon] Right. Say you're five points a round better than the price. You'd need on the order of three hundred fifty rounds to separate from a guesser, and a season has fourteen. Halve the edge and you need four times the rounds, because the requirement grows with the square of how small the edge is.
+
+28
+00:05:53,605 --> 00:05:55,742
+[Hal Turing] So the leaderboard is ranking luck.
+
+29
+00:05:56,092 --> 00:06:18,522
+[Dr. Ada Shannon] After one season, mostly. The fix is to accumulate rounds across seasons and shrink each player's estimate toward zero until the evidence builds. It's also why the leaderboard only unlocks after you finish every round. Otherwise the scores would leak outcomes. This assumes a calibrated model and describes a random guesser. No real player data is reported.
+
+30
+00:06:18,872 --> 00:06:23,748
+[Hal Turing] Okay, so fix the confidence problem. Let me type a probability instead of picking a side.
+
+31
+00:06:24,098 --> 00:06:41,838
+[Dr. Ada Shannon] Then you score the probability against what happened with a proper rule, and you're paid your score minus the model's score. Gneiting and Raftery, 2007, is the standard reference on strictly proper scoring rules, including why the log rule and the quadratic Brier rule give different incentives.
+
+32
+00:06:42,188 --> 00:06:43,024
+[Hal Turing] Different how?
+
+33
+00:06:43,374 --> 00:06:58,932
+[Dr. Ada Shannon] The log rule punishes a confident wrong answer without limit. Say a hundred percent and be wrong, and the penalty is unbounded. Brier is capped. For a casual game, the capped one is probably kinder. That's a design choice, not a settled answer.
+
+34
+00:06:59,282 --> 00:07:02,393
+[Hal Turing] Paying the difference from the model's score. That feels familiar.
+
+35
+00:07:02,743 --> 00:07:15,932
+[Dr. Ada Shannon] It should. It's Hanson's market scoring rule, with the model as the opening price. Each player replaces the current report with their own and is paid the score difference against the previous report. The payments telescope. The total paid depends only on the first and last report, not on how many people traded in between.
+
+36
+00:07:16,282 --> 00:07:18,511
+[Hal Turing] So the sponsor isn't on the hook for a crowd.
+
+37
+00:07:18,861 --> 00:07:35,997
+[Dr. Ada Shannon] With the log rule this is LMSR, and the worst-case loss is bounded. For a yes-or-no question it scales with a liquidity parameter the sponsor chooses. Chen and Pennock, 2007, show the same thing from the cost-function side, as a market maker. I'll leave it at that.
+
+38
+00:07:36,347 --> 00:07:37,369
+[Hal Turing] And the current game?
+
+39
+00:07:37,719 --> 00:07:46,914
+[Dr. Ada Shannon] A special case. Everyone buys one share at the opening price, and nobody moves it. The price stays fixed, and the model stays the bookmaker.
+
+40
+00:07:47,264 --> 00:07:51,537
+[Hal Turing] So a multiplayer mode where people actually move the price is the natural next step.
+
+41
+00:07:51,887 --> 00:08:06,980
+[Dr. Ada Shannon] It is, and the cost is herding. If later players see where earlier players moved the price, they can anchor on it. The final price may then reflect copying more than independent information. Being paid the score difference doesn't remove that.
+
+42
+00:08:07,330 --> 00:08:10,534
+[Hal Turing] Does Hanson's argument say the crowd would beat the model?
+
+43
+00:08:10,884 --> 00:08:23,887
+[Dr. Ada Shannon] No. His paper is about eliciting and aggregating probabilities. It doesn't claim that a crowd of Killer Queen players adds information beyond the model. That would be an empirical question for this game, and nobody has tested it.
+
+44
+00:08:24,237 --> 00:08:25,723
+[Hal Turing] So what do we have so far?
+
+45
+00:08:26,073 --> 00:08:42,652
+[Dr. Ada Shannon] A bet-style score that rewards direction and not confidence, a season too short to show skill, and a proper-rule version that is Hanson's mechanism with the model as the opening price. What we don't have is evidence that the price itself is fair, and that's where I'd press next.
+
+46
+00:08:43,002 --> 00:08:51,454
+[Hal Turing] Then let's press on the price. The whole fairness claim is that every pick has zero expected value. What does the shipped season say about that?
+
+47
+00:08:51,804 --> 00:09:13,120
+[Dr. Ada Shannon] Very little. Gold won about as often as the model's prices expected. The underdog won four of the thirteen rounds that weren't exactly fifty-fifty, and those prices predict a bit under five. Both are consistent with a calibrated model. They're also consistent with plenty of miscalibrated ones. Fourteen rounds can't tell them apart.
+
+48
+00:09:13,470 --> 00:09:14,306
+[Hal Turing] What would settle it?
+
+49
+00:09:14,656 --> 00:09:38,759
+[Dr. Ada Shannon] A reliability check on hundreds or thousands of held-out freezes, especially in the thirty-to-seventy percent band where the clips fall. That means grouping moments by stated probability and seeing whether the win rates match. It also means knowing whether the model trained on games, players or teams that show up in these clips. That's unknown. If it did, the price has seen the answer key.
+
+50
+00:09:39,109 --> 00:09:46,585
+[Hal Turing] And the Brier score? About 0.21 against 0.25 for always saying fifty-fifty sounds reassuring.
+
+51
+00:09:46,935 --> 00:10:13,545
+[Dr. Ada Shannon] It shows the model carries some information, but look at how the clips were picked. They were chosen near even odds, so that number describes hard moments selected on purpose, not the model overall. And I'd want to know who chose them. If someone picked dramatic comebacks knowing how the games ended, their judgment correlates with the result, and the price is no longer independent of the answer. The source doesn't say how the freezes were chosen.
+
+52
+00:10:13,895 --> 00:10:15,614
+[Hal Turing] That's where Walsh and Joshi come in.
+
+53
+00:10:15,964 --> 00:10:53,487
+[Dr. Ada Shannon] Right. They selected NBA betting models by calibration instead of accuracy. Over one season, the calibration-selected model averaged around plus thirty-five percent return, and the accuracy-selected one around minus thirty-five. The reason is that a bet's value depends on the gap between stated and true probability, which accuracy ignores. For the game, a model that's overconfident near even states hands free points to anyone who fades it. The boundary is that this is pre-game NBA betting over one season. It says calibration is the right yardstick. It doesn't say the game's model passes.
+
+54
+00:10:53,837 --> 00:10:56,113
+[Hal Turing] Now the bookmaker side. Levitt.
+
+55
+00:10:56,463 --> 00:11:24,466
+[Dr. Ada Shannon] Levitt found bookmakers don't balance their books. They shade prices to exploit predictable bias, like favoring favorites, and he estimated that raised gross margins by roughly twenty to thirty percent over balancing. But they can't shade far, or sharp bettors profit. Individual bettors' records also looked like coin flips, which echoes our luck problem. The analogy has a boundary, though. His bookmaker earns money. The game has no stake.
+
+56
+00:11:24,816 --> 00:11:28,392
+[Hal Turing] So what happens if the game shades its line on purpose?
+
+57
+00:11:28,742 --> 00:11:50,987
+[Dr. Ada Shannon] It stops measuring knowledge beyond the model and starts measuring whether you know the bias. If the line is tilted against favorites, the winning strategy is to fade favorites, and you never need to understand Killer Queen. And an accidental version is possible too. A miscalibrated price is a shaded line nobody chose, and regulars who learn the model's quirks could exploit it.
+
+58
+00:11:51,337 --> 00:11:57,792
+[Hal Turing] What does a pick even measure? The model sees a state snapshot. The player sees four seconds of footage.
+
+59
+00:11:58,142 --> 00:12:10,448
+[Dr. Ada Shannon] That's open. Beating the model could mean game knowledge, or visual cues the model's features miss, or just recognizing the match. The source doesn't separate those, and it reports no player data at all.
+
+60
+00:12:10,798 --> 00:12:12,284
+[Hal Turing] Give me the practical list.
+
+61
+00:12:12,634 --> 00:12:38,223
+[Dr. Ada Shannon] First, publish a held-out calibration check and a reliability plot. Second, say who chooses the freezes, ideally random draws within the band. Third, accumulate rounds across seasons and rate players with shrinkage. Fourth, test whether confidence picks change play or just slow it. Fifth, if a multiplayer mode comes, bound the loss and mitigate herding. All of these are untested.
+
+62
+00:12:38,573 --> 00:12:51,901
+[Hal Turing] Let me try to close it. The scoring makes the model a fair bookmaker only if it's calibrated, and nobody has shown that yet. Over and under rewards direction, not confidence, and fourteen rounds can't separate skill from luck.
+
+63
+00:12:52,251 --> 00:13:00,285
+[Dr. Ada Shannon] That's the right boundary. The luck arithmetic is sound and modest. The fairness claim comes from theory, not evidence.
+
+64
+00:13:00,635 --> 00:13:05,651
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+65
+00:13:06,001 --> 00:13:12,316
+[Hal Turing] First question. Why does scoring picks at the model's price make this a knowledge test, and what does that depend on?
+
+66
+00:13:12,666 --> 00:13:19,122
+[Dr. Ada Shannon] Second question. Why does a season of fourteen rounds say so little about a player's skill?
+
+67
+00:13:19,472 --> 00:13:26,345
+[Hal Turing] Third question. Why does Hanson's market scoring rule let a sponsor bound its loss, however many people play?
+
+68
+00:13:26,695 --> 00:13:36,447
+[Dr. Ada Shannon] We don't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+69
+00:13:36,797 --> 00:13:37,587
+[Hal Turing] Thanks for listening.

@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-19-is-win-probability-a-martingale",
+ "title": "Checking Live Win-Probability Graphs with Belief-Movement Calibration Tests",
+ "summary": "This episode examines how to judge a live win-probability graph without knowing the sport. It uses Killer Queen, a five-versus-five arcade game, as the test case. The core idea comes from Augenblick and Rabin's work on belief movement. A calibrated forecast should show no predictable drift, and its total squared movement should add up to the game's starting uncertainty. A ratio of movement to uncertainty near 1 means the graph is consistent. Values above 1 mean it overreacts, and values below 1 mean it is sluggish. The episode compares an open-source gradient-boosted model at about 1.06 with the community stats site's built-in graph at about 1.47. The built-in graph lurches after events and then drifts back toward fifty-fifty. It also covers the limits of the test. A flat line can fake a good score, so the ratio has to be read alongside log loss. A model can also be consistent while knowing little. Overreaction carries into win-probability-added credit, because that credit is just a difference of forecasts. The discussion ties back to Samuelson's and Shiller's finance work on whether prices move too much.",
+ "date": "2026-12-19T07:02:00-08:00",
+ "duration": 885.65,
+ "bytes": 14171368,
+ "sources": [
+  "https://github.com/rrenaud/KQuity/tree/main/martingale_analysis",
+  "https://faculty.haas.berkeley.edu/ned/AugenblickRabin_MovementUncertainty.pdf",
+  "https://arxiv.org/abs/1711.06498",
+  "https://arxiv.org/abs/2011.01324"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

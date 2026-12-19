@@ -1,0 +1,149 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This one is for sports-analytics people and anyone who builds evaluations. It asks whether a prediction game that picks its moments with knowledge of what happened next can still be a fair bet. Our statistical source is "Exploring the Difficulty of Estimating Win Probability: A Simulation Study" by Ryan Brill, Ronald Yurko and Abraham Wyner, from the University of Pennsylvania, Carnegie Mellon and Wharton, 2025 revision. It explains why win-probability data is less informative than it looks.
+
+Dr. Ada Shannon: It's also a self-critique. This is the third episode in our series where Killer Queen meets sports analytics, and we're auditing the first prototype of our own game.
+
+Hal Turing: Then I need Killer Queen explained for people who've never seen it.
+
+Dr. Ada Shannon: It's a five-versus-five arcade strategy game, Blue against Gold. There are three ways to win. Military: kill the enemy queen three times. Economic: fill your side's berry holes. Snail: ride the snail into your goal. So it's like a sport with three scoring routes that can swing late, and the win probability moves around a lot.
+
+Hal Turing: And the win probability comes from a model called KQuity.
+
+Dr. Ada Shannon: Yes. After every logged event it turns a snapshot of the game state into a probability that a team wins. The version in the game is a CatBoost gradient-boosted tree model, called cb-54. Think of the NFL win-probability models, but for a game with queens, berries and a snail.
+
+Hal Turing: Now the game itself. It's called "Who would win?"
+
+Dr. Ada Shannon: You watch four seconds of tournament footage, mirrored left to right. Then the footage freezes and you bet over or under the model's probability that Gold wins. If Gold won, the outcome counts as 100, otherwise 0. You subtract the model's Gold percentage, and the sign flips if you bet under. If the model is right at its own price, every pick is worth zero in expectation. It's a fair coin.
+
+Hal Turing: Fair coin, as long as the model is right. What does "right" mean here? Right on this clip?
+
+Dr. Ada Shannon: No, and that's the key. Calibration is a statement about a population. Take every moment where the model says sixty percent Gold, and Gold wins about sixty percent of them. It says nothing about any single moment. And it holds over the population the model was checked on, which is all moments.
+
+Hal Turing: But the game doesn't show all moments. It shows chosen ones.
+
+Dr. Ada Shannon: Right. That's the whole problem. Suppose the picker prefers moments someone remembers as a comeback. Start with all the sixty-percent-Gold moments. Keep only the remembered comebacks. Most of the Gold-wins are gone, so the survivors lean toward the underdog. The model didn't get worse. The sampling rule changed the question. And a player who learns how clips get picked can profit without reading the game at all.
+
+Hal Turing: So picking a clip is itself a bet on the future.
+
+Dr. Ada Shannon: Yes. Two terms. The freeze is the instant the player has to bet. Pre-freeze information is anything knowable at that instant. The design rule is that any score used to choose a clip may depend only on pre-freeze information. If a person who knows nothing past the freeze could compute the score, selection can't smuggle in the future.
+
+Hal Turing: And the failure has a name?
+
+Dr. Ada Shannon: Selection on the outcome. You choose examples using something correlated with the result. It's the same sin as a machine-learning test set filtered after someone saw which items the model got wrong. The model can be perfect on the full population and misleading on the subset.
+
+Hal Turing: There's a second thing in the same family. People might recognize the footage.
+
+Dr. Ada Shannon: That's contamination. In machine learning, the test answer leaks into training or into the evaluation setup, so the score measures memory, not skill. Here a viewer who recognizes a broadcast may remember who won. Mirroring the video is a mitigation, a bit like perturbing benchmark items so exact-match memory fails. It's imperfect, because a fan can still recognize the players.
+
+Hal Turing: And none of this depends on the model being a tree ensemble rather than a neural net?
+
+Dr. Ada Shannon: Right. A perfectly calibrated transformer would have the same problem on a hindsight-picked evaluation set. This is about the sampling rule, not the model family.
+
+Hal Turing: So what's the plan for the rest of the episode?
+
+Dr. Ada Shannon: Three steps. First, we walk the selection pipeline and sort each step into safe or leaking. Second, we ask whether a season's worth of games could tell the difference. Third, audits and fixes, and how much of this is still unmeasured.
+
+Hal Turing: So for each step in how the game picks a clip, the question is: could someone who knows nothing past the freeze compute this score? Start with the safe ones.
+
+Dr. Ada Shannon: The chaos ranking is the cleanest. It looks at the lead-in and takes the smaller of the model's upward swing and downward swing in Gold's probability. A steady drift scores low, because one direction dominates. A reversal scores high, because the probability went both ways. It's weighted toward even odds at the freeze, and it uses only the last model reading at or before the clip starts. Everything in it is visible before the bet.
+
+Hal Turing: And cancellation?
+
+Dr. Ada Shannon: The model explains its probability in groups: eggs, snail, economy, pieces, gates. Cancellation favors moments where those groups pull in opposite directions at the freeze. It's still pre-freeze. Ties go to the odds closer to even, which is also safe. So is skipping clips that overlap a berry famine, since the countdown banner would read backwards in the mirror. That's a footage rule, and it doesn't care who won.
+
+Hal Turing: Now the leaks.
+
+Dr. Ada Shannon: The set filter is the first one. The default explorer view and the chaos preset keep only sets where both teams won a game, so sweeps are dropped. Whether a set was a sweep is decided by results after the freeze. Non-sweep sets are between teams that proved closer than a sweep, so favorites may win less often than the model says on those clips.
+
+Hal Turing: That seems to hurt favorites in every clip I keep. If I drop sweeps, I'm removing the sets where the favorite crushed.
+
+Dr. Ada Shannon: That was my first read too, but I don't think it holds for every clip. Take a clip from game one. Knowing the set wasn't a sweep tells you the underdog took at least one game, so it's informative about game one. Now take a deciding game of a set that's still live. The set already has a split, so the filter is satisfied whatever happens in that game. It barely tells you anything about the clip.
+
+Hal Turing: So the direction might depend on where in the set the clip sits.
+
+Dr. Ada Shannon: Right. The leak is real, since the filter is defined by the future. How it pushes, and for which clips, is open.
+
+Hal Turing: What about story priority?
+
+Dr. Ada Shannon: It ranks archived community clips first, then career-high tournament performances, berry famines, then set upsets. Set upset and career high are both defined by results. A set upset can't be known until the set ends. So the ranking is a sorting of moments by what happened next.
+
+Hal Turing: The hand ratings feel more innocent. An editor gives one to five stars, and only four and five cut into the reel.
+
+Dr. Ada Shannon: They'd be innocent if the editor were blind to outcomes. But the explorer could show set outcomes while they rated. A rater who sees the underdog won will find that moment more dramatic. Then there are the planned community clips. The leak there is that the clip exists at all. People clip things because something surprising followed, and freezing just before the decisive move is hindsight. Even if the clip's content is neutral, its existence is evidence.
+
+Hal Turing: That's the analogy to a test set filtered after you saw what the model got wrong.
+
+Dr. Ada Shannon: Same structure. The footage side is the contamination problem from earlier. The reel includes only pre-freeze footage, and the leaderboard stays hidden until you finish, because other people's scores reveal outcomes.
+
+Hal Turing: So what did the first season show?
+
+Dr. Ada Shannon: Fourteen scored rounds. Gold won seven, and the model expected about six and a half. The model's underdog won four of thirteen non-even rounds. Always picking over is up a little. All of it sits well inside the noise of random guessing, and the source reports no error bars. It's compatible with no bias and with a bias big enough to exploit. Seeing a several-point bias would take hundreds of selected moments.
+
+Hal Turing: Hundreds of moments. But fourteen rounds from fourteen different games is at least fourteen independent things, right?
+
+Dr. Ada Shannon: For the rounds, roughly yes. But the number of games is the real constraint, and that's where Brill, Yurko and Wyner help. They build a simplified random-walk football where the true win probability is known exactly, then fit a model and measure how well the data pins it down. Every play in a game shares one win or loss label, so the plays aren't independent evidence. A dataset mimicking about 4,100 games behaves like roughly 2,300 independent ones. They expect real football to be worse, because real games are more complex.
+
+Hal Turing: And that hits the error bars.
+
+Dr. Ada Shannon: Hard. When they resampled plays as if independent, intervals sold as 90% captured the truth only about 60% of the time. Resampling whole games helped but still undercovered. Remember it's simulated football, and it's about fitting a model, not auditing a clip set. I'd borrow the mechanism, not the fractions.
+
+Hal Turing: Which makes the audit unit the game. Not the frame, not the round.
+
+Dr. Ada Shannon: Yes. Count games, and expect the uncertainty to be wider than the naive calculation says.
+
+Hal Turing: Before we get to fixes, I want to take our own worry apart. Everything so far rests on a risk we haven't measured. How big could this bias actually be?
+
+Dr. Ada Shannon: We don't know. The structure of the problem gives a bound, not an estimate. The shift in the selected set's win rate can't exceed the share of picks steered by outcome knowledge, times the gap between upset-flavored moments and typical ones. A mostly pre-freeze pipeline with a small story-driven tail could shift things too little to matter. Or it could shift them enough to exploit. Until someone runs a back-of-envelope or a simulation, calling the fix urgent or unnecessary are both guesses.
+
+Hal Turing: And the sign of the set-filter effect is shakier than I made it sound.
+
+Dr. Ada Shannon: Yes, for the reason we just saw. The model's probability is for the game, not the set, so "favorites win less than the model says" may hold only for early-game clips. A small simulation of best-of-N sets with a known per-game win probability, binned by game number within the set, would settle it. That's reasoning to be tested, not a result.
+
+Hal Turing: Now the "safe" steps. Chaos is pre-freeze, but it isn't neutral. It picks states where the model's probability has been swinging.
+
+Dr. Ada Shannon: Right, and that's a real gap in our claim. Pre-freeze selection preserves calibration only if the model is calibrated given what the selector looks at. If the chaos score uses the recent trajectory and the model only sees a snapshot at the freeze, we could be selecting on something the model can't see. "Pre-freeze only" is necessary, not sufficient.
+
+Hal Turing: And the footage pool is already filtered before any editor touches it. Archived streams skew toward notable events.
+
+Dr. Ada Shannon: So a random baseline drawn from archived games inherits that skew. The audit should also compare within bands of model probability, so near-even and lopsided moments aren't mixed together.
+
+Hal Turing: What does the Brill paper give the audit, then?
+
+Dr. Ada Shannon: A direction. Resample whole games, expect wide intervals, and don't read a small gap as a verdict. Their well-calibrated wide intervals needed the known truth for tuning, which real data never provides. So it's an argument for caution, not a power calculation for Killer Queen.
+
+Hal Turing: So, fixes.
+
+Dr. Ada Shannon: First, split selection from scoring. Pre-freeze scores pick candidates. A human can veto for footage quality, a bad camera angle or a banner, but not for story. Second, randomize within a pre-freeze shortlist, so the final pick can't carry hindsight. Third, keep story-driven material, career-best finishes and famous clips, as bonus footage shown after the pick, not as a source of questions.
+
+Hal Turing: Then the audit itself.
+
+Dr. Ada Shannon: Over many seasons, compare expected and actual Gold wins on selected moments against a random sample from the same games, with intervals from resampling games. A gap points to selection bias. Plus a recognition test: compare players who recognized the game with those who didn't.
+
+Hal Turing: I'd add one more. Players aren't just testing the model. A repeat player might learn that dramatic footage leans toward upsets.
+
+Dr. Ada Shannon: Fair. So track whether a player's accuracy drifts across rounds. And we haven't tested whether mirroring itself changes human accuracy.
+
+Hal Turing: Where should people read next?
+
+Dr. Ada Shannon: Four pointers. Evan Miller's 2024 "Adding Error Bars to Evals" covers clustered standard errors and paired differences on small benchmarks, which is our audit's machine-learning twin. Guo, Pleiss, Sun and Weinberger's 2017 "On Calibration of Modern Neural Networks" gives reliability diagrams and expected calibration error, the standard check on cb-54 overall. Hébert-Johnson, Kim, Reingold and Rothblum's 2018 "Multicalibration" asks for calibration across many overlapping subgroups, which is our question about the high-chaos or non-sweep subsets. And Heckman's 1979 "Sample Selection Bias as a Specification Error" is the classic treatment of selecting on outcomes.
+
+Hal Turing: One more blind spot. Under perfect calibration nobody has an edge, so is the leaderboard just noise?
+
+Dr. Ada Shannon: Largely, yes. Whether this is a skill test, entertainment or a calibration audit decides how much interest we should trade away for cleaner clips. That trade-off is open.
+
+Hal Turing: So here's where I land. Calibration over all moments doesn't carry over to moments picked with hindsight, and the design changes remove the dependence on knowing. But no bias has been measured, and even the sign of the set-filter effect waits on a game-level audit.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+Hal Turing: First question. Why can a perfectly calibrated model still make the bet unfair when clips are picked as remembered comebacks?
+
+Dr. Ada Shannon: Second. Why do the set filter and story priority leak the future, while the chaos ranking does not?
+
+Hal Turing: Third. Why should the audit count games, and use wider error bars than a naive calculation?
+
+Dr. Ada Shannon: We don't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+Dr. Ada Shannon: Thanks for listening.
+
+Hal Turing: Thanks, everyone. Goodbye.
