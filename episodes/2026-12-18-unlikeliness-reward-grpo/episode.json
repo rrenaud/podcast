@@ -1,0 +1,14 @@
+{
+ "slug": "2026-12-18-unlikeliness-reward-grpo",
+ "title": "Rewarding the Unlikely: Fixing GRPO's Distribution Sharpening Collapse",
+ "summary": "This episode examines why GRPO, the standard algorithm for reinforcement learning with verifiable rewards, tends to collapse onto a few solutions. It also covers a rank-based reward tweak that favors unlikely correct answers. It draws on the paper \"Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening\" and on small experiments run on tiny transformers. Those experiments use synthetic tasks with fully enumerable solution sets, such as graph paths, 3-SAT, and Latin squares, so coverage can be measured exactly. The discussion explains how reinforcing already-likely solutions drives pass@1 up while large-k pass@k falls below the base model's. It also explains why groups where every rollout is correct produce zero advantage and no gradient. In the Lean theorem-proving results, the trained model's pass@k falls behind the base model at large k. The hosts caution that the experiments use small models and only three seeds, so they are a probe rather than a verdict. Listeners who care about exploration, diversity, and the limits of RL fine-tuning will find the argument useful.",
+ "date": "2026-12-18",
+ "duration": 1031.03,
+ "bytes": 16497728,
+ "sources": [
+  "https://arxiv.org/abs/2506.02355"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

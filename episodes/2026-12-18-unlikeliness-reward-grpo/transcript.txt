@@ -1,0 +1,147 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This one is for people doing reinforcement learning with verifiable rewards who watch GRPO collapse onto a single solution. We'll cover why that happens and a cheap reward tweak that pushes back. Two sources: the paper "Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening" by Andre He, Daniel Fried and Sean Welleck at Carnegie Mellon, 2025, and our own background notes on small experiments we ran, which are not a paper.
+
+Dr. Ada Shannon: I'd stress that second part. Our experiments use tiny models, synthetic tasks, and three seeds per method. They're a probe, not a verdict. The core question is whether GRPO mostly sharpens a model around correct solutions it already finds likely, and whether a rank-based reward that favors unlikely correct solutions can restore coverage without extra machinery.
+
+Hal Turing: Let me set the vocabulary first. RLVR, reinforcement learning with verifiable rewards, means a program checks the answer. A proof checker, a SAT checker, a path validator. The reward is just right or wrong.
+
+Dr. Ada Shannon: Right. And GRPO is the usual algorithm for it. For each problem you sample a group of rollouts. You score each against the group's average, scaled by the group's spread. A correct rollout in a mixed group gets positive advantage, a wrong one gets negative. No separate value network, because the group is the baseline.
+
+Hal Turing: Now the metric that matters here. Pass@1 is the chance a single sample is correct. Pass@k is the chance at least one of k samples is correct.
+
+Dr. Ada Shannon: Take a model that, for a given theorem, always produces the same one proof. Its pass@k equals its pass@1 for any k, because every extra sample is a duplicate. A model that is right less often but with many different attempts can have a lower pass@1 and a much higher pass@k. So large-k pass@k is a coverage measure. It asks whether a solution is reachable at all.
+
+Hal Turing: So where does RL go wrong?
+
+Dr. Ada Shannon: It's a causal chain. The model samples its likely correct solutions most often. So those are the ones that show up in groups and get reinforced. Reinforcement makes them likelier, so they show up even more next time. That's distribution sharpening. Pass@1 climbs, but solutions the model rarely sampled get rarer still, and large-k pass@k can end up below the base model's.
+
+Hal Turing: Is that just a quirk of one setup?
+
+Dr. Ada Shannon: The paper works in formal theorem proving in Lean, where a verifier is perfect. A proof either checks or it doesn't, and people really do sample many proofs and keep one that passes. That makes large-k pass@k a metric people use, not an academic one. The broader pattern, RL models winning at small k while base models catch up at large k, comes from Yang Yue and colleagues, 2025, in "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?" That work is a big part of the motivation.
+
+Hal Turing: There's a second problem I want to get to, because it sounds nasty. Groups where everything is correct.
+
+Dr. Ada Shannon: Yes. If every rollout in a group is correct, they all get the same reward. Every advantage is the reward minus the group mean, which is zero for everyone. The update is empty. Same for all-wrong groups, but the all-correct case is the one that bites diversity.
+
+Hal Turing: Because the model has solved that problem, so there's nothing to learn from it.
+
+Dr. Ada Shannon: Nothing in the reward, at least. And it gets worse as training goes. On the stronger of our graph base models, all-correct groups grew from about a quarter of groups to almost nine in ten. So late in training most of the batch contributes no gradient, right when collapse is happening. Any diversity signal that only rescales existing advantages is multiplying zero in those groups.
+
+Hal Turing: That seems like a strong constraint on what a fix has to look like.
+
+Dr. Ada Shannon: It is. A fix has to either change the rewards inside the group, or throw away those groups and resample. That's what dynamic sampling does, from DAPO, by Qiying Yu and colleagues, 2025, at the cost of extra rollouts. The reward-changing route is the one we'll get to.
+
+Hal Turing: Before that, what did we actually build to test this?
+
+Dr. Ada Shannon: The fruit-fly approach. Very small transformers on synthetic tasks where we can list every correct solution. Paths in a graph, satisfying assignments for a small 3-SAT formula, subset sums, Latin square completion, and queens placement. A verifier checks each output, and the full solution set is known.
+
+Hal Turing: Why does listing every solution matter?
+
+Dr. Ada Shannon: Because with real math or code, you can only estimate diversity with embeddings or a judge. Here we can measure coverage exactly: the fraction of all valid solutions that show up among many samples. We also start from a base model trained on uniformly random correct solutions, so its spread over answers is roughly even. Any narrowing afterward is attributable to RL.
+
+Hal Turing: And the caveat is that real base models aren't uniform, and real solution sets can't be enumerated.
+
+Dr. Ada Shannon: Exactly. It's a clean experiment, not proof that this transfers to long chain-of-thought models. Keep that in mind when we get to the results.
+
+Hal Turing: So what does the paper show about that collapse? I'd like the evidence before the fix.
+
+Dr. Ada Shannon: In their Lean theorem-proving setup, default GRPO beats the starting model when you only get a few attempts. Give both models hundreds of attempts and the trained one falls behind the base. That crossover is the sharpening signature. The authors also give a back-of-envelope reason. Clipping caps how much probability one update can add to a given solution, as a multiple of what it started with. A proof that starts at one in a hundred can't gain much in absolute terms. But pass@100 depends on exactly those proofs.
+
+Hal Turing: So the cap is gentle on common solutions, because a multiple of a big number is big, and harsh on rare ones.
+
+Dr. Ada Shannon: Right. Then they measured it directly. Take a group of samples drawn from the base model and order them by base probability. For each rank, ask how often the trained model gives that sample more probability than the base did. They call that the uplift rate. Low-probability correct samples are rarely uplifted, and high-probability ones usually are.
+
+Hal Turing: Is that a clean measurement? It only says yes or no, not by how much.
+
+Dr. Ada Shannon: It is binary, and that matters. I'd save the critique for later, though. For now it's the observation that motivates the fix.
+
+Hal Turing: Then the fix. What does the unlikeliness reward do?
+
+Dr. Ada Shannon: As the paper defines it, correct rollouts get their reward scaled down according to how likely they are within the group. Wrong rollouts aren't touched. We implemented a deliberately simple version. Rank the correct rollouts by sequence log-probability. The most likely one has its reward shaved by a quarter. The least likely keeps full reward. Everything in between scales linearly. Groups with fewer than two correct rollouts are left alone. Then you do the normal group normalization.
+
+Hal Turing: Walk me through why that helps, starting with the mixed group.
+
+Dr. Ada Shannon: In a mixed group some rollouts are right and some wrong. The correct ones still beat the wrong ones, but the likely correct answer now gets a smaller positive advantage than the rare correct one. Credit tilts toward the unusual solutions. That's the gentle mechanism.
+
+Hal Turing: And the all-correct group is where the interesting part is. There the advantages were all zero.
+
+Dr. Ada Shannon: Yes. Without the tweak, every rollout scores one, the group mean is one, and the update is empty. With the rank scaling, the rewards now differ. The most likely rollout sits below the group mean and gets negative advantage. The least likely sits above and gets positive advantage. So the update pushes mass from common correct answers to rare ones. It creates a gradient where there was none, and that matters late in training, when most groups are all-correct.
+
+Hal Turing: What does it cost?
+
+Dr. Ada Shannon: Nothing beyond the log-probabilities GRPO already computes. Compare that with the bonuses we also tried. Novelty needs task knowledge to say how much two solutions overlap. LOO-EigenScore, a leave-one-out, log-determinant-style bonus, needs embeddings, either from frozen base-model states or from per-rollout gradients. Those are extra machinery.
+
+Hal Turing: The paper mentions a second mitigation too.
+
+Dr. Ada Shannon: More PPO epochs per batch. The early passes push high-rank samples past the clip boundary, where they stop contributing. Later passes are then dominated by the unclipped low-rank samples. It works, but you pay in training time. And the paper says the two fixes are complementary.
+
+Hal Turing: Did the reward work in Lean?
+
+Dr. Ada Shannon: Qualitatively, yes. At large N it improved pass@N, with a minor loss at pass@1 and pass@2. On the miniF2F-test benchmark the paper reports performance competitive with the RL-trained DeepSeek-Prover, though the gap there is within the reported error. A caveat: the headline variant also changed the PPO epochs and the KL coefficient, so it bundles several changes.
+
+Hal Turing: Now our own runs. Remember, these are tiny models and synthetic tasks.
+
+Dr. Ada Shannon: Right, and we ran three seeds. A method only counts as winning if it clears three standard errors. Bonus weights were tuned on the graph task and reused unchanged elsewhere. On held-out 3-SAT formulas, the base model with many samples solves essentially all of them. GRPO drops to about 0.69. The unlikeliness reward brings it back to 0.98, the best of the bonuses. Coverage of the solution set tells the same story. It falls from about nine-tenths to under a tenth after GRPO.
+
+Hal Turing: So GRPO left the model unable to solve about three in ten formulas it used to solve with enough tries. And the fix recovers nearly all of them.
+
+Dr. Ada Shannon: Yes. But look at coverage under the best method. It's still only around a third of the base model's. The bonus slows collapse. It doesn't stop it. On graphs, the unlikeliness reward roughly matched the other bonuses, including the task-specific novelty one. That's reassuring, because the domain-agnostic versions lost nothing there.
+
+Hal Turing: And queens?
+
+Dr. Ada Shannon: Essentially nothing. Same method, same weight. On queens and Latin squares it didn't move the needle at the bar we set. On queens, one embedding-based bonus did give a small significant gain, so the effect isn't zero for every method.
+
+Hal Turing: Why would one task respond and another not?
+
+Dr. Ada Shannon: I have hypotheses and haven't tested any of them. 3-SAT may have a long tail of distinct, rare solutions that the rank signal can uplift. Queens has a small solution set that the model may nearly memorize. If so, there's little tail left to uplift. Stronger weights and a KL-to-base baseline are still running, so I wouldn't read more into the null yet.
+
+Hal Turing: Something has been nagging me about the paper's own diagnosis. It says the GRPO objective doesn't inherently favor likely solutions, and that rank bias is probably a consequence of the optimizer's biases. So which account of the bias should we believe?
+
+Dr. Ada Shannon: None of them is isolated, and that's the main gap. There are three candidates. One is ratio clipping capping the gain per solution. The PPO-epochs result supports it: extra steps push the likely samples past the clip, so later steps land on the rare ones. The second is gradient scale, where rare sequences just get smaller updates. The third is softmax saturation. Our own runs point away from clipping as the whole story. Our GRPO is group-normalized REINFORCE with small groups, and it still collapses. That's an observation about our setup, not a proof.
+
+Hal Turing: And the uplift metric itself? You said earlier it's binary.
+
+Dr. Ada Shannon: Right, and I think that's worse than a nuisance. It asks whether the trained model gave a sample more probability than the base did. It ignores by how much. And the samples were drawn from the base model, so they're the ones that tend to be reinforced. The authors say raw ratios were too noisy, which is why they switched to ranks, and they computed it on only a subset of problems. Low-probability estimates are noisy, so some of the rank gradient could be regression to the mean. The test that would settle it is a magnitude-aware analysis on held-out samples.
+
+Hal Turing: What about the headline Lean run? Is the reward term really doing the work?
+
+Dr. Ada Shannon: Less cleanly than the abstract suggests. The best variant also changes the KL coefficient and uses two PPO epochs. The high-KL control helps, since it prevented the decline without matching the improvement over the base. But it isn't a full ablation, and the largest sample count is a single trial with no error bar. On the final benchmark it comes out at parity with the earlier DeepSeek recipe, within error. That shows the open pipeline reproduces the baseline. It doesn't isolate the reward.
+
+Hal Turing: So what supports applying this to math or code RL in general?
+
+Dr. Ada Shannon: Not much yet. It's one model family, and the authors' own limitations section says long-reasoning models may behave qualitatively differently. And how far the small-k versus large-k pattern from Yue and colleagues holds across scales and training lengths is still open.
+
+Hal Turing: Then there's our side. Does the all-correct-group mechanism match what the paper validated?
+
+Dr. Ada Shannon: No, and we should say so plainly. The paper skips zero-advantage samples before applying the perturbation, using the dynamic sampling it borrows from DAPO. So in the paper, all-correct groups are never trained on. The flattening effect we credited is our variant. It's plausible, but it isn't what the paper tested.
+
+Hal Turing: Blind spots beyond that?
+
+Dr. Ada Shannon: Rank, not size, and no duplicate detection. Two identical rollouts still get different ranks, so part of the signal in an all-correct group may be noise. A determinant-style bonus would notice duplicates; a rank can't. And 'unlikely' is only a stand-in for 'different'. One more hypothesis of ours, untested: sequence log-probability falls with length, so the least likely rollout may just be the longest.
+
+Hal Turing: Why might it win on 3-SAT and do nothing on queens?
+
+Dr. Ada Shannon: The same hypothesis as before: a long tail of rare solutions to uplift versus a small, nearly memorized set. The alternative is that our weight, tuned on graphs, just happened to suit 3-SAT. A sweep with matched KL baselines would separate those.
+
+Hal Turing: How does this sit next to other approaches?
+
+Dr. Ada Shannon: Chow and colleagues, 2024, in "Inference-Aware Fine-Tuning for Best-of-N Sampling," optimize best-of-N directly. That's more principled, but the paper notes it has only been shown over a smaller range of N. And DAPO's clip-higher is the obvious baseline for the clipping account. Neither was run head to head against the rank reward.
+
+Hal Turing: One more. The paper admits a small loss at pass@1. If I deploy with one sample, is the real baseline just sampling the base model more?
+
+Dr. Ada Shannon: For many deployments, yes. The method only matters if you really use many samples with a verifier. I don't have a break-even number to give you.
+
+Dr. Ada Shannon: So: monitor large-k pass@k and the all-correct group fraction, not just pass@1. Try the rank reward, since it costs almost nothing, and expect it to depend on the task.
+
+Hal Turing: My takeaway is that GRPO measurably sharpens, and a free rank reward can restore coverage on some tasks. But our models are tiny, the tasks synthetic, and no cause is isolated. The bonuses slow collapse rather than stop it. Before I sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+Dr. Ada Shannon: First question. Why does GRPO training tend to raise pass@1 while large-k pass@k can end up below the base model's?
+
+Hal Turing: Second question. Why do all-correct groups matter for diversity late in training, and what does that mean for any fix?
+
+Dr. Ada Shannon: Last question. How can the rank reward produce a learning signal in a group where every rollout is correct?
+
+Hal Turing: We don't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+Hal Turing: Thanks for listening, and goodbye.

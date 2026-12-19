@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/diverse-rl/feed.xml" rel="self" type="application/rss+xml"/>
   <description>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</description>
   <language>en-us</language>
-  <lastBuildDate>Fri, 18 Dec 2026 06:27:53 +0000</lastBuildDate>
+  <lastBuildDate>Sat, 19 Dec 2026 00:22:21 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/diverse-rl/cover-8364f2b273.png"/>
@@ -14,6 +14,40 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>LOO-EigenScore: A Log-Determinant Diversity Bonus Against GRPO Collapse</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-18-loo-eigenscore-diversity-bonus</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-18-loo-eigenscore-diversity-bonus/</link>
+    <pubDate>Fri, 18 Dec 2026 12:00:00 +0000</pubDate>
+    <description><![CDATA[<p>This episode examines how GRPO-style reinforcement learning with verifiable rewards tends to collapse onto a single solution. It then looks at a task-agnostic diversity bonus that borrows its geometry from the INSIDE hallucination-detection paper. The discussion explains why pass@1 hides this loss of coverage. It also explains why groups where every rollout is correct give zero advantage and so can&#x27;t be fixed by rescaling. That means the bonus has to change the rewards themselves. The core idea is a log-determinant volume score over embeddings of correct rollouts. A leave-one-out version turns it into a per-rollout reward equal to how far each answer sits outside the span of the others, so exact duplicates score lowest. The results come from tiny transformers on enumerable puzzles such as 3-SAT, subset sum, Latin squares and 10-queens, where coverage can be counted exactly. The hosts stress that this is a small-scale demonstration with three seeds, not evidence about LLM-scale behavior.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-18-loo-eigenscore-diversity-bonus/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-18-loo-eigenscore-diversity-bonus/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2402.03744">https://arxiv.org/abs/2402.03744</a></p>]]></description>
+    <itunes:summary>This episode examines how GRPO-style reinforcement learning with verifiable rewards tends to collapse onto a single solution. It then looks at a task-agnostic diversity bonus that borrows its geometry from the INSIDE hallucination-detection paper. The discussion explains why pass@1 hides this loss of coverage. It also explains why groups where every rollout is correct give zero advantage and so can't be fixed by rescaling. That means the bonus has to change the rewards themselves. The core idea is a log-determinant volume score over embeddings of correct rollouts. A leave-one-out version turns it into a per-rollout reward equal to how far each answer sits outside the span of the others, so exact duplicates score lowest. The results come from tiny transformers on enumerable puzzles such as 3-SAT, subset sum, Latin squares and 10-queens, where coverage can be counted exactly. The hosts stress that this is a small-scale demonstration with three seeds, not evidence about LLM-scale behavior.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-18-loo-eigenscore-diversity-bonus/#quiz
+
+Sources:
+- https://arxiv.org/abs/2402.03744</itunes:summary>
+    <itunes:duration>0:17:32</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-18-loo-eigenscore-diversity-bonus/audio.mp3" length="16829170" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-18-loo-eigenscore-diversity-bonus/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Rewarding the Unlikely: Fixing GRPO's Distribution Sharpening Collapse</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-18-unlikeliness-reward-grpo</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-18-unlikeliness-reward-grpo/</link>
+    <pubDate>Fri, 18 Dec 2026 12:00:00 +0000</pubDate>
+    <description><![CDATA[<p>This episode examines why GRPO, the standard algorithm for reinforcement learning with verifiable rewards, tends to collapse onto a few solutions. It also covers a rank-based reward tweak that favors unlikely correct answers. It draws on the paper &quot;Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening&quot; and on small experiments run on tiny transformers. Those experiments use synthetic tasks with fully enumerable solution sets, such as graph paths, 3-SAT, and Latin squares, so coverage can be measured exactly. The discussion explains how reinforcing already-likely solutions drives pass@1 up while large-k pass@k falls below the base model&#x27;s. It also explains why groups where every rollout is correct produce zero advantage and no gradient. In the Lean theorem-proving results, the trained model&#x27;s pass@k falls behind the base model at large k. The hosts caution that the experiments use small models and only three seeds, so they are a probe rather than a verdict. Listeners who care about exploration, diversity, and the limits of RL fine-tuning will find the argument useful.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-18-unlikeliness-reward-grpo/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-18-unlikeliness-reward-grpo/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2506.02355">https://arxiv.org/abs/2506.02355</a></p>]]></description>
+    <itunes:summary>This episode examines why GRPO, the standard algorithm for reinforcement learning with verifiable rewards, tends to collapse onto a few solutions. It also covers a rank-based reward tweak that favors unlikely correct answers. It draws on the paper "Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening" and on small experiments run on tiny transformers. Those experiments use synthetic tasks with fully enumerable solution sets, such as graph paths, 3-SAT, and Latin squares, so coverage can be measured exactly. The discussion explains how reinforcing already-likely solutions drives pass@1 up while large-k pass@k falls below the base model's. It also explains why groups where every rollout is correct produce zero advantage and no gradient. In the Lean theorem-proving results, the trained model's pass@k falls behind the base model at large k. The hosts caution that the experiments use small models and only three seeds, so they are a probe rather than a verdict. Listeners who care about exploration, diversity, and the limits of RL fine-tuning will find the argument useful.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-18-unlikeliness-reward-grpo/#quiz
+
+Sources:
+- https://arxiv.org/abs/2506.02355</itunes:summary>
+    <itunes:duration>0:17:11</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-18-unlikeliness-reward-grpo/audio.mp3" length="16497728" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-18-unlikeliness-reward-grpo/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Nuclear-Norm Diversity Penalties for Ensembling RLVR LoRA Adapters</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-15-nuclear-norm-lora-diversity</guid>

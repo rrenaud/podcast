@@ -1,0 +1,271 @@
+{
+ "title": "Diversity bonuses for GRPO: span-based leave-one-out",
+ "ideas": [
+  {
+   "idea": "GRPO is mode-seeking, and groups of all-correct rollouts have zero advantage, so a diversity bonus has to change the rewards themselves rather than rescale the advantages.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In GRPO, what is a rollout's advantage?",
+     "reference_answer": "For each problem the model samples a group of rollouts and scores them. A rollout's advantage is its reward minus the group mean, normalized. It is judged relative to its siblings, so no learned critic is needed.",
+     "key_points": [
+      "Computed within a group of sampled rollouts",
+      "Reward minus group mean, normalized",
+      "No learned critic needed"
+     ],
+     "misconceptions": [
+      "The advantage comes from a separate value network. In GRPO the group itself is the baseline.",
+      "The advantage measures how different a rollout is from the others. It measures relative reward, not diversity."
+     ],
+     "hint": "Think about what each rollout is compared against.",
+     "choices": [
+      "Its distance from the average embedding of the group, which measures how different it is from its siblings.",
+      "Its reward minus the group mean, normalized, so each rollout is judged against its siblings.",
+      "Its reward minus the prediction of a separately trained critic network that estimates how good the problem is on average.",
+      "Its probability under the current policy divided by its probability under the frozen base model, as in a KL-style ratio."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the advantage is based on reward, not embedding distance.",
+      "Right: the group mean is the baseline, so no critic is needed.",
+      "Wrong: GRPO avoids a learned critic by using the group as the baseline.",
+      "Wrong: that ratio is a KL or importance-weighting quantity, not the advantage."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does a group of eight correct rollouts give GRPO nothing to learn from, and why can't a diversity weight on the advantage fix that?",
+     "reference_answer": "If all eight rewards are equal, each equals the group mean, so every advantage is zero and there is no gradient. Late in training most groups look like this, so diversity is lost where the loss goes quiet. Multiplying zero by any weight is still zero, so the bonus has to change the rewards so they are no longer tied.",
+     "key_points": [
+      "Equal rewards mean advantages are all zero",
+      "Late in training many groups are all-correct",
+      "Rescaling zero stays zero, so the reward itself must change"
+     ],
+     "misconceptions": [
+      "The model learns from the correct answers anyway. With zero advantage there is no update signal.",
+      "A bigger diversity weight on the advantage would fix it. Any weight times zero is zero."
+     ],
+     "hint": "What is the group mean when every reward is identical?"
+    },
+    {
+     "level": "stretch",
+     "question": "DAPO filters out zero-signal groups, while this bonus uses them. When might the DAPO approach be the better choice?",
+     "reference_answer": "DAPO spends compute on harder prompts, which raises the number of problems the model can solve. If the goal is large-k performance, solving more problems may beat spreading probability over already-solved easy ones. The episode says nobody has run that comparison, so it is an open question.",
+     "key_points": [
+      "DAPO moves compute to harder prompts",
+      "Large-k goals may favor solving more problems",
+      "The comparison has not been run"
+     ],
+     "misconceptions": [
+      "The bonus clearly dominates because it uses all the data. The episode says the comparison is untested.",
+      "DAPO and the bonus do the same thing. One discards the tied groups and the other repairs them."
+     ],
+     "hint": "Ask where each method spends its gradient and compute."
+    }
+   ]
+  },
+  {
+   "idea": "The log-determinant of a Gram matrix measures the volume spanned by rollout embeddings, so duplicates add nothing. INSIDE used this to detect hallucination, and the episode flips its sign into a goal.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the log-determinant of a Gram matrix of embeddings tell you about a set of rollouts?",
+     "reference_answer": "The determinant is the squared volume spanned by the vectors. Many different directions give a large volume, while a copy of another vector adds none. So it measures how spread out the set is, and duplicates add nothing.",
+     "key_points": [
+      "Determinant is the squared volume the vectors span",
+      "Different directions give large volume",
+      "Duplicates add no volume"
+     ],
+     "misconceptions": [
+      "It measures how correct the rollouts are. It is a geometric spread score and knows nothing about correctness.",
+      "It grows with the number of rollouts regardless of content. Duplicates leave it unchanged."
+     ],
+     "hint": "Picture the vectors spanning a box, and what a copy does to it.",
+     "choices": [
+      "How closely the rollouts agree with the base model's embeddings, so a higher value means the group stayed close to where training started.",
+      "How far the average embedding sits from the origin, so groups of long vectors always score higher than groups of short ones.",
+      "How many rollouts the checker marked correct in the group, since each correct rollout adds one unit to the determinant.",
+      "How much volume the embeddings span, which is large when they point in different directions and does not grow for duplicates."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: it compares rollouts to each other, not to the base model.",
+      "Wrong: it measures the spread of directions, not the size of the mean.",
+      "Wrong: the score depends only on geometry and ignores the checker.",
+      "Right: it is a volume, so duplicates add nothing."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How did the episode reuse INSIDE's EigenScore, and what changed about how a large spread is interpreted?",
+     "reference_answer": "INSIDE computes the log-determinant of the embeddings of several sampled answers to detect hallucination. There, a large spread means the model is confabulating, so it is a warning. Here the same geometry is applied only to answers a checker confirmed correct, so a large spread among them is the goal.",
+     "key_points": [
+      "Same log-determinant geometry",
+      "INSIDE: large spread signals hallucination",
+      "Here: spread among verified-correct answers is desirable"
+     ],
+     "misconceptions": [
+      "INSIDE was designed for diversity rewards in RL. It was a hallucination detector on question answering.",
+      "The score means the same in both settings. Its meaning flips because correctness is already guaranteed here."
+     ],
+     "hint": "What has already been checked about the answers in the RL setting?"
+    },
+    {
+     "level": "stretch",
+     "question": "The log-determinant is also INSIDE's hallucination signal. What could go wrong if you train a model against it, and what would show it?",
+     "reference_answer": "Optimizing the model to raise the spread could make that spread a less informative hallucination signal. The episode calls this plausible but unchecked. You would test it by measuring the detector's performance on a model trained with the bonus against one trained without.",
+     "key_points": [
+      "Optimizing a signal can degrade it as a detector",
+      "The episode flags this as unchecked",
+      "Compare detection quality with and without the bonus"
+     ],
+     "misconceptions": [
+      "Training against the score makes the detector stronger. The episode says it may weaken it.",
+      "The risk is already measured in the notes. It is listed as unchecked."
+     ],
+     "hint": "Think about what happens to a measure once it becomes a target."
+    }
+   ]
+  },
+  {
+   "idea": "A leave-one-out span residual turns the set score into a per-rollout bonus: a rollout is rewarded for sticking out of the span of the other correct rollouts, and only correct rollouts count.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the leave-one-out bonus for a single rollout?",
+     "reference_answer": "Compute the log-determinant with the rollout in the set and again without it, and take the difference. That is the rollout's marginal contribution to the volume. It works out to the log of how far its embedding sits from the span of the other correct rollouts.",
+     "key_points": [
+      "Difference of log-determinants with and without the rollout",
+      "Marginal contribution to volume",
+      "Equals the residual from the span of the others"
+     ],
+     "misconceptions": [
+      "It is the rollout's distance from the group mean. That is the alternative that did not work.",
+      "It is the rollout's log-probability. That is the unlikeliness reward, a different method."
+     ],
+     "hint": "Think of removing the rollout and seeing how much volume is lost.",
+     "choices": [
+      "The negative log-probability the current policy gives the rollout, so answers the model finds unlikely score highest.",
+      "The change in the log-determinant when that rollout is removed, which is how far it sits from the span of the others.",
+      "The distance of the rollout's embedding from the group's average embedding, so rollouts far from the middle score highest.",
+      "The fraction of the other rollouts in the group that have the same final answer as this rollout, subtracted from one."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that is the unlikeliness baseline, which is rarity by likelihood.",
+      "Right: the marginal contribution to volume is the span residual.",
+      "Wrong: distance from the mean is the simpler alternative that fails to detect copies.",
+      "Wrong: that is a crude duplicate count, not the geometric bonus."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the leave-one-out span score give a duplicate zero, when distance from the group mean wouldn't?",
+     "reference_answer": "Two identical rollouts can both be far from the group average, so a distance-from-mean bonus rewards both as diverse. The span residual asks whether another rollout already covers you. Each copy lies in the span of the other, so both get zero. The question that works is whether there is a copy of me, not whether I am far from the middle.",
+     "key_points": [
+      "Distance from the mean cannot detect copies",
+      "Copies can both be far from the average",
+      "Span residual is zero when another rollout covers you"
+     ],
+     "misconceptions": [
+      "Distance from the mean works as well and is simpler. Identical outliers both get rewarded.",
+      "The score depends on the other rollouts present. A duplicate gets the lowest score whatever else is in the group."
+     ],
+     "hint": "Consider two identical rollouts that are both far from the average."
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose a free-form reasoning task has a verifier that only checks the final answer. Where could this bonus mislead training, and why does the correctness filter not prevent it?",
+     "reference_answer": "The correctness filter keeps wrong answers from earning a bonus, but among correct answers the embedding may reward superficial rephrasing, since the verifier only checks the answer. The episode raises this as a worry beyond the tiny tasks. Real tasks also have solutions of different quality, so uniform diversity is not what anyone wants.",
+     "key_points": [
+      "The filter only guarantees a correct final answer",
+      "Rephrasing can look different in embedding space",
+      "Real solutions differ in quality, so uniform diversity is not the goal"
+     ],
+     "misconceptions": [
+      "Filtering to correct answers guarantees meaningful diversity. It only guarantees a correct answer.",
+      "The bonus tracks semantic novelty by construction. It tracks embedding geometry."
+     ],
+     "hint": "What does the verifier not look at?"
+    }
+   ]
+  },
+  {
+   "idea": "The evidence is a controlled tiny-model demonstration: the bonus slows collapse and matches a task-specific bonus on some tasks, but the comparison against cheap standard fixes and key controls has not been made.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why did the experiments use tiny transformers on puzzles such as 3-SAT and 10-queens?",
+     "reference_answer": "On these puzzles every correct solution can be listed, and the base model starts roughly uniform over them. So you can count exactly which solutions show up after RL. The trade is exactness for realism.",
+     "key_points": [
+      "All valid solutions can be enumerated",
+      "Base model starts roughly uniform",
+      "Coverage is counted, not estimated"
+     ],
+     "misconceptions": [
+      "They are representative of LLM-scale behavior. The episode says absolute numbers will not transfer.",
+      "They were chosen because they are easy. The reason is exact measurability."
+     ],
+     "hint": "What can you do with a puzzle that you cannot do with open-ended text?",
+     "choices": [
+      "They are close stand-ins for LLM reasoning tasks, so the absolute numbers are expected to carry over directly to larger models.",
+      "Their rewards are dense, so the model gets partial credit for near-solutions and learns faster than it would on a pass-or-fail checker.",
+      "They keep all rollouts in a group distinct from the start, which guarantees that the leave-one-out bonus is never zero.",
+      "Every correct solution can be listed, so coverage can be counted exactly rather than estimated with proxies."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the episode says collapse dynamics might transfer qualitatively but absolute numbers will not.",
+      "Wrong: the rewards are right-or-wrong from a checker.",
+      "Wrong: the setup does not guarantee distinct rollouts; the base model starts roughly uniform over solutions.",
+      "Right: exact enumeration lets you measure coverage without proxies."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can't we yet say the bonus beats plain GRPO, and what comparison actually matters?",
+     "reference_answer": "The collapse was seen with no KL penalty, a few hundred steps, small groups and a near-uniform base model, so it may be this regime rather than GRPO itself. The relevant comparison is the bonus against cheap fixes such as a KL anchor, lower learning rate, higher temperature, or bigger groups. The episode says that comparison hasn't been made, and the KL baseline is still running.",
+     "key_points": [
+      "Collapse may reflect the regime, not GRPO itself",
+      "Cheap fixes may slow collapse for free",
+      "That comparison is unreported"
+     ],
+     "misconceptions": [
+      "Beating plain GRPO is enough to show the bonus is useful. Cheap fixes might do as well.",
+      "Three seeds are enough to settle it. The episode calls them thin evidence."
+     ],
+     "hint": "What simpler changes could slow collapse without any new bonus?"
+    },
+    {
+     "level": "stretch",
+     "question": "Inside an all-correct group any tie-breaker produces gradient. What controls would show whether the span geometry is doing the work?",
+     "reference_answer": "One control adds random noise to correct rollouts' rewards, and another uses a bonus that only checks exact duplicates. In a high-dimensional space distinct rollouts are probably nearly orthogonal, so the bonus may mostly be a smoothed distinctness count. If exact dedup matches it, the log-determinant isn't needed. If not, the span structure earns its place.",
+     "key_points": [
+      "Random-noise reward control",
+      "Exact-duplicate bonus control",
+      "If dedup matches, the log-determinant adds nothing"
+     ],
+     "misconceptions": [
+      "The distance-from-mean failure already proves the geometry matters. It is suggestive but not that test.",
+      "Any tie-breaker would also keep the diversity. Noise gives gradient but not necessarily diversity."
+     ],
+     "hint": "What simpler bonuses also break the ties?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

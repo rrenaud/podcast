@@ -1,0 +1,159 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: This one is for people doing reinforcement learning with verifiable rewards who watch GRPO collapse onto a single solution and want a diversity bonus that doesn't need task-specific knowledge. We'll draw on our own background notes on our own tiny-model experiments from 2026. They are not a published paper. We'll also draw on INSIDE: LLMs' Internal States Retain the Power of Hallucination Detection, by Chao Chen and colleagues at Alibaba Cloud and Zhejiang University, ICLR 2024, which supplies the starting idea.
+
+Dr. Ada Shannon: Right, and the caveats come first. Tiny models, synthetic tasks, three seeds. What we have is a controlled demonstration, not a verdict on how this behaves at LLM scale.
+
+Hal Turing: So start with the problem. RL with verifiable rewards: a checker scores each answer right or wrong, and the model learns from that. Where does the diversity go?
+
+Dr. Ada Shannon: GRPO is the usual algorithm, from DeepSeekMath by Zhihong Shao and colleagues, 2024. For each problem you sample a group of rollouts, say eight, and score them. A rollout's advantage is its reward minus the group mean, normalized. So it's judged relative to its siblings, and you don't need a learned critic.
+
+The objective is mode-seeking. Once the policy finds something that works, probability flows toward it, and nothing rewards covering the other valid answers. Supervised fine-tuning is the opposite: it tries to put mass on every demonstration.
+
+Hal Turing: And the headline metric hides this, because pass@1 only asks whether one sample is right.
+
+Dr. Ada Shannon: Yes. Pass@k asks whether at least one of k samples is right, so at large k it rewards a model for being able to find any solution. Coverage is stricter: of all valid solutions to a problem, what fraction shows up in your samples? Yang Yue and colleagues, 2025, asked whether RL really expands reasoning beyond the base model. They found base models catching up with RL-trained ones at large k. Our tiny tasks are a controlled version of that question. They don't replicate it.
+
+Hal Turing: Here's what I find nasty. Say all eight rollouts on a problem are correct.
+
+Dr. Ada Shannon: Then every reward is the same, the mean equals each reward, and every advantage is zero. That problem teaches nothing. Late in training most groups look like that. So diversity is lost exactly where the loss stops looking. DAPO, from Qiying Yu and colleagues, 2025, handles this by dynamic sampling, filtering those groups out. That's adjacent to what we do, because we try to use them instead of discarding them.
+
+Hal Turing: Could a diversity term just rescale the advantages?
+
+Dr. Ada Shannon: No. Zero times any weight is still zero. The bonus has to change the reward itself, so the eight rewards stop being tied.
+
+Hal Turing: Then we need a way to score how different the correct rollouts are. That's where the log-determinant comes in, and I'll admit it sounds intimidating.
+
+Dr. Ada Shannon: Embed each rollout as a vector, then build the Gram matrix of all pairwise inner products. Its determinant is the squared volume of the parallelepiped those vectors span. Take the log, with a small ridge so it stays finite. If the vectors point in many different directions, the volume is large. If one is a copy of another, the volume doesn't grow at all; without the ridge, the log would head toward minus infinity. So it's a clean way of saying that duplicates add nothing.
+
+Hal Turing: And INSIDE uses this for hallucination detection?
+
+Dr. Ada Shannon: For a set-level consistency score called EigenScore. Sample several answers to one question, take an internal embedding of each, the last-token state from a middle layer, and compute the log-determinant of their regularized covariance. If the model knows the answer, the samples agree and the score is small. If it's confabulating, they scatter and it's large. They evaluated on question-answering benchmarks with AUROC. It helped on CoQA, SQuAD and NQ, while plain perplexity did best on TriviaQA.
+
+INSIDE was never about RL or diversity rewards. We borrowed the geometry and flipped the sign of what we want. There, a large spread among answers is a warning. Here, among answers a checker has already confirmed as correct, a large spread is the goal.
+
+Hal Turing: That also explains why the correctness filter matters later. Spread can't come from wrong answers if only correct ones count.
+
+Dr. Ada Shannon: Exactly. We'll get to how a set score becomes a per-rollout reward.
+
+Hal Turing: First, how did you measure diversity? With real LLMs you can only use proxies.
+
+Dr. Ada Shannon: That's the point of the testbed. Tiny transformers on puzzles where every correct solution can be listed: paths in a graph, 3-SAT, subset sum, Latin squares, 10-queens. The base model is fine-tuned on uniformly random correct solutions, so it starts roughly even across the valid set. Then we run RL and count exactly which solutions show up. Nothing is estimated.
+
+Hal Turing: The trade is realism for exactness.
+
+Dr. Ada Shannon: Right. Collapse dynamics might transfer qualitatively, but the absolute numbers won't. And uniform over solutions may not be what you want on real tasks.
+
+Hal Turing: So INSIDE gives us a score for a whole set of answers. RL needs a reward for each rollout. How do you get from one to the other?
+
+Dr. Ada Shannon: Leave one out. Compute the log-determinant with the rollout in the set, compute it again without, and take the difference. That's the rollout's marginal contribution to the volume. Working it through with the Schur complement, the difference is the log of the squared residual: how far this rollout's embedding sits from the span of the other correct rollouts. Plus the small ridge term, so the log stays finite.
+
+Hal Turing: So the others span a flat sheet, and the bonus measures how far I stick out of it.
+
+Dr. Ada Shannon: Yes. An exact duplicate lies in the sheet, so its residual is zero and it gets the lowest score. That holds no matter what else is in the group. We rescale the scores to run from zero to one, weight them at a moderate half, and add them to the reward.
+
+Hal Turing: Only for correct rollouts, though. Why?
+
+Dr. Ada Shannon: Otherwise you can buy diversity with garbage. A wrong answer is usually the most unusual thing in the group. So wrong rollouts get no bonus, and they're dropped from everyone's leave-one-out set. A correct rollout is judged only against other correct ones.
+
+Hal Turing: And that's what fixes the all-correct group.
+
+Dr. Ada Shannon: Right. Before, eight correct rollouts all scored the same, so every advantage was zero. Now a near-copy of another rollout gets less than one pointing somewhere new. The group-normalized advantage is no longer zero, so there's gradient exactly where there used to be none.
+
+Hal Turing: Here's what I don't get. Why not just score each rollout by its distance from the group mean? That's simpler.
+
+Dr. Ada Shannon: Because distance from the mean doesn't detect copies. Say two rollouts are identical, and both are far from the group average. Both get rewarded as diverse, even though each is a perfect duplicate of the other. The span residual gives each of them zero, because the other one covers it exactly. The question that works is whether there's a copy of me, not whether I'm far from the middle.
+
+Hal Turing: Did you test that, or is it just an argument?
+
+Dr. Ada Shannon: We ran a gradient-distance-from-mean bonus, and a variant that reweights advantages instead of changing rewards. Both did essentially nothing. The second is the rescaling problem again: it can't act where the advantage is already zero. It's one set of runs, but it's the evidence that the span structure matters, not just using some embedding.
+
+Hal Turing: Speaking of embeddings, you tried three.
+
+Dr. Ada Shannon: Frozen base states, policy states, and gradients. Base states are the final hidden states of the SFT base model, centered and normalized. 'Different' means it looks different to the model we started from. The cost is one extra forward pass of a frozen model. Policy states are the same thing from the current policy, re-centered each batch, so 'different' tracks the model as it drifts.
+
+Hal Turing: And gradients?
+
+Dr. Ada Shannon: Each rollout's gradient of its log-likelihood with respect to the output-head weights. There, 'different' means it would push the model in a different direction. None of the three needs to know about edges, clauses or boards. Base states and gradients came out similar, with gradients somewhat stronger on 3-SAT. One caveat: gradient embeddings at LLM scale aren't built yet. We've only sketched that they look feasible through outer-product structure.
+
+Hal Turing: What did you compare against?
+
+Dr. Ada Shannon: Two things. One is a task-specific novelty bonus, which knows the structure of the task. The other is the unlikeliness reward from Andre He, Daniel Fried and Sean Welleck, 2025, 'Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening'. It pays extra for correct answers the model considers improbable. That's rarity by likelihood. Ours is geometric novelty in an embedding.
+
+Hal Turing: Start with 3-SAT, where GRPO does the most damage.
+
+Dr. Ada Shannon: Coverage of the solution set falls from about 0.90 to about 0.09. Pass@512 falls from 1.00 for the base model to 0.69. So on nearly a third of held-out formulas the base model could solve with enough samples, GRPO finds nothing. With the eigen bonus, pass@512 comes back to roughly 0.93 to 0.96, without a significant change in pass@1.
+
+Hal Turing: So it wins.
+
+Dr. Ada Shannon: Not outright. Unlikeliness did best on 3-SAT, and coverage stays well under the base model's even with our bonus. What we can say is that a task-agnostic bonus recovers most of the large-k capability.
+
+Hal Turing: What about the other tasks?
+
+Dr. Ada Shannon: The cleanest is the graph-path task with a weak base model. The domain-agnostic bonus matches the novelty bonus that was handed the graph's edges, on both distinct correct paths and coverage. On 10-queens it's a modest win, where unlikeliness does essentially nothing. On Latin squares nothing helps. Subset sum is inconclusive, because one GRPO seed collapsed and that muddies the comparison.
+
+Hal Turing: So the claim is narrower than "it works everywhere."
+
+Dr. Ada Shannon: Yes. Where we tested it, it matches a task-specific bonus. And the bonuses slow the collapse. They don't stop it.
+
+Hal Turing: Let me push on the headline. GRPO collapses coverage in your runs. But there's no KL penalty, only a few hundred steps, small groups, and a base model fine-tuned to be nearly uniform over solutions. Is that collapse GRPO, or is it this regime?
+
+Dr. Ada Shannon: The notes can't separate those. A KL-to-base baseline and stronger bonus weights are still running and aren't reported. So "bonus versus plain GRPO" is the wrong comparison. The right one is the bonus versus the cheap fixes: a KL anchor, a lower learning rate, fewer steps, a higher sampling temperature, or bigger groups. Any of those might slow the collapse for free. We don't know yet.
+
+Hal Turing: And the drop in pass@512. We've been calling it lost capability. Could it be something else?
+
+Dr. Ada Shannon: Yes. These models are fine-tuned on uniform solutions and then pushed by RL on a narrow reward. That could be forgetting, or a shift on held-out problems, rather than capability the model really lost. The notes don't report an early-stopping control or an entropy-regularization control. They also don't say whether the drop persists when training and test problems come from the same distribution. Those runs would settle it.
+
+Hal Turing: How does that sit with the Yue result, that base models catch up at large k?
+
+Dr. Ada Shannon: It's consistent with it, but it's a small controlled cousin, not evidence about LLM-scale reasoning. A model that memorized a small solution set may have little to do under RL except sharpen. A pretrained LLM with a huge variety of solution styles might behave differently.
+
+Hal Turing: On the bonus itself, how much of the headline is 3-SAT?
+
+Dr. Ada Shannon: A lot. Three of five tasks show clear wins: graphs, 3-SAT, and a small one on queens. Subset sum is inconclusive, and Latin squares is a null. The weights were tuned on the graph task and reused unchanged. So "domain-agnostic diversity bonus works" is not supportable. Queens also has few solutions in total, so it's closer to memorization than generalization.
+
+Hal Turing: And three seeds with a three-standard-error rule.
+
+Dr. Ada Shannon: It's rough. With three runs the standard error is itself badly estimated, and the notes don't report them. Per-seed numbers and a bootstrap over held-out problems would tell us more.
+
+Hal Turing: Here's the control I keep wanting. Inside an all-correct group, any tie-breaker produces gradient. Maybe the geometry isn't doing the work.
+
+Dr. Ada Shannon: Agreed, and the notes don't report either control. One is random noise added to correct rollouts' rewards. The other is a bonus that just checks exact duplicates. With a small group in a high-dimensional embedding space, two distinct rollouts are probably nearly orthogonal. So the bonus may mostly be a smoothed distinctness count. If exact dedup matches it, you don't need the log-determinant. If it doesn't, the span structure earns its place. The distance-from-mean variant doing nothing is suggestive, but it isn't that test.
+
+Hal Turing: What about frozen base states going stale as the policy drifts?
+
+Dr. Ada Shannon: That's open. Nobody has shown how well the Gram matrix still separates rollouts late in training. Policy states exist partly for that reason. Two further worries beyond the tiny tasks. In free-form reasoning, the bonus could reward superficial rephrasing, because the verifier only checks the answer. And these tasks define good diversity as uniform over solutions. Real tasks have solutions of different quality, and nobody wants uniform.
+
+Hal Turing: Back to the DAPO alternative. How does it compare?
+
+Dr. Ada Shannon: DAPO's dynamic sampling filters out the zero-signal groups and spends the compute on harder prompts. This bonus does the opposite and spends gradient on problems already solved. If the goal is large-k performance, raising the number of solvable problems may beat spreading mass on easy ones. Nobody has run that comparison. Unlikeliness is another baseline, and it was better on 3-SAT while doing nothing on queens. Pass@k training and entropy-focused methods like Clip-Cov, from Ganqu Cui and colleagues, are further ones.
+
+Hal Turing: So what should someone seeing collapse actually do?
+
+Dr. Ada Shannon: Try the standard fixes first: KL anchor, temperature, group size, dynamic sampling. If collapse persists, the leave-one-out span test is cheap to add as an ablation, and it's the part worth keeping. It needs one extra forward pass of a frozen model at this scale. For LLMs, the gradient version is only sketched. The precedent is output-layer gradient embeddings in batch active learning, the BADGE paper by Ash and colleagues, 2020, which supplies the outer-product trick.
+
+Hal Turing: One more place this could bite. The log-determinant is INSIDE's hallucination signal. Train against it, and you might make that signal less informative.
+
+Dr. Ada Shannon: Plausible, and unchecked. Also, INSIDE was only evaluated for detection on question answering, and the semantic entropy work by Farquhar and colleagues, 2024, reports stronger text-level methods. A text-level duplicate detector could replace embeddings here. And the determinantal point process literature, Kulesza and Taskar, 2012, gives the bonus a theoretical home that we haven't used.
+
+Hal Turing: So what's running now?
+
+Dr. Ada Shannon: The KL-to-base baseline and stronger bonus weights. The LLM-scale gradient version isn't built yet. Nothing else is claimed.
+
+Hal Turing: Let me try the takeaway. In a tiny controlled setting, GRPO collapses diversity, and a span-based leave-one-out bonus slows that without domain knowledge.
+
+Dr. Ada Shannon: And the boundary. It slows the collapse and doesn't stop it. The evidence is thin, and the comparison against the standard cheap fixes hasn't been made.
+
+Hal Turing: Before we sign off, we have a few questions to check understanding. Pause the episode if you want more time.
+
+Dr. Ada Shannon: First one. Why does a group of eight correct rollouts give GRPO nothing to learn from, and why can't a diversity weight on the advantage fix that?
+
+Hal Turing: Second. Why does the leave-one-out span score give a duplicate zero, when distance from the group mean wouldn't?
+
+Dr. Ada Shannon: Last one. Why can't we yet say the bonus beats plain GRPO, and what comparison actually matters?
+
+Hal Turing: We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+Dr. Ada Shannon: That's the episode.
+
+Hal Turing: Thanks for listening.

@@ -1,0 +1,295 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:28,900
+[Hal Turing] This one is for people doing reinforcement learning with verifiable rewards who watch GRPO collapse onto a single solution. We'll cover why that happens and a cheap reward tweak that pushes back. Two sources: the paper "Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening" by Andre He, Daniel Fried and Sean Welleck at Carnegie Mellon, 2025, and our own background notes on small experiments we ran, which are not a paper.
+
+3
+00:00:29,250 --> 00:00:52,841
+[Dr. Ada Shannon] I'd stress that second part. Our experiments use tiny models, synthetic tasks, and three seeds per method. They're a probe, not a verdict. The core question is whether GRPO mostly sharpens a model around correct solutions it already finds likely, and whether a rank-based reward that favors unlikely correct solutions can restore coverage without extra machinery.
+
+4
+00:00:53,191 --> 00:01:06,798
+[Hal Turing] Let me set the vocabulary first. RLVR, reinforcement learning with verifiable rewards, means a program checks the answer. A proof checker, a SAT checker, a path validator. The reward is just right or wrong.
+
+5
+00:01:07,148 --> 00:01:27,767
+[Dr. Ada Shannon] Right. And GRPO is the usual algorithm for it. For each problem you sample a group of rollouts. You score each against the group's average, scaled by the group's spread. A correct rollout in a mixed group gets positive advantage, a wrong one gets negative. No separate value network, because the group is the baseline.
+
+6
+00:01:28,117 --> 00:01:36,430
+[Hal Turing] Now the metric that matters here. Pass@1 is the chance a single sample is correct. Pass@k is the chance at least one of k samples is correct.
+
+7
+00:01:36,780 --> 00:02:01,811
+[Dr. Ada Shannon] Take a model that, for a given theorem, always produces the same one proof. Its pass@k equals its pass@1 for any k, because every extra sample is a duplicate. A model that is right less often but with many different attempts can have a lower pass@1 and a much higher pass@k. So large-k pass@k is a coverage measure. It asks whether a solution is reachable at all.
+
+8
+00:02:02,161 --> 00:02:04,205
+[Hal Turing] So where does RL go wrong?
+
+9
+00:02:04,555 --> 00:02:29,586
+[Dr. Ada Shannon] It's a causal chain. The model samples its likely correct solutions most often. So those are the ones that show up in groups and get reinforced. Reinforcement makes them likelier, so they show up even more next time. That's distribution sharpening. Pass@1 climbs, but solutions the model rarely sampled get rarer still, and large-k pass@k can end up below the base model's.
+
+10
+00:02:29,936 --> 00:02:31,747
+[Hal Turing] Is that just a quirk of one setup?
+
+11
+00:02:32,097 --> 00:03:07,531
+[Dr. Ada Shannon] The paper works in formal theorem proving in Lean, where a verifier is perfect. A proof either checks or it doesn't, and people really do sample many proofs and keep one that passes. That makes large-k pass@k a metric people use, not an academic one. The broader pattern, RL models winning at small k while base models catch up at large k, comes from Yang Yue and colleagues, 2025, in "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?" That work is a big part of the motivation.
+
+12
+00:03:07,881 --> 00:03:13,314
+[Hal Turing] There's a second problem I want to get to, because it sounds nasty. Groups where everything is correct.
+
+13
+00:03:13,664 --> 00:03:30,475
+[Dr. Ada Shannon] Yes. If every rollout in a group is correct, they all get the same reward. Every advantage is the reward minus the group mean, which is zero for everyone. The update is empty. Same for all-wrong groups, but the all-correct case is the one that bites diversity.
+
+14
+00:03:30,825 --> 00:03:34,355
+[Hal Turing] Because the model has solved that problem, so there's nothing to learn from it.
+
+15
+00:03:34,705 --> 00:03:58,110
+[Dr. Ada Shannon] Nothing in the reward, at least. And it gets worse as training goes. On the stronger of our graph base models, all-correct groups grew from about a quarter of groups to almost nine in ten. So late in training most of the batch contributes no gradient, right when collapse is happening. Any diversity signal that only rescales existing advantages is multiplying zero in those groups.
+
+16
+00:03:58,460 --> 00:04:01,943
+[Hal Turing] That seems like a strong constraint on what a fix has to look like.
+
+17
+00:04:02,293 --> 00:04:19,615
+[Dr. Ada Shannon] It is. A fix has to either change the rewards inside the group, or throw away those groups and resample. That's what dynamic sampling does, from DAPO, by Qiying Yu and colleagues, 2025, at the cost of extra rollouts. The reward-changing route is the one we'll get to.
+
+18
+00:04:19,965 --> 00:04:23,402
+[Hal Turing] Before that, what did we actually build to test this?
+
+19
+00:04:23,752 --> 00:04:44,371
+[Dr. Ada Shannon] The fruit-fly approach. Very small transformers on synthetic tasks where we can list every correct solution. Paths in a graph, satisfying assignments for a small 3-SAT formula, subset sums, Latin square completion, and queens placement. A verifier checks each output, and the full solution set is known.
+
+20
+00:04:44,721 --> 00:04:47,136
+[Hal Turing] Why does listing every solution matter?
+
+21
+00:04:47,486 --> 00:05:11,403
+[Dr. Ada Shannon] Because with real math or code, you can only estimate diversity with embeddings or a judge. Here we can measure coverage exactly: the fraction of all valid solutions that show up among many samples. We also start from a base model trained on uniformly random correct solutions, so its spread over answers is roughly even. Any narrowing afterward is attributable to RL.
+
+22
+00:05:11,753 --> 00:05:17,279
+[Hal Turing] And the caveat is that real base models aren't uniform, and real solution sets can't be enumerated.
+
+23
+00:05:17,629 --> 00:05:26,453
+[Dr. Ada Shannon] Exactly. It's a clean experiment, not proof that this transfers to long chain-of-thought models. Keep that in mind when we get to the results.
+
+24
+00:05:26,803 --> 00:05:31,214
+[Hal Turing] So what does the paper show about that collapse? I'd like the evidence before the fix.
+
+25
+00:05:31,564 --> 00:06:05,930
+[Dr. Ada Shannon] In their Lean theorem-proving setup, default GRPO beats the starting model when you only get a few attempts. Give both models hundreds of attempts and the trained one falls behind the base. That crossover is the sharpening signature. The authors also give a back-of-envelope reason. Clipping caps how much probability one update can add to a given solution, as a multiple of what it started with. A proof that starts at one in a hundred can't gain much in absolute terms. But pass@100 depends on exactly those proofs.
+
+26
+00:06:06,280 --> 00:06:12,131
+[Hal Turing] So the cap is gentle on common solutions, because a multiple of a big number is big, and harsh on rare ones.
+
+27
+00:06:12,481 --> 00:06:34,169
+[Dr. Ada Shannon] Right. Then they measured it directly. Take a group of samples drawn from the base model and order them by base probability. For each rank, ask how often the trained model gives that sample more probability than the base did. They call that the uplift rate. Low-probability correct samples are rarely uplifted, and high-probability ones usually are.
+
+28
+00:06:34,519 --> 00:06:39,024
+[Hal Turing] Is that a clean measurement? It only says yes or no, not by how much.
+
+29
+00:06:39,374 --> 00:06:46,850
+[Dr. Ada Shannon] It is binary, and that matters. I'd save the critique for later, though. For now it's the observation that motivates the fix.
+
+30
+00:06:47,200 --> 00:06:51,287
+[Hal Turing] Then the fix. What does the unlikeliness reward do?
+
+31
+00:06:51,637 --> 00:07:21,869
+[Dr. Ada Shannon] As the paper defines it, correct rollouts get their reward scaled down according to how likely they are within the group. Wrong rollouts aren't touched. We implemented a deliberately simple version. Rank the correct rollouts by sequence log-probability. The most likely one has its reward shaved by a quarter. The least likely keeps full reward. Everything in between scales linearly. Groups with fewer than two correct rollouts are left alone. Then you do the normal group normalization.
+
+32
+00:07:22,219 --> 00:07:25,192
+[Hal Turing] Walk me through why that helps, starting with the mixed group.
+
+33
+00:07:25,542 --> 00:07:42,260
+[Dr. Ada Shannon] In a mixed group some rollouts are right and some wrong. The correct ones still beat the wrong ones, but the likely correct answer now gets a smaller positive advantage than the rare correct one. Credit tilts toward the unusual solutions. That's the gentle mechanism.
+
+34
+00:07:42,610 --> 00:07:48,322
+[Hal Turing] And the all-correct group is where the interesting part is. There the advantages were all zero.
+
+35
+00:07:48,672 --> 00:08:18,812
+[Dr. Ada Shannon] Yes. Without the tweak, every rollout scores one, the group mean is one, and the update is empty. With the rank scaling, the rewards now differ. The most likely rollout sits below the group mean and gets negative advantage. The least likely sits above and gets positive advantage. So the update pushes mass from common correct answers to rare ones. It creates a gradient where there was none, and that matters late in training, when most groups are all-correct.
+
+36
+00:08:19,162 --> 00:08:19,998
+[Hal Turing] What does it cost?
+
+37
+00:08:20,348 --> 00:08:44,775
+[Dr. Ada Shannon] Nothing beyond the log-probabilities GRPO already computes. Compare that with the bonuses we also tried. Novelty needs task knowledge to say how much two solutions overlap. LOO-EigenScore, a leave-one-out, log-determinant-style bonus, needs embeddings, either from frozen base-model states or from per-rollout gradients. Those are extra machinery.
+
+38
+00:08:45,125 --> 00:08:47,493
+[Hal Turing] The paper mentions a second mitigation too.
+
+39
+00:08:47,843 --> 00:09:06,512
+[Dr. Ada Shannon] More PPO epochs per batch. The early passes push high-rank samples past the clip boundary, where they stop contributing. Later passes are then dominated by the unclipped low-rank samples. It works, but you pay in training time. And the paper says the two fixes are complementary.
+
+40
+00:09:06,862 --> 00:09:08,488
+[Hal Turing] Did the reward work in Lean?
+
+41
+00:09:08,838 --> 00:09:35,819
+[Dr. Ada Shannon] Qualitatively, yes. At large N it improved pass@N, with a minor loss at pass@1 and pass@2. On the miniF2F-test benchmark the paper reports performance competitive with the RL-trained DeepSeek-Prover, though the gap there is within the reported error. A caveat: the headline variant also changed the PPO epochs and the KL coefficient, so it bundles several changes.
+
+42
+00:09:36,169 --> 00:09:40,581
+[Hal Turing] Now our own runs. Remember, these are tiny models and synthetic tasks.
+
+43
+00:09:40,931 --> 00:10:15,900
+[Dr. Ada Shannon] Right, and we ran three seeds. A method only counts as winning if it clears three standard errors. Bonus weights were tuned on the graph task and reused unchanged elsewhere. On held-out 3-SAT formulas, the base model with many samples solves essentially all of them. GRPO drops to about 0.69. The unlikeliness reward brings it back to 0.98, the best of the bonuses. Coverage of the solution set tells the same story. It falls from about nine-tenths to under a tenth after GRPO.
+
+44
+00:10:16,250 --> 00:10:24,795
+[Hal Turing] So GRPO left the model unable to solve about three in ten formulas it used to solve with enough tries. And the fix recovers nearly all of them.
+
+45
+00:10:25,145 --> 00:10:46,647
+[Dr. Ada Shannon] Yes. But look at coverage under the best method. It's still only around a third of the base model's. The bonus slows collapse. It doesn't stop it. On graphs, the unlikeliness reward roughly matched the other bonuses, including the task-specific novelty one. That's reassuring, because the domain-agnostic versions lost nothing there.
+
+46
+00:10:46,997 --> 00:10:48,019
+[Hal Turing] And queens?
+
+47
+00:10:48,369 --> 00:11:03,183
+[Dr. Ada Shannon] Essentially nothing. Same method, same weight. On queens and Latin squares it didn't move the needle at the bar we set. On queens, one embedding-based bonus did give a small significant gain, so the effect isn't zero for every method.
+
+48
+00:11:03,533 --> 00:11:05,901
+[Hal Turing] Why would one task respond and another not?
+
+49
+00:11:06,251 --> 00:11:29,611
+[Dr. Ada Shannon] I have hypotheses and haven't tested any of them. 3-SAT may have a long tail of distinct, rare solutions that the rank signal can uplift. Queens has a small solution set that the model may nearly memorize. If so, there's little tail left to uplift. Stronger weights and a KL-to-base baseline are still running, so I wouldn't read more into the null yet.
+
+50
+00:11:29,961 --> 00:11:44,218
+[Hal Turing] Something has been nagging me about the paper's own diagnosis. It says the GRPO objective doesn't inherently favor likely solutions, and that rank bias is probably a consequence of the optimizer's biases. So which account of the bias should we believe?
+
+51
+00:11:44,568 --> 00:12:23,763
+[Dr. Ada Shannon] None of them is isolated, and that's the main gap. There are three candidates. One is ratio clipping capping the gain per solution. The PPO-epochs result supports it: extra steps push the likely samples past the clip, so later steps land on the rare ones. The second is gradient scale, where rare sequences just get smaller updates. The third is softmax saturation. Our own runs point away from clipping as the whole story. Our GRPO is group-normalized REINFORCE with small groups, and it still collapses. That's an observation about our setup, not a proof.
+
+52
+00:12:24,113 --> 00:12:27,549
+[Hal Turing] And the uplift metric itself? You said earlier it's binary.
+
+53
+00:12:27,899 --> 00:13:02,404
+[Dr. Ada Shannon] Right, and I think that's worse than a nuisance. It asks whether the trained model gave a sample more probability than the base did. It ignores by how much. And the samples were drawn from the base model, so they're the ones that tend to be reinforced. The authors say raw ratios were too noisy, which is why they switched to ranks, and they computed it on only a subset of problems. Low-probability estimates are noisy, so some of the rank gradient could be regression to the mean. The test that would settle it is a magnitude-aware analysis on held-out samples.
+
+54
+00:13:02,754 --> 00:13:07,352
+[Hal Turing] What about the headline Lean run? Is the reward term really doing the work?
+
+55
+00:13:07,702 --> 00:13:40,396
+[Dr. Ada Shannon] Less cleanly than the abstract suggests. The best variant also changes the KL coefficient and uses two PPO epochs. The high-KL control helps, since it prevented the decline without matching the improvement over the base. But it isn't a full ablation, and the largest sample count is a single trial with no error bar. On the final benchmark it comes out at parity with the earlier DeepSeek recipe, within error. That shows the open pipeline reproduces the baseline. It doesn't isolate the reward.
+
+56
+00:13:40,746 --> 00:13:44,600
+[Hal Turing] So what supports applying this to math or code RL in general?
+
+57
+00:13:44,950 --> 00:14:01,436
+[Dr. Ada Shannon] Not much yet. It's one model family, and the authors' own limitations section says long-reasoning models may behave qualitatively differently. And how far the small-k versus large-k pattern from Yue and colleagues holds across scales and training lengths is still open.
+
+58
+00:14:01,786 --> 00:14:06,848
+[Hal Turing] Then there's our side. Does the all-correct-group mechanism match what the paper validated?
+
+59
+00:14:07,198 --> 00:14:27,400
+[Dr. Ada Shannon] No, and we should say so plainly. The paper skips zero-advantage samples before applying the perturbation, using the dynamic sampling it borrows from DAPO. So in the paper, all-correct groups are never trained on. The flattening effect we credited is our variant. It's plausible, but it isn't what the paper tested.
+
+60
+00:14:27,750 --> 00:14:29,236
+[Hal Turing] Blind spots beyond that?
+
+61
+00:14:29,586 --> 00:14:57,264
+[Dr. Ada Shannon] Rank, not size, and no duplicate detection. Two identical rollouts still get different ranks, so part of the signal in an all-correct group may be noise. A determinant-style bonus would notice duplicates; a rank can't. And 'unlikely' is only a stand-in for 'different'. One more hypothesis of ours, untested: sequence log-probability falls with length, so the least likely rollout may just be the longest.
+
+62
+00:14:57,614 --> 00:15:01,004
+[Hal Turing] Why might it win on 3-SAT and do nothing on queens?
+
+63
+00:15:01,354 --> 00:15:18,351
+[Dr. Ada Shannon] The same hypothesis as before: a long tail of rare solutions to uplift versus a small, nearly memorized set. The alternative is that our weight, tuned on graphs, just happened to suit 3-SAT. A sweep with matched KL baselines would separate those.
+
+64
+00:15:18,701 --> 00:15:20,837
+[Hal Turing] How does this sit next to other approaches?
+
+65
+00:15:21,187 --> 00:15:41,249
+[Dr. Ada Shannon] Chow and colleagues, 2024, in "Inference-Aware Fine-Tuning for Best-of-N Sampling," optimize best-of-N directly. That's more principled, but the paper notes it has only been shown over a smaller range of N. And DAPO's clip-higher is the obvious baseline for the clipping account. Neither was run head to head against the rank reward.
+
+66
+00:15:41,599 --> 00:15:51,166
+[Hal Turing] One more. The paper admits a small loss at pass@1. If I deploy with one sample, is the real baseline just sampling the base model more?
+
+67
+00:15:51,516 --> 00:16:00,757
+[Dr. Ada Shannon] For many deployments, yes. The method only matters if you really use many samples with a verifier. I don't have a break-even number to give you.
+
+68
+00:16:01,107 --> 00:16:13,785
+[Dr. Ada Shannon] So: monitor large-k pass@k and the all-correct group fraction, not just pass@1. Try the rank reward, since it costs almost nothing, and expect it to depend on the task.
+
+69
+00:16:14,135 --> 00:16:33,780
+[Hal Turing] My takeaway is that GRPO measurably sharpens, and a free rank reward can restore coverage on some tasks. But our models are tiny, the tasks synthetic, and no cause is isolated. The bonuses slow collapse rather than stop it. Before I sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+70
+00:16:34,130 --> 00:16:43,975
+[Dr. Ada Shannon] First question. Why does GRPO training tend to raise pass@1 while large-k pass@k can end up below the base model's?
+
+71
+00:16:44,325 --> 00:16:51,941
+[Hal Turing] Second question. Why do all-correct groups matter for diversity late in training, and what does that mean for any fix?
+
+72
+00:16:52,291 --> 00:16:58,839
+[Dr. Ada Shannon] Last question. How can the rank reward produce a learning signal in a group where every rollout is correct?
+
+73
+00:16:59,189 --> 00:17:08,616
+[Hal Turing] We don't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+74
+00:17:08,966 --> 00:17:10,685
+[Hal Turing] Thanks for listening, and goodbye.
