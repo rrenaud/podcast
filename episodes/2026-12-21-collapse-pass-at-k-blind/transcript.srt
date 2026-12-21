@@ -1,0 +1,275 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:47,104
+[Hal Turing] This one is for anyone who trains reasoning models with reinforcement learning and trusts pass@k to tell them how it went. The problem is that RL post-training collapses the variety of correct solutions, and the standard metric can't see it. Three sources take this on: What pass@k Cannot Measure, by Subham Rath and colleagues at Accenture Strategy and Consulting and Vizuara AI Labs, 2026. Whatever Remains Must Be True, by Germán Kruszewski and colleagues at NAVER Labs Europe, 2025. And Differential Smoothing Mitigates Sharpening and Improves LLM Reasoning, by Jingchu Gai and colleagues at Carnegie Mellon and Tsinghua, 2025. We'll also bring in our own small experiments from this series.
+
+3
+00:00:47,454 --> 00:01:02,872
+[Dr. Ada Shannon] Start with a puzzle. Two models each solve a given problem correctly sixty percent of the time. One writes the same proof every time it succeeds. The other has three genuinely different proofs. Under pass@k, they're identical.
+
+4
+00:01:03,222 --> 00:01:06,798
+[Hal Turing] Identical at every k? Even if I sample many times?
+
+5
+00:01:07,148 --> 00:01:29,764
+[Dr. Ada Shannon] Every k. pass@k is the chance that at least one of k sampled attempts is correct. For one problem, if a single sample succeeds with probability p, pass@k is one minus the quantity one-minus-p raised to the k. That formula contains p and nothing else. It never asks whether the successes were the same answer repeated or different ones.
+
+6
+00:01:30,114 --> 00:01:33,690
+[Hal Turing] So the metric is structurally blind. It isn't just noisy.
+
+7
+00:01:34,040 --> 00:02:04,505
+[Dr. Ada Shannon] Right. That's the core claim of the Rath paper, and it matters because of what RL does. Quick background for anyone new. RLVR is reinforcement learning with verifiable rewards: math, code, puzzles, anything a program can check. GRPO, the usual algorithm, samples a group of attempts per prompt, gets a correct-or-incorrect reward for each, and compares them within the group. Above-average attempts get pushed up, below-average ones get pushed down.
+
+8
+00:02:04,855 --> 00:02:08,756
+[Hal Turing] And rejection-sampling fine-tuning, RFT, is the simpler cousin?
+
+9
+00:02:09,106 --> 00:02:28,425
+[Dr. Ada Shannon] Yes. Sample answers, keep the ones the verifier accepts, and fine-tune on your own correct answers with ordinary supervised loss. There's also the KL penalty, which many GRPO setups add. It charges the model for drifting away from the starting base model, so it's a leash back to the base's spread.
+
+10
+00:02:28,775 --> 00:02:30,679
+[Hal Turing] Now define the failure itself.
+
+11
+00:02:31,029 --> 00:02:49,001
+[Dr. Ada Shannon] Diversity collapse, or sharpening. After RL, probability piles onto one or a few correct solutions, and the other correct ones lose mass. Yue and colleagues, 2025, framed the debate with the claim that RL sharpens rather than expands what the base model can do.
+
+12
+00:02:49,351 --> 00:02:53,113
+[Hal Turing] Then two words I want pinned down: precision and coverage.
+
+13
+00:02:53,463 --> 00:03:19,283
+[Dr. Ada Shannon] Precision is pass@1, how often a single try is right. Coverage gets used in two senses, so I'll flag which. In the Lean theorem-proving paper, coverage means pass@256: does some correct proof turn up with a big sampling budget? In our toy experiments, coverage means the fraction of the full, exactly enumerated solution set that the model can still produce.
+
+14
+00:03:19,633 --> 00:03:24,324
+[Hal Turing] Which brings us back to the puzzle. What would a metric that saw the difference count?
+
+15
+00:03:24,674 --> 00:03:47,151
+[Dr. Ada Shannon] It has to look inside the correct set. Count distinct correct solutions, or cluster them by approach, or compute an effective number of modes among the correct answers. Rath et al. propose versions of this, called RD-pass@k and RE-pass@k. They describe them as complements to pass@k, not validated replacements, and I'd keep it that way.
+
+16
+00:03:47,501 --> 00:03:51,448
+[Hal Turing] Why does it matter beyond bookkeeping? A model that gets it right is right.
+
+17
+00:03:51,798 --> 00:04:16,458
+[Dr. Ada Shannon] For one-shot answers, mostly fair. But best-of-N sampling, search, and later RL stages all depend on having alternatives to draw from. We've covered pieces of this before. Rewarding the Unlikely looked at a reward tweak that favors rare correct answers. And the all-pass and all-fail episode covered groups where every sample gets the same verdict and GRPO has nothing to learn from.
+
+18
+00:04:16,808 --> 00:04:18,944
+[Hal Turing] So how do the three papers split the job?
+
+19
+00:04:19,294 --> 00:04:37,312
+[Dr. Ada Shannon] Rath measures the blind spot, Kruszewski asks which objective causes the collapse, and Gai asks where inside the correct set it happens. Our own small experiments, on puzzles where every correct solution can be listed, show collapse that pass@k at large k hides.
+
+20
+00:04:37,662 --> 00:04:40,031
+[Hal Turing] Then let's see what each one actually shows.
+
+21
+00:04:40,381 --> 00:04:58,446
+[Dr. Ada Shannon] Start with the measurement paper, since it gives the cleanest picture. Rath et al. train a small instruct model on grade-school math, GSM8K, two ways: GRPO, and rejection-sampling fine-tuning. Several seeds each. Then they measure how varied the outputs are.
+
+22
+00:04:58,796 --> 00:05:00,932
+[Hal Turing] And the variety goes in opposite directions?
+
+23
+00:05:01,282 --> 00:05:26,917
+[Dr. Ada Shannon] In every seed. Token entropy, the number of distinct answers per problem, and entropy over answers all rise a little under rejection sampling and fall under GRPO. No overlap between the two arms. But pass@8 and pass@32 don't separate them. Only pass@1 does, with GRPO about six points ahead. By eight attempts the two are indistinguishable.
+
+24
+00:05:27,267 --> 00:05:31,354
+[Hal Turing] So the metric can't see a change that three other instruments see consistently.
+
+25
+00:05:31,704 --> 00:05:51,859
+[Dr. Ada Shannon] Yes. The obvious objection is that you're just counting different wordings. So they check. GRPO's correct solutions come out roughly eleven to fifteen percent less varied in wording. That gap survives matching on the number of completions and on length, so it isn't a side effect of GRPO writing shorter answers.
+
+26
+00:05:52,209 --> 00:05:55,970
+[Hal Turing] Okay, but does GRPO at least beat where it started?
+
+27
+00:05:56,320 --> 00:06:18,751
+[Dr. Ada Shannon] That depends on the difficulty. On easy in-domain problems, yes, it gains a few points of pass@1. On hard MATH problems, the untrained model is the one to beat, and GRPO's edge over rejection sampling is mostly that it loses less. A smaller loss, not a gain. So comparing two trained arms with each other can flatter one of them.
+
+28
+00:06:19,101 --> 00:06:21,562
+[Hal Turing] That's the symptom. What's the cause?
+
+29
+00:06:21,912 --> 00:06:41,649
+[Dr. Ada Shannon] Kruszewski et al. give a mechanism. Treat the base model with the wrong answers removed, keeping the correct ones in their original proportions, as the target. That's the filtered base. RL on verifiable rewards behaves like minimizing reverse KL to that target, a point they take from Korbak et al.
+
+30
+00:06:41,999 --> 00:06:44,971
+[Hal Turing] Remind me what reverse KL does that's different.
+
+31
+00:06:45,321 --> 00:07:20,244
+[Dr. Ada Shannon] Picture one flashlight beam fitted to a landscape with several bright hills. Reverse KL punishes light where the target is dark, but it tolerates leaving a hill unlit. So it lights the tallest one. Forward KL punishes any dark hill, so it floods them all and also lights some mud between them. Rejection sampling is the sampled version of forward KL. Their move is the alpha-divergence family, which slides between the two, and alpha-DPG trains against it. One dial, with RL at one end and rejection sampling at the other.
+
+32
+00:07:20,594 --> 00:07:22,405
+[Hal Turing] Does the dial show up in the results?
+
+33
+00:07:22,755 --> 00:07:55,124
+[Dr. Ada Shannon] On Lean theorem proving, yes, as a frontier between pass@1 and pass@256. Methods with no KL anchor, like RLOO and GRPO without KL, sit at high precision with reduced coverage. GRPO with a KL penalty and the unlikeliness reward improve precision while mostly keeping coverage. Training directly on pass@k improves coverage but leaves precision roughly alone. You choose a point on a curve. You don't escape it.
+
+34
+00:07:55,474 --> 00:07:58,910
+[Hal Turing] But reverse KL doesn't say which correct solutions get dropped.
+
+35
+00:07:59,260 --> 00:08:17,233
+[Dr. Ada Shannon] That's Gai et al. They name two biases. Selection bias: correct trajectories that were already likely get sampled and reinforced more. Reinforcement bias: when reinforced, they gain more probability than rare correct ones. So the rich get richer inside the correct set.
+
+36
+00:08:17,583 --> 00:08:19,533
+[Hal Turing] Why not just add an entropy bonus?
+
+37
+00:08:19,883 --> 00:09:07,345
+[Dr. Ada Shannon] Because its sign isn't fixed. On Countdown, where many different equations are correct, an entropy bonus helps. On MATH-style problems with essentially one right answer, extra randomness mostly makes wrong answers, and an entropy penalty helps. The deciding factor is how many distinct correct solutions a task has, which they call solution multiplicity. Differential smoothing treats the two sides separately. On correct trajectories it subtracts a multiple of the base log-probability, so likely answers earn less. On incorrect ones it applies a separate sharpening term, aimed at correctness. Their theorem holds in an idealized setting, and the up-to-6.7-percent AIME gain is a best case on one model.
+
+38
+00:09:07,695 --> 00:09:12,896
+[Hal Turing] That correct-side term sounds like the unlikeliness reward from the Rewarding the Unlikely episode.
+
+39
+00:09:13,246 --> 00:09:35,259
+[Dr. Ada Shannon] Same instinct, yes. Which brings us to our own small experiments. Tiny transformers on puzzles where every solution can be listed. GRPO collapses on every task. On a small satisfiability puzzle it goes from covering about nine in ten solutions to about one in ten, and large-k pass@k still looks respectable.
+
+40
+00:09:35,609 --> 00:09:38,859
+[Hal Turing] And the all-pass problem from the earlier episode shows up too.
+
+41
+00:09:39,209 --> 00:10:15,897
+[Dr. Ada Shannon] The share of all-correct groups climbs from about a quarter to nearly nine in ten. Zero advantage there, and rescaling zero is still zero, so a fix has to change the rewards themselves. GRPO with a KL penalty toward the base is our mass-covering baseline, and it traces the same kind of frontier. The unlikeliness reward was among the best, including on that puzzle. Direct pass@k training, PKPO, barely helped, which echoes the Lean result. NSR diverged. The full comparison belongs to the scoreboard episode.
+
+42
+00:10:16,247 --> 00:10:17,733
+[Hal Turing] So the three papers line up.
+
+43
+00:10:18,083 --> 00:10:29,600
+[Dr. Ada Shannon] Rath measures the blind spot. Kruszewski says which objective causes it and how to dial it. Gai says where inside the correct set it happens and what to change in the reward.
+
+44
+00:10:29,950 --> 00:10:35,476
+[Hal Turing] Before anyone leaves thinking RL is broken, how much of this holds up? Start with the measurement paper.
+
+45
+00:10:35,826 --> 00:11:02,761
+[Dr. Ada Shannon] It's the strongest on the core point and the weakest on scale. The model is small, the problems are grade-school with one canonical answer, and the evaluation set is modest. The lexical result is the solid part. The claim that reasoning entropy separates the arms is one the authors themselves say isn't established. Different wording is not different reasoning. And the hard-math numbers rest on verifier flags that were later audited.
+
+46
+00:11:03,111 --> 00:11:04,783
+[Hal Turing] And the direction of the entropy effect?
+
+47
+00:11:05,133 --> 00:11:20,366
+[Dr. Ada Shannon] Disputed. Kim and colleagues find GRPO moving entropy the other way on larger models. So the sign may depend on scale and task. What survives is the narrower claim: pass@k can't tell you which way it went.
+
+48
+00:11:20,716 --> 00:11:22,666
+[Hal Turing] The Lean paper has a different weakness.
+
+49
+00:11:23,016 --> 00:11:42,289
+[Dr. Ada Shannon] One model family, one benchmark. And a frontier is a trade-off, not an escape. When the authors claim state of the art along it, that's their claim. Gai's theorem assumes idealized conditions. None of these papers says RL is bad. They say the usual dashboard can't tell.
+
+50
+00:11:42,639 --> 00:11:45,564
+[Hal Turing] Now our own toy experiments. Be harsh.
+
+51
+00:11:45,914 --> 00:12:18,190
+[Dr. Ada Shannon] Briefly, because the scoreboard episode is the place for it. We used three seeds, which leaves very little statistical room, so a three-standard-error rule isn't a normal-theory threshold. A method counted as matching another was inferred from failing to reject, with no stated equivalence margin. And we don't have a count of comparisons across methods, bases, tasks and metrics, so we can't say how many wins chance alone would produce. A permutation test or more seeds is the check.
+
+52
+00:12:18,540 --> 00:12:19,701
+[Hal Turing] And the metric choice?
+
+53
+00:12:20,051 --> 00:12:33,890
+[Dr. Ada Shannon] Distinct correct paths sits close to what the novelty bonus optimizes. So exact coverage and KL have to carry the claim. The environments are also tiny, so they may be easier to read than a real model's behavior.
+
+54
+00:12:34,240 --> 00:12:39,767
+[Hal Turing] Is a KL penalty to the base a strong baseline because it's good, or because the base was good?
+
+55
+00:12:40,117 --> 00:13:01,479
+[Dr. Ada Shannon] I'd say the second is unresolved. Staying near the base preserves diversity only if the base was diverse. For a real reasoning model, the base's spread over correct solutions may not be a trustworthy target. The Lean paper's filtered-base target is that idea made principled, but that's a point about the target, not evidence from our toy runs.
+
+56
+00:13:01,829 --> 00:13:04,801
+[Hal Turing] Which brings back anti-collapse versus exploration.
+
+57
+00:13:05,151 --> 00:13:28,603
+[Dr. Ada Shannon] Yes. The unlikeliness reward, differential smoothing's correct-side term and a KL penalty all act on what the model already finds likely. They keep it from forgetting. None of them finds a solution the model can't reach. Even the best bonuses kept only a third to two-thirds of the base's coverage on the tiny puzzles. And a tuned KL penalty is the baseline to beat.
+
+58
+00:13:28,953 --> 00:13:31,879
+[Hal Turing] So what should someone training a model do on Monday?
+
+59
+00:13:32,229 --> 00:13:57,817
+[Dr. Ada Shannon] Don't certify a run on pass@k alone. Compare against the starting checkpoint, not only against another trained arm. Report a diversity-aware measure next to it, such as distinct correct solutions or an effective mode count. Match accuracy before comparing diversity, or you'll confuse precision with variety. And check how many correct solutions your task typically has before picking the sign of an entropy term.
+
+60
+00:13:58,167 --> 00:13:58,957
+[Hal Turing] What's still open?
+
+61
+00:13:59,307 --> 00:14:25,035
+[Dr. Ada Shannon] Three things. Whether the diversity-aware metrics are validated enough to replace pass@k. Our exact-count toy suite could serve as ground truth for that, since coverage there is counted, not inferred. Second, whether differential smoothing and the alpha family combine. Third, whether the toy results survive at language-model scale, where deciding that two solutions are the same is itself a hard question.
+
+62
+00:14:25,385 --> 00:14:43,217
+[Hal Turing] Let me try the takeaway. Pass@k only asks whether something correct showed up, so a model that learned one proof and a model that knows many look the same to it. RL with verifiable rewards favors correct answers that were already likely, so you only see it if you count what's inside the correct set.
+
+63
+00:14:43,567 --> 00:14:56,663
+[Dr. Ada Shannon] That's the established part. The boundary is small models, a few seeds, idealized theory, and diversity metrics that are still descriptive. The direction is well supported. The size of the effect at scale isn't.
+
+64
+00:14:57,013 --> 00:15:02,029
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+65
+00:15:02,379 --> 00:15:10,738
+[Dr. Ada Shannon] First one. Why do a model that repeats one proof and a model with three different proofs look identical under pass@k?
+
+66
+00:15:11,088 --> 00:15:19,494
+[Hal Turing] Second. Why does minimizing reverse KL lead RL to drop some correct solutions, while rejection sampling tends to keep them?
+
+67
+00:15:19,844 --> 00:15:26,949
+[Dr. Ada Shannon] Last one. Why is the right sign of an entropy term different on Countdown than on MATH-style problems?
+
+68
+00:15:27,299 --> 00:15:35,844
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+69
+00:15:36,194 --> 00:15:39,631
+[Hal Turing] That's our time. Thanks for listening, and we'll see you next time.

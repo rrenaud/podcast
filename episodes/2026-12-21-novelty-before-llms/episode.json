@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-21-novelty-before-llms",
+ "title": "Who Decides What Counts as New: MAP-Elites and Exploration",
+ "summary": "This episode traces the pre-LLM history of a single question: when an agent is rewarded for finding something new, who decides what counts as new? It starts with why plain score-climbing fails on deceptive problems, where the best solution lies past worse-looking stepping stones. It then covers Novelty Search, which drops the objective and needs a hand-written behavior characterization, and quality-diversity methods that fix its blindness to quality. The central example is MAP-Elites, which grids a few chosen descriptor axes, such as a robot's height and weight, and keeps the best solution in each cell. The descriptor works as a lens, and changing the axes changes the map. The episode then contrasts this with learned or environment-based definitions of \"different\": a discriminator that tells skills apart without a task reward, curiosity bonuses that are fooled by noisy TVs, Random Network Distillation's results on Montezuma's Revenge, and a reachability-based approach that covered at least four times the maze area of the surprise-driven baseline. It ends by framing, as an untested analogy, how choosing what counts as \"different reasoning\" shapes what an LLM diversity reward actually rewards. It's useful background for listeners new to exploration research.",
+ "date": "2026-12-21T09:05:00-08:00",
+ "duration": 929.72,
+ "bytes": 14876883,
+ "sources": [
+  "https://arxiv.org/abs/1504.04909",
+  "https://arxiv.org/abs/1802.06070",
+  "https://arxiv.org/abs/1810.02274",
+  "https://arxiv.org/abs/1810.12894"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

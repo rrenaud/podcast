@@ -1,0 +1,295 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:50,401
+[Hal Turing] This one is for people who decode from or fine-tune language models and want varied answers without giving up quality. The question is whether three methods with different vocabularies are secretly one computation: subdeterminant maximization, a log-determinant diversity reward, and an elliptical bonus. The sources are Determinantal Beam Search by Clara Meister and colleagues, from ETH Zürich and Cambridge, 2021. Next is DQO, "Post-Training Large Language Models for Diverse High-Quality Responses", by Yilei Chen and colleagues at Boston University and others, ICLR 2026. Third is "Representation-Based Exploration for Language Models" by Jens Tuyls and colleagues at Princeton and Microsoft Research NYC, 2025. We'll also use our own small toy experiments, which are not a paper.
+
+3
+00:00:50,751 --> 00:01:26,928
+[Dr. Ada Shannon] The short answer is that a lot of it is one computation, and a few pieces are only close cousins. We'll mark which is which. Diversity matters in two places. At decoding time you have one fixed model and want a spread-out set of outputs. In RL post-training the policy itself collapses onto a few answers. We covered why that collapse is structural, and why pass@k can't see it. Yue and colleagues in 2025 argued that at large k, base models can catch up with or beat RL-trained ones, which is the same worry measured differently.
+
+4
+00:01:27,278 --> 00:01:34,894
+[Hal Turing] Start with decoding. Beam search keeps the k best partial sequences at each step. Why is that a determinant problem?
+
+5
+00:01:35,244 --> 00:02:06,545
+[Dr. Ada Shannon] Reframe it as subset selection. At each step you have many candidate extensions and you choose the best k-subset. Ordinary beam search scores a subset by the product of its members' probabilities. That product is the determinant of a diagonal matrix with the probabilities on the diagonal. Meister's move is to add a similarity matrix: replace the diagonal D with D plus w times K, where K says how alike two candidates are. Now the score is a determinant with off-diagonal terms.
+
+6
+00:02:06,895 --> 00:02:09,217
+[Hal Turing] And if the diversity weight is zero?
+
+7
+00:02:09,567 --> 00:02:20,434
+[Dr. Ada Shannon] You get exactly ordinary beam search. That's the diagonal-kernel special case. With no off-diagonal terms nothing can overlap, so only quality scores matter.
+
+8
+00:02:20,784 --> 00:02:24,592
+[Hal Turing] Fine, but why would a determinant reward spread? Walk me through it.
+
+9
+00:02:24,942 --> 00:02:47,697
+[Dr. Ada Shannon] A determinantal point process, or DPP, is a distribution over sets where probability is proportional to the determinant of the kernel submatrix. The diagonal carries each item's quality and the off-diagonals carry similarity. Similar items repel. We did the primer in Volumes, Not Spans. The short version is that the determinant is a squared volume.
+
+10
+00:02:48,047 --> 00:02:49,255
+[Hal Turing] Volume of what?
+
+11
+00:02:49,605 --> 00:03:19,048
+[Dr. Ada Shannon] Give each item a vector. The determinant of their Gram matrix is the squared volume of the parallelepiped those vectors span. Volume is base times height. Add one more vector and the new volume is the old one times that vector's height above the flat floor made by the others. In squared terms, the determinant gets multiplied by the squared length of the part of the new vector that sticks out of the span of the others. That factor is the Schur complement.
+
+12
+00:03:19,398 --> 00:03:21,116
+[Hal Turing] So a duplicate has height zero.
+
+13
+00:03:21,466 --> 00:03:43,014
+[Dr. Ada Shannon] It lies in the span, so the factor is zero and the whole volume collapses. Take logs and the product becomes a sum of per-item novelty gains. That one identity is the engine for the whole episode. Greedy selection, group rewards and exploration bonuses all keep asking how far outside a reference set a vector sits.
+
+14
+00:03:43,364 --> 00:03:48,937
+[Hal Turing] What did Meister do with it practically? Exact subdeterminant maximization sounds expensive.
+
+15
+00:03:49,287 --> 00:04:14,179
+[Dr. Ada Shannon] It's NP-hard, so they use a greedy approximation built on incremental Cholesky updates. The kernel they use for text is a string subsequence kernel, so candidates sharing n-grams count as similar. In their case study they report a better trade-off between BLEU and n-gram diversity than stochastic or diverse beam search. I'd read that as promising for decoding, not as a general result.
+
+16
+00:04:14,529 --> 00:04:18,755
+[Hal Turing] So the kernel there is just n-gram overlap. Surface similarity.
+
+17
+00:04:19,105 --> 00:04:29,925
+[Dr. Ada Shannon] Yes, and that choice will matter a lot later. Also, beam search happens after the model is trained, so it only chooses among what the model already offers.
+
+18
+00:04:30,275 --> 00:04:34,176
+[Hal Turing] Which is where RL comes in, because there the model itself changes.
+
+19
+00:04:34,526 --> 00:04:45,532
+[Dr. Ada Shannon] Right. DQO and RepExp both put this volume idea into training. But the determinant isn't what makes them differ. What differs is which set each one scores against.
+
+20
+00:04:45,882 --> 00:05:09,056
+[Dr. Ada Shannon] DQO samples a group of responses for each prompt and embeds each one with a pretrained sentence encoder. The kernel is just the dot product of those embeddings. The objective is reward plus alpha times the log-determinant of that Gram matrix, with an identity matrix added. The identity keeps the term bounded and stops it from blowing up when two responses nearly coincide.
+
+21
+00:05:09,406 --> 00:05:13,167
+[Hal Turing] Why not just use average pairwise distance? That's simpler.
+
+22
+00:05:13,517 --> 00:05:45,840
+[Dr. Ada Shannon] Because two far-apart clusters of paraphrases satisfy it. Their demo is recommending cities. Every response is Paris or a Paris variant, or Tokyo or a Tokyo variant. Average distance looks great. The determinant sees that the vectors within each cluster are nearly dependent, so the volume is small. The paper also has a leave-one-out version: each response gets the group log-det minus the log-det without it. That's mostly there to cut gradient variance, and it comes out non-negative and bounded.
+
+23
+00:05:46,190 --> 00:05:47,397
+[Hal Turing] And the quality half?
+
+24
+00:05:47,747 --> 00:06:02,887
+[Dr. Ada Shannon] Reward scales the vector's length, and meaning sets its direction. The optimal policy then gives a group probability proportional to a squared volume. They connect it to D-optimal design, where you pick points to maximize the information determinant.
+
+25
+00:06:03,237 --> 00:06:04,072
+[Hal Turing] Now RepExp.
+
+26
+00:06:04,422 --> 00:06:36,884
+[Dr. Ada Shannon] Tuyls and colleagues take each response's mean last-layer hidden state and shrink it with a random projection. The bonus is h transpose, times the inverse of a ridge term plus the sum of outer products of earlier states, times h. That's a leverage score, large when h points in a direction earlier samples barely covered. At inference you greedily pick the next sample with the biggest bonus, using rank-one updates. In RL, the bonus goes into the GRPO reward, with the group as the reference set.
+
+27
+00:06:37,234 --> 00:06:39,788
+[Hal Turing] So is that the same thing as DQO?
+
+28
+00:06:40,138 --> 00:07:13,668
+[Dr. Ada Shannon] Here's the exact part. By the matrix determinant lemma, that bonus is the log-det gain from adding h to the ridge-regularized covariance. Greedy DPP selection, Meister's beam step, DQO's leave-one-out term and RepExp's bonus all compute that gain. They differ only in the reference set: items chosen so far, the current beam, the rest of the group, or the whole history. The beam and RepExp's greedy selection even share the same Cholesky or rank-one update machinery.
+
+29
+00:07:14,018 --> 00:07:15,829
+[Hal Turing] Where does it stop being exact?
+
+30
+00:07:16,179 --> 00:07:23,795
+[Dr. Ada Shannon] DQO adds an identity and our toy score adds a rescaling, so those are close cousins, not identical formulas.
+
+31
+00:07:24,145 --> 00:07:28,371
+[Hal Turing] Does it matter whether the determinant sits in decoding or in a training reward?
+
+32
+00:07:28,721 --> 00:07:47,808
+[Dr. Ada Shannon] A lot. Decoding-time selection never touches the model, so it can't recover modes the model has dropped. RepExp's inference version also needs a pool of samples first, so it saves verifier calls, not compute. A log-det reward changes the policy, so the spread survives plain sampling.
+
+33
+00:07:48,158 --> 00:07:52,198
+[Hal Turing] That's where our own toy runs come in. Why bother with a reward at all?
+
+34
+00:07:52,548 --> 00:08:20,551
+[Dr. Ada Shannon] Because these puzzles have enumerable solution sets, so we count coverage exactly. On 3-SAT the base model finds about nine in ten solutions. After plain GRPO it finds about one in ten, while pass@k barely moves. The share of all-correct groups, which give zero gradient, climbs from about a quarter to almost nine in ten. So rescaling advantages does nothing there. The bonus has to change the rewards.
+
+35
+00:08:20,901 --> 00:08:23,688
+[Hal Turing] And the leave-one-out log-det works?
+
+36
+00:08:24,038 --> 00:08:36,995
+[Dr. Ada Shannon] Yes, on frozen base states, policy states and output-head gradients alike. A duplicate scores exactly zero whatever else is in the group. It matched the hand-built novelty bonus almost exactly.
+
+37
+00:08:37,345 --> 00:08:39,806
+[Hal Turing] But you also tried a gradient-distance score.
+
+38
+00:08:40,156 --> 00:08:57,571
+[Dr. Ada Shannon] On the very same gradients, distance to the leave-one-out mean gradient did roughly nothing. 'Is there a copy of me in the group' is a clean span test. 'Am I far from the average' isn't. An outlier can be far without being new, and twins far from the mean both score high.
+
+39
+00:08:57,921 --> 00:08:59,407
+[Hal Turing] Then the fake reward.
+
+40
+00:08:59,757 --> 00:09:28,317
+[Dr. Ada Shannon] In an all-correct group, the group mean gradient minus one rollout's gradient is exactly the gradient you'd get by pretending that rollout was wrong. So you weight a small push by that distance, with no real failure. Alone it's the weakest and noisiest method. Combined with gradient LOO-EigenScore, it was the best on the strong graph base. Two baselines to beat: a tuned KL penalty and the unlikeliness reward.
+
+41
+00:09:28,667 --> 00:09:31,268
+[Hal Turing] Does RepExp show any of this on real models?
+
+42
+00:09:31,618 --> 00:09:57,439
+[Dr. Ada Shannon] On pass@k, yes. The elliptical bonus on a real LLM removes the large-k collapse against the base model. On the hard AIME 2024 set, the post-trained model at 80 samples matches GRPO at 256, about a three-times sample saving. It's slightly behind unlikeliness at small k there. And it reports pass@k only.
+
+43
+00:09:57,789 --> 00:10:06,566
+[Hal Turing] Part of me wants to say the unification is the end of the story. One computation, four names. But you said the kernel matters more than the determinant. Why?
+
+44
+00:10:06,916 --> 00:10:22,520
+[Dr. Ada Shannon] The determinant only measures how far apart your vectors are. It has no idea what the vectors mean. If the features treat a paraphrase as a new direction, a paraphrase gets full credit. If they treat appended garbage as a new direction, garbage gets full credit.
+
+45
+00:10:22,870 --> 00:10:24,031
+[Hal Turing] And DQO hit that.
+
+46
+00:10:24,381 --> 00:10:45,697
+[Dr. Ada Shannon] Yes. With an outcome-only reward, the model learned to emit a correct answer and then tack on random or irrelevant text. The embedding moves, the volume goes up, and the reward is happy. So they trained with a learned reward model, even on GSM8K. That's the sharpest version of the point. The determinant can't tell a new idea from noise.
+
+47
+00:10:46,047 --> 00:10:54,638
+[Hal Turing] Which is the question from the episode on who decides what counts as different. Here the answer was a pretrained sentence encoder plus a reward model patching its holes.
+
+48
+00:10:54,988 --> 00:11:06,319
+[Dr. Ada Shannon] Right, and that's a design decision, not a detail. Our toy runs sidestepped it, because outputs are short, constrained answers like a path or an assignment. There's nothing to pad.
+
+49
+00:11:06,669 --> 00:11:09,270
+[Hal Turing] So how much should anyone trust the toy results?
+
+50
+00:11:09,620 --> 00:11:26,292
+[Dr. Ada Shannon] For what they are, a fair amount. For what people might read into them, not much. The policies are tiny, and exact coverage is countable only because the solution sets are enumerable. The notes themselves concede the representations may be easier to read than a real model's.
+
+51
+00:11:26,642 --> 00:11:29,150
+[Hal Turing] Why does that matter for the leave-one-out score?
+
+52
+00:11:29,500 --> 00:11:51,001
+[Dr. Ada Shannon] In a large reasoning model, hidden states may be dominated by surface form, length and the problem itself, not by which strategy was used. Then a duplicate test mostly detects near-identical text. That's still something, but it isn't strategy novelty. Nothing we ran says LOO-EigenScore ranks rollouts the same way there.
+
+53
+00:11:51,351 --> 00:11:52,977
+[Hal Turing] But RepExp ran at scale.
+
+54
+00:11:53,327 --> 00:12:14,828
+[Dr. Ada Shannon] On models from a few billion parameters up to much larger ones, yes. But a better pass@k at large k doesn't show the geometry tracks distinct strategies. What would settle it is a real-model test with a measurable notion of distinct strategy, then comparing hidden-state, gradient and environment-defined sameness head to head.
+
+55
+00:12:15,178 --> 00:12:16,479
+[Hal Turing] What about the statistics?
+
+56
+00:12:16,829 --> 00:12:40,885
+[Dr. Ada Shannon] We used only three RL seeds. Our notes call wins at a standard-error threshold, but with so few seeds that threshold is far weaker than it sounds. Across many methods and tasks, some winners could be luck. The fake reward alone is the noisiest method, yet combined with gradient scoring it topped the strong graph base. I'd want more seeds before believing that.
+
+57
+00:12:41,235 --> 00:12:42,396
+[Hal Turing] And the baselines?
+
+58
+00:12:42,746 --> 00:13:09,588
+[Dr. Ada Shannon] A tuned KL penalty to the base matched or beat the bonuses on several tasks, usually at a bigger pass@1 cost. The bonuses slow collapse; they don't stop it. They also help pass@k mostly on weak bases and mostly preserve it on strong ones. And the distinct-paths metric sits close to what the novelty bonus optimizes, so it flatters that method. Exact coverage is the cleaner measure.
+
+59
+00:13:09,938 --> 00:13:15,278
+[Hal Turing] There's also the question of whether collapse is GRPO itself or just our regime.
+
+60
+00:13:15,628 --> 00:13:30,118
+[Dr. Ada Shannon] Fair. Small models, short training, a memorized base, no entropy fixes. The rise in all-correct groups may partly just be tasks getting easy. We haven't tested clip-higher, dynamic sampling or longer runs.
+
+61
+00:13:30,468 --> 00:13:36,783
+[Hal Turing] What about the sharpening analogy? Raising the determinant to a power collapses toward one max-volume set.
+
+62
+00:13:37,133 --> 00:13:54,502
+[Dr. Ada Shannon] It's an analogy, not a result. But it carries a practical warning. The diversity weight is a real knob. Push it hard and you chase volume at the expense of quality, which is why the bounded or ridge form matters. The greedy and leave-one-out versions are the cheap ones to use.
+
+63
+00:13:54,852 --> 00:14:00,100
+[Hal Turing] Also, uniform coverage isn't obviously the goal. Some solutions are just better.
+
+64
+00:14:00,450 --> 00:14:14,382
+[Dr. Ada Shannon] Agreed. Diversity for best-of-n, distillation or later RL rounds may need strategy-level variety, and wording variety is worthless there. Nobody here tested whether coverage gains transfer downstream.
+
+65
+00:14:14,732 --> 00:14:16,589
+[Hal Turing] So what should a practitioner do?
+
+66
+00:14:16,939 --> 00:14:38,255
+[Dr. Ada Shannon] If you can only change decoding, use determinantal selection with a kernel you trust. If you can train, a leave-one-out log-det or elliptical bonus changes the policy itself. Treat the kernel features as the main design choice, and keep a tuned KL baseline. The fake reward is a cheap addition for all-correct groups, but expect noise.
+
+67
+00:14:38,605 --> 00:14:49,611
+[Hal Turing] Let me try the summary. These methods really are one computation: how far a new item sticks out of the span of a reference set. Duplicates score zero, and the reference set is what changes.
+
+68
+00:14:49,961 --> 00:14:59,482
+[Dr. Ada Shannon] And the boundary is whether that geometry tracks real distinct strategies in big models. That's unproven, and the kernel is where it will be won or lost.
+
+69
+00:14:59,832 --> 00:15:04,847
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+70
+00:15:05,197 --> 00:15:11,141
+[Dr. Ada Shannon] First question. Why does taking the log of a determinant turn into a sum of novelty gains?
+
+71
+00:15:11,491 --> 00:15:19,200
+[Hal Turing] Next one. How can DQO, RepExp and determinantal beam search be the same computation, and where do they differ?
+
+72
+00:15:19,550 --> 00:15:26,284
+[Dr. Ada Shannon] Last one. Why did DQO's model tack random text onto correct answers, and what fixed it?
+
+73
+00:15:26,634 --> 00:15:35,179
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer, and gives you an easier question if you're stuck or a harder one if you get it right.
+
+74
+00:15:35,529 --> 00:15:37,340
+[Hal Turing] That's our time. Thanks for listening.

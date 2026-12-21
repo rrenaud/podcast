@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Mon, 21 Dec 2026 08:08:57 +0000</lastBuildDate>
+  <lastBuildDate>Mon, 21 Dec 2026 08:56:39 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -14,6 +14,123 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Who Decides What Counts as New: MAP-Elites and Exploration</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-novelty-before-llms</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-novelty-before-llms/</link>
+    <pubDate>Mon, 21 Dec 2026 09:05:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode traces the pre-LLM history of a single question: when an agent is rewarded for finding something new, who decides what counts as new? It starts with why plain score-climbing fails on deceptive problems, where the best solution lies past worse-looking stepping stones. It then covers Novelty Search, which drops the objective and needs a hand-written behavior characterization, and quality-diversity methods that fix its blindness to quality. The central example is MAP-Elites, which grids a few chosen descriptor axes, such as a robot&#x27;s height and weight, and keeps the best solution in each cell. The descriptor works as a lens, and changing the axes changes the map. The episode then contrasts this with learned or environment-based definitions of &quot;different&quot;: a discriminator that tells skills apart without a task reward, curiosity bonuses that are fooled by noisy TVs, Random Network Distillation&#x27;s results on Montezuma&#x27;s Revenge, and a reachability-based approach that covered at least four times the maze area of the surprise-driven baseline. It ends by framing, as an untested analogy, how choosing what counts as &quot;different reasoning&quot; shapes what an LLM diversity reward actually rewards. It&#x27;s useful background for listeners new to exploration research.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-novelty-before-llms/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-novelty-before-llms/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/1504.04909">https://arxiv.org/abs/1504.04909</a><br>- <a href="https://arxiv.org/abs/1802.06070">https://arxiv.org/abs/1802.06070</a><br>- <a href="https://arxiv.org/abs/1810.02274">https://arxiv.org/abs/1810.02274</a><br>- <a href="https://arxiv.org/abs/1810.12894">https://arxiv.org/abs/1810.12894</a></p>]]></description>
+    <itunes:summary>This episode traces the pre-LLM history of a single question: when an agent is rewarded for finding something new, who decides what counts as new? It starts with why plain score-climbing fails on deceptive problems, where the best solution lies past worse-looking stepping stones. It then covers Novelty Search, which drops the objective and needs a hand-written behavior characterization, and quality-diversity methods that fix its blindness to quality. The central example is MAP-Elites, which grids a few chosen descriptor axes, such as a robot's height and weight, and keeps the best solution in each cell. The descriptor works as a lens, and changing the axes changes the map. The episode then contrasts this with learned or environment-based definitions of "different": a discriminator that tells skills apart without a task reward, curiosity bonuses that are fooled by noisy TVs, Random Network Distillation's results on Montezuma's Revenge, and a reachability-based approach that covered at least four times the maze area of the surprise-driven baseline. It ends by framing, as an untested analogy, how choosing what counts as "different reasoning" shapes what an LLM diversity reward actually rewards. It's useful background for listeners new to exploration research.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-novelty-before-llms/#quiz
+
+Sources:
+- https://arxiv.org/abs/1504.04909
+- https://arxiv.org/abs/1802.06070
+- https://arxiv.org/abs/1810.02274
+- https://arxiv.org/abs/1810.12894</itunes:summary>
+    <itunes:duration>0:15:30</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-novelty-before-llms/audio.mp3" length="14876883" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-novelty-before-llms/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Plain GRPO Collapses Solution Coverage While pass@k Stays High</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-toy-scoreboard</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-toy-scoreboard/</link>
+    <pubDate>Mon, 21 Dec 2026 09:04:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines a scoreboard of diversity fixes for RL with verifiable rewards, run on tiny transformers with three seeds per setting. The setting is small-scale, not LLM-scale. The key finding is that plain GRPO can lose most of what a model knows while pass@k barely moves. On the strong graph base, pass@128 stays near 0.98 while distinct correct paths fall about 15%. On 3-SAT, coverage drops from nearly all solutions to about one in ten. The toy environments make this measurable because every task has a solution set small enough to enumerate. They include graph path-finding, 3-SAT, subset sum, Latin squares, 10-queens and Slay the Spire one-turn combat puzzles. The discussion explains why GRPO gives zero gradient on all-correct or all-wrong groups, and why those all-correct groups grow from about a quarter to nearly nine in ten as the policy sharpens. It follows that a bonus rescaling the advantage does nothing, so a useful one has to change the rewards themselves. The episode then covers the hand-built novelty bonus based on edge overlap and the eigen-score family, which needs no hand-written overlap function. Throughout, these fixes are measured against a tuned KL penalty toward the base model, which turns out to be the strongest competitor.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-toy-scoreboard/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-toy-scoreboard/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/diversity-rl-toy-envs">https://github.com/rrenaud/diversity-rl-toy-envs</a></p>]]></description>
+    <itunes:summary>This episode examines a scoreboard of diversity fixes for RL with verifiable rewards, run on tiny transformers with three seeds per setting. The setting is small-scale, not LLM-scale. The key finding is that plain GRPO can lose most of what a model knows while pass@k barely moves. On the strong graph base, pass@128 stays near 0.98 while distinct correct paths fall about 15%. On 3-SAT, coverage drops from nearly all solutions to about one in ten. The toy environments make this measurable because every task has a solution set small enough to enumerate. They include graph path-finding, 3-SAT, subset sum, Latin squares, 10-queens and Slay the Spire one-turn combat puzzles. The discussion explains why GRPO gives zero gradient on all-correct or all-wrong groups, and why those all-correct groups grow from about a quarter to nearly nine in ten as the policy sharpens. It follows that a bonus rescaling the advantage does nothing, so a useful one has to change the rewards themselves. The episode then covers the hand-built novelty bonus based on edge overlap and the eigen-score family, which needs no hand-written overlap function. Throughout, these fixes are measured against a tuned KL penalty toward the base model, which turns out to be the strongest competitor.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-toy-scoreboard/#quiz
+
+Sources:
+- https://github.com/rrenaud/diversity-rl-toy-envs</itunes:summary>
+    <itunes:duration>0:16:45</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-toy-scoreboard/audio.mp3" length="16077679" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-toy-scoreboard/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Determinants, Diversity Rewards, and Exploration Bonuses: One Computation for Diverse LLMs</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-dpp-one-determinant</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/</link>
+    <pubDate>Mon, 21 Dec 2026 09:03:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines whether subdeterminant maximization, a log-determinant diversity reward, and an elliptical exploration bonus are really one computation. It starts with decoding. Beam search can be recast as picking the best k-subset by determinant. Adding a similarity kernel to the diagonal of probabilities, as Determinantal Beam Search does, gives ordinary beam search when the diversity weight is zero. The key idea is that a determinant is a squared volume. A duplicate adds nothing, and the log turns the volume into a sum of per-item novelty gains. The episode then moves the idea into RL post-training. One method scores a group of responses by the log-determinant of their sentence-embedding Gram matrix. That rewards real spread, where average pairwise distance would be fooled by two tight clusters of paraphrases. Another method scores novelty against hidden-state representations. The episode argues the methods differ mainly in which reference set they measure novelty against, and it marks which links are exact and which are only analogies. This should interest anyone who wants varied model outputs without losing quality.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2106.07400">https://arxiv.org/abs/2106.07400</a><br>- <a href="https://arxiv.org/abs/2509.04784">https://arxiv.org/abs/2509.04784</a><br>- <a href="https://arxiv.org/abs/2510.11686">https://arxiv.org/abs/2510.11686</a><br>- <a href="https://github.com/rrenaud/diversity-rl-toy-envs">https://github.com/rrenaud/diversity-rl-toy-envs</a></p>]]></description>
+    <itunes:summary>This episode examines whether subdeterminant maximization, a log-determinant diversity reward, and an elliptical exploration bonus are really one computation. It starts with decoding. Beam search can be recast as picking the best k-subset by determinant. Adding a similarity kernel to the diagonal of probabilities, as Determinantal Beam Search does, gives ordinary beam search when the diversity weight is zero. The key idea is that a determinant is a squared volume. A duplicate adds nothing, and the log turns the volume into a sum of per-item novelty gains. The episode then moves the idea into RL post-training. One method scores a group of responses by the log-determinant of their sentence-embedding Gram matrix. That rewards real spread, where average pairwise distance would be fooled by two tight clusters of paraphrases. Another method scores novelty against hidden-state representations. The episode argues the methods differ mainly in which reference set they measure novelty against, and it marks which links are exact and which are only analogies. This should interest anyone who wants varied model outputs without losing quality.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/#quiz
+
+Sources:
+- https://arxiv.org/abs/2106.07400
+- https://arxiv.org/abs/2509.04784
+- https://arxiv.org/abs/2510.11686
+- https://github.com/rrenaud/diversity-rl-toy-envs</itunes:summary>
+    <itunes:duration>0:15:38</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/audio.mp3" length="15003942" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Determinantal Point Processes: Why Log-Det Rewards Diversity</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-dpp-volumes-not-spans</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-volumes-not-spans/</link>
+    <pubDate>Mon, 21 Dec 2026 09:02:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode introduces determinantal point processes (DPPs), the source of the &quot;log-det&quot; diversity bonus used in earlier episodes on diverse reinforcement learning. It explains why span alone is a poor measure of diversity: two nearly parallel vectors still span a plane, but the parallelogram they form is a thin sliver. The determinant of the Gram matrix gives the squared volume, which shrinks smoothly toward zero as vectors align. A DPP makes a set&#x27;s probability proportional to that volume, so near-duplicates almost never appear together. The volume splits into a per-item quality term (vector length) and a set-level diversity term (the determinant of the cosine matrix), which lets the two be tuned separately. The episode also covers the limits of the model. It can only express repulsion, not complementarity. The kernel&#x27;s rank caps the size of any sample. A k-DPP fixes the set size. A US-states example shows the quality term at work: unusual states like Utah are sampled far more often than average ones like Missouri. The episode draws on Kulesza and Taskar&#x27;s survey and a fast greedy inference paper for recommendation diversity.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-volumes-not-spans/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-volumes-not-spans/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/state-subspaces/blob/dpp-and-nba/dpp.html">https://github.com/rrenaud/state-subspaces/blob/dpp-and-nba/dpp.html</a><br>- <a href="https://arxiv.org/abs/1207.6083">https://arxiv.org/abs/1207.6083</a><br>- <a href="https://arxiv.org/abs/1709.05135">https://arxiv.org/abs/1709.05135</a></p>]]></description>
+    <itunes:summary>This episode introduces determinantal point processes (DPPs), the source of the "log-det" diversity bonus used in earlier episodes on diverse reinforcement learning. It explains why span alone is a poor measure of diversity: two nearly parallel vectors still span a plane, but the parallelogram they form is a thin sliver. The determinant of the Gram matrix gives the squared volume, which shrinks smoothly toward zero as vectors align. A DPP makes a set's probability proportional to that volume, so near-duplicates almost never appear together. The volume splits into a per-item quality term (vector length) and a set-level diversity term (the determinant of the cosine matrix), which lets the two be tuned separately. The episode also covers the limits of the model. It can only express repulsion, not complementarity. The kernel's rank caps the size of any sample. A k-DPP fixes the set size. A US-states example shows the quality term at work: unusual states like Utah are sampled far more often than average ones like Missouri. The episode draws on Kulesza and Taskar's survey and a fast greedy inference paper for recommendation diversity.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-volumes-not-spans/#quiz
+
+Sources:
+- https://github.com/rrenaud/state-subspaces/blob/dpp-and-nba/dpp.html
+- https://arxiv.org/abs/1207.6083
+- https://arxiv.org/abs/1709.05135</itunes:summary>
+    <itunes:duration>0:15:22</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-volumes-not-spans/audio.mp3" length="14751495" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-volumes-not-spans/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Who Decides What Counts as Diverse in RL Exploration Bonuses?</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-who-defines-different</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/</link>
+    <pubDate>Mon, 21 Dec 2026 09:01:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines who should decide what counts as &quot;different&quot; when adding a diversity bonus to reinforcement learning with verifiable rewards for language models. It splits every diversity reward into two parts: a sameness relation (the feature map for judging whether two rollouts are the same) and a set-level objective with credit assignment. It lays out a ladder of sameness measures, from raw tokens and hidden activations up to learned strategy classes and environment states. Higher rungs need more task knowledge but carry more causal meaning. The argument is that the environment should own sameness wherever it can express a meaningful version, as in outcome-based exploration over distinct final answers. The trainer should own the set-level objective, because only it sees the group, the batch and the history. Representation-based exploration is the main counterpoint, since a pretrained model&#x27;s hidden states can capture more than a plain answer checker. The episode also covers why within-group bonuses can&#x27;t protect strategies rarer than about one in G samples, why diversity should be conditional on the input (template collapse), and how gating on correctness and multiplying novelty by quality guards against Goodhart-style gaming of the bonus.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2510.11686">https://arxiv.org/abs/2510.11686</a><br>- <a href="https://arxiv.org/abs/2509.02534">https://arxiv.org/abs/2509.02534</a><br>- <a href="https://arxiv.org/abs/2509.06941">https://arxiv.org/abs/2509.06941</a><br>- <a href="https://arxiv.org/abs/2604.06268">https://arxiv.org/abs/2604.06268</a><br>- <a href="https://github.com/rrenaud/diversity-rl-toy-envs">https://github.com/rrenaud/diversity-rl-toy-envs</a></p>]]></description>
+    <itunes:summary>This episode examines who should decide what counts as "different" when adding a diversity bonus to reinforcement learning with verifiable rewards for language models. It splits every diversity reward into two parts: a sameness relation (the feature map for judging whether two rollouts are the same) and a set-level objective with credit assignment. It lays out a ladder of sameness measures, from raw tokens and hidden activations up to learned strategy classes and environment states. Higher rungs need more task knowledge but carry more causal meaning. The argument is that the environment should own sameness wherever it can express a meaningful version, as in outcome-based exploration over distinct final answers. The trainer should own the set-level objective, because only it sees the group, the batch and the history. Representation-based exploration is the main counterpoint, since a pretrained model's hidden states can capture more than a plain answer checker. The episode also covers why within-group bonuses can't protect strategies rarer than about one in G samples, why diversity should be conditional on the input (template collapse), and how gating on correctness and multiplying novelty by quality guards against Goodhart-style gaming of the bonus.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/#quiz
+
+Sources:
+- https://arxiv.org/abs/2510.11686
+- https://arxiv.org/abs/2509.02534
+- https://arxiv.org/abs/2509.06941
+- https://arxiv.org/abs/2604.06268
+- https://github.com/rrenaud/diversity-rl-toy-envs</itunes:summary>
+    <itunes:duration>0:17:04</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/audio.mp3" length="16383208" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>What pass@k Cannot Measure: RL Collapses Diverse Correct Solutions</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-collapse-pass-at-k-blind</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-collapse-pass-at-k-blind/</link>
+    <pubDate>Mon, 21 Dec 2026 09:00:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode examines how reinforcement learning with verifiable rewards narrows the range of correct solutions a reasoning model can produce, and why pass@k can&#x27;t detect it. Pass@k depends only on the single-sample success rate. A model that repeats one proof therefore scores the same as one with three distinct proofs. The discussion draws on three papers and small experiments with exactly enumerable solution sets. It covers GRPO, rejection-sampling fine-tuning, the KL penalty, and proposed diversity-aware complements to pass@k. In one GSM8K comparison, GRPO and rejection sampling diverge on token entropy, distinct answers and answer entropy in every seed. Pass@8 and pass@32 still can&#x27;t tell them apart, and GRPO&#x27;s correct solutions are roughly 11–15% less varied in wording even after controlling for length. Listeners who train or evaluate reasoning models will find a concrete argument that a headline metric can hide a real loss. That loss matters for best-of-N sampling, search and later RL stages.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-collapse-pass-at-k-blind/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-collapse-pass-at-k-blind/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2610.07405">https://arxiv.org/abs/2610.07405</a><br>- <a href="https://arxiv.org/abs/2512.05962">https://arxiv.org/abs/2512.05962</a><br>- <a href="https://arxiv.org/abs/2511.19942">https://arxiv.org/abs/2511.19942</a><br>- <a href="https://github.com/rrenaud/diversity-rl-toy-envs">https://github.com/rrenaud/diversity-rl-toy-envs</a></p>]]></description>
+    <itunes:summary>This episode examines how reinforcement learning with verifiable rewards narrows the range of correct solutions a reasoning model can produce, and why pass@k can't detect it. Pass@k depends only on the single-sample success rate. A model that repeats one proof therefore scores the same as one with three distinct proofs. The discussion draws on three papers and small experiments with exactly enumerable solution sets. It covers GRPO, rejection-sampling fine-tuning, the KL penalty, and proposed diversity-aware complements to pass@k. In one GSM8K comparison, GRPO and rejection sampling diverge on token entropy, distinct answers and answer entropy in every seed. Pass@8 and pass@32 still can't tell them apart, and GRPO's correct solutions are roughly 11–15% less varied in wording even after controlling for length. Listeners who train or evaluate reasoning models will find a concrete argument that a headline metric can hide a real loss. That loss matters for best-of-N sampling, search and later RL stages.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-collapse-pass-at-k-blind/#quiz
+
+Sources:
+- https://arxiv.org/abs/2610.07405
+- https://arxiv.org/abs/2512.05962
+- https://arxiv.org/abs/2511.19942
+- https://github.com/rrenaud/diversity-rl-toy-envs</itunes:summary>
+    <itunes:duration>0:15:40</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-collapse-pass-at-k-blind/audio.mp3" length="15040723" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-collapse-pass-at-k-blind/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Polychromic Objectives: Keeping Multiple Good Answers in RL</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-20-polychromic-objectives</guid>

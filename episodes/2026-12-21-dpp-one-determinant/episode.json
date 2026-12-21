@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-21-dpp-one-determinant",
+ "title": "Determinants, Diversity Rewards, and Exploration Bonuses: One Computation for Diverse LLMs",
+ "summary": "This episode examines whether subdeterminant maximization, a log-determinant diversity reward, and an elliptical exploration bonus are really one computation. It starts with decoding. Beam search can be recast as picking the best k-subset by determinant. Adding a similarity kernel to the diagonal of probabilities, as Determinantal Beam Search does, gives ordinary beam search when the diversity weight is zero. The key idea is that a determinant is a squared volume. A duplicate adds nothing, and the log turns the volume into a sum of per-item novelty gains. The episode then moves the idea into RL post-training. One method scores a group of responses by the log-determinant of their sentence-embedding Gram matrix. That rewards real spread, where average pairwise distance would be fooled by two tight clusters of paraphrases. Another method scores novelty against hidden-state representations. The episode argues the methods differ mainly in which reference set they measure novelty against, and it marks which links are exact and which are only analogies. This should interest anyone who wants varied model outputs without losing quality.",
+ "date": "2026-12-21T09:03:00-08:00",
+ "duration": 937.69,
+ "bytes": 15003942,
+ "sources": [
+  "https://arxiv.org/abs/2106.07400",
+  "https://arxiv.org/abs/2509.04784",
+  "https://arxiv.org/abs/2510.11686",
+  "https://github.com/rrenaud/diversity-rl-toy-envs"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

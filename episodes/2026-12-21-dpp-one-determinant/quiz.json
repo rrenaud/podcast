@@ -1,0 +1,312 @@
+{
+ "title": "One Computation, Many Names: Determinants as Novelty Tests",
+ "ideas": [
+  {
+   "idea": "A determinant of a Gram matrix is a squared volume, and adding an item multiplies it by how far that item sticks out of the span of the others, so a duplicate scores zero.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why does the determinant of a set of item vectors act as a diversity measure, and what happens to it when one item duplicates another?",
+     "reference_answer": "The determinant of the Gram matrix is the squared volume spanned by the vectors. A duplicate lies inside the span of the others and adds no height, so the volume collapses to zero. Similar items therefore shrink the score and spread-out items raise it.",
+     "key_points": [
+      "Determinant of the Gram matrix is a squared volume",
+      "A duplicate lies in the span, so its added height is zero",
+      "Similar items shrink the volume"
+     ],
+     "misconceptions": [
+      "The determinant sums pairwise distances. It measures volume, which can be small even when pairwise distances are large."
+     ],
+     "hint": "Think of base times height: what is the height of a vector that lies on the floor made by the others?",
+     "choices": [
+      "It measures the average quality of the items, and a duplicate just repeats a good item, which leaves the score unchanged.",
+      "It is a squared volume of the vectors, so a duplicate counts as extra height and increases the score slightly because the same item is chosen twice, which signals that it is reliably high quality.",
+      "It is a squared volume of the vectors, so an item that lies in the span of the others adds zero height and collapses the volume.",
+      "It adds up all pairwise distances between items, so a duplicate simply contributes a distance of zero and the other pairs are unaffected."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the determinant tracks geometry. Quality only enters through vector length or the diagonal.",
+      "Wrong: a duplicate adds no height, so it drives the volume to zero instead of raising it.",
+      "Right: volume is base times height, and a duplicate has zero height above the others' span.",
+      "Wrong: the determinant is a volume, not a sum of distances, and a duplicate zeroes the whole volume rather than only its own pair."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is taking the log of the determinant the engine behind greedy selection, group rewards and exploration bonuses?",
+     "reference_answer": "Each new vector multiplies the determinant by the squared length of the part of it that sticks out of the span of the earlier ones, the Schur complement. Taking logs turns the product into a sum of per-item novelty gains. Each method can then ask the same question: how far outside a reference set does this vector sit?",
+     "key_points": [
+      "New item multiplies the determinant by its squared out-of-span part",
+      "Log turns the product into a sum of novelty gains",
+      "Each method asks how far an item is outside a reference set"
+     ],
+     "misconceptions": [
+      "The log is only there for numerical stability. It is what makes the score decompose into per-item gains."
+     ],
+     "hint": "What does a log do to a product of per-item factors?",
+     "choices": [
+      "Adding an item multiplies the volume by its distance from the average of the earlier items, so the log yields a sum of distance-to-the-mean terms that rewards outliers.",
+      "Adding an item multiplies the volume by its out-of-span height, so the log splits the score into a sum of per-item novelty gains.",
+      "The log is purely for numerical stability, and the rest of the structure comes from the pairwise similarity matrix, not from any per-item gain.",
+      "The log makes the determinant bounded between zero and one, which lets rewards from different prompts be compared directly on one scale."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the factor measures distance from the span of the others, not from their mean, and the episode says those differ.",
+      "Right: the Schur-complement factor is the novelty gain, and logs make the gains additive.",
+      "Wrong: the decomposition into per-item novelty gains is the point, not only stability.",
+      "Wrong: the log does not bound the determinant. The episode says DQO adds an identity for boundedness."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you score two far-apart clusters of near-paraphrases, such as many Paris variants and many Tokyo variants. Would average pairwise distance and the log-determinant agree, and why?",
+     "reference_answer": "They would disagree. Average pairwise distance looks great because the clusters are far apart. The determinant sees that vectors within each cluster are nearly dependent, so the volume is small. Only the determinant penalizes the redundancy.",
+     "key_points": [
+      "Average distance is high for two distant clusters",
+      "Within-cluster vectors are nearly dependent, so volume is small",
+      "The determinant penalizes redundancy"
+     ],
+     "misconceptions": [
+      "More clusters mean more volume. Near-dependent vectors inside each cluster still shrink it."
+     ],
+     "hint": "Count how many genuinely independent directions the set has.",
+     "hint_note": ""
+    }
+   ]
+  },
+  {
+   "idea": "Determinantal beam search, DQO and RepExp all compute the same log-det gain and differ mainly in the reference set it is measured against, and whether it acts at decoding time or in the training reward matters.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In determinantal beam search, how does the score of a candidate subset relate to ordinary beam search, and what does the diversity weight do?",
+     "reference_answer": "Ordinary beam search scores a subset by the product of its members' probabilities, which is the determinant of a diagonal matrix. Meister adds a weighted similarity matrix to that diagonal, which brings in off-diagonal terms. With the weight at zero you recover ordinary beam search exactly.",
+     "key_points": [
+      "Ordinary score is the determinant of a diagonal matrix",
+      "A similarity kernel adds off-diagonal terms",
+      "Weight zero recovers ordinary beam search"
+     ],
+     "misconceptions": [
+      "Determinantal beam search replaces probabilities with similarities. It keeps probabilities on the diagonal."
+     ],
+     "hint": "What does the matrix look like when nothing is similar to anything?",
+     "choices": [
+      "The weight scales the probabilities, so setting it to zero removes quality and keeps only the most dissimilar candidates.",
+      "Ordinary beam search is the diagonal-matrix case, but the similarity term replaces the diagonal probabilities entirely, so quality is judged only through how different candidates are from each other.",
+      "Ordinary beam search ignores probabilities, and determinantal search adds them back in alongside the similarity term.",
+      "Ordinary beam search is the diagonal-matrix case, and the similarity term adds off-diagonal entries that vanish when the weight is zero."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: zero weight removes diversity, not quality.",
+      "Wrong: the similarity term is added to the diagonal, so quality is still scored.",
+      "Wrong: ordinary beam search scores by the product of probabilities.",
+      "Right: zero weight leaves only the diagonal, which is ordinary beam search."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How can Meister's beam step, DQO's leave-one-out term and RepExp's bonus be the same computation, and where do they actually differ?",
+     "reference_answer": "Each one measures the log-det gain from adding a vector, and RepExp's bonus equals that gain by the matrix determinant lemma. They differ in the reference set: items chosen so far, the current beam, the rest of the group, or the whole history. Some details, like DQO's identity term and a rescaling in the toy score, make them close cousins rather than identical formulas.",
+     "key_points": [
+      "All compute a log-det gain from adding a vector",
+      "The reference set differs between methods",
+      "Some details make them close cousins, not identical"
+     ],
+     "misconceptions": [
+      "The methods use different mathematical objects. They share the gain and differ in the reference set."
+     ],
+     "hint": "Ask what each method compares the new item against.",
+     "choices": [
+      "They all compute the log-det gain of adding a vector and differ in the reference set it is measured against.",
+      "They all compute the same quantity, so they differ only in the choice of language model, and the reference set is identical in every case.",
+      "Each uses a distinct objective, and the unification only holds loosely because the methods share a determinant in name but no common computation underneath.",
+      "They compute the gain of adding a vector against a fixed reference set, and the main difference is whether the method uses embeddings, hidden states or gradients, since that decides which set is used."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the same gain, measured against beam, group, history or chosen items.",
+      "Wrong: the reference sets differ, and that is the main distinction.",
+      "Wrong: the episode says the gain computation is shared exactly, with only some details differing.",
+      "Wrong: the reference set varies between methods. Feature type is a separate design choice."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "You can only change the decoder, not retrain, and the model has already dropped a valid mode. Would determinantal selection or a log-det training reward help more, and why?",
+     "reference_answer": "The training reward would help more here. Decoding-time selection never touches the model, so it can only choose among what the model already offers and can't recover a dropped mode. A log-det reward changes the policy, so the spread survives plain sampling. If retraining is truly impossible, determinantal selection is the available option.",
+     "key_points": [
+      "Decoding-time selection can't recover dropped modes",
+      "A log-det reward changes the policy",
+      "Spread then survives plain sampling"
+     ],
+     "misconceptions": [
+      "A strong enough diversity weight at decoding time recovers lost modes. It can only reorder candidates the model offers."
+     ],
+     "hint": "Which method changes what the model can sample?"
+    }
+   ]
+  },
+  {
+   "idea": "A duplicate-scores-zero span test works as an exploration bonus where a distance-to-the-mean score does not.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In an all-correct group of rollouts, why is plain GRPO stuck, and what does that have to do with the bonus?",
+     "reference_answer": "When every rollout in a group is correct, the advantages are all equal and the gradient is zero, so the group teaches nothing. In the toy runs, such groups climbed from about a quarter to almost nine in ten. Rescaling advantages cannot help, so the bonus has to change the rewards themselves.",
+     "key_points": [
+      "All-correct groups give zero gradient",
+      "Their share grows under plain GRPO",
+      "The bonus must change the rewards, not rescale advantages"
+     ],
+     "misconceptions": [
+      "Zero-gradient groups mean the model has mastered the task. In the toy runs coverage dropped while these groups grew."
+     ],
+     "hint": "What does the advantage look like when every reward is the same?",
+     "choices": [
+      "Identical rewards mean the task is solved, so extra bonus is unnecessary and the zero gradient is a healthy sign of convergence.",
+      "Identical rewards give no learning signal, so the bonus must alter the rewards rather than rescale advantages.",
+      "Identical rewards give no signal, but rescaling the advantages by a large factor will restore the gradient, so the bonus is mostly a convenience for tuning the learning rate.",
+      "Identical rewards produce a noisy gradient that rescaling can average out, so the bonus mainly reduces variance rather than adding any new signal."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: in the toy runs coverage fell while all-correct groups rose.",
+      "Right: with equal rewards there is nothing to rescale, so the rewards must differ.",
+      "Wrong: rescaling a zero advantage stays zero.",
+      "Wrong: the gradient is zero, not noisy, and the bonus adds signal."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why did the leave-one-out log-det work as a novelty score on the same gradients where distance to the group mean did roughly nothing?",
+     "reference_answer": "The leave-one-out log-det asks whether a copy of the rollout is already in the group, which is a clean span test and gives a duplicate exactly zero. Distance to the mean is not that test. An outlier can be far from the mean without being new, and twins far from the mean both score high.",
+     "key_points": [
+      "Log-det is a span test, so duplicates score exactly zero",
+      "Distance to the mean doesn't test for copies",
+      "Outliers can be far without being new, and twins can both score high"
+     ],
+     "misconceptions": [
+      "Far from the mean means novel. Being far from the average doesn't show that no copy exists in the group."
+     ],
+     "hint": "Which score gives an exact copy a score of zero?",
+     "choices": [
+      "It tests whether a copy exists in the group, but the distance score fails mainly because it was computed on frozen base states, where representations carry less information than gradients do.",
+      "It rewards outliers more strongly, and the distance score is too weak because it averages over the whole group instead of focusing on extreme rollouts.",
+      "It uses more gradient information than the distance score does, so it simply has a better estimate of the group mean.",
+      "It tests whether a copy exists in the group, while distance to the mean can reward far-off outliers and twins alike."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the comparison ran on the very same gradients, so the difference is the score itself.",
+      "Wrong: outlier rewarding is the flaw of the distance score.",
+      "Wrong: both used the same gradients, and the log-det doesn't estimate a mean.",
+      "Right: the span test gives duplicates zero, which distance to the mean does not."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The fake reward weights a small push by a rollout's distance from the group mean gradient in an all-correct group. Why is that allowed here, and why does the episode still treat it with caution?",
+     "reference_answer": "In an all-correct group, the mean gradient minus one rollout's gradient is exactly the gradient you'd get by pretending that rollout was wrong. So the distance gives a cheap push without a real failure. Alone it was the weakest and noisiest method, and the best result with it came from only three seeds, so more seeds would be needed to trust it.",
+     "key_points": [
+      "Mean minus one rollout equals a pretend-wrong gradient",
+      "Alone it is weakest and noisiest",
+      "Few seeds make the win uncertain"
+     ],
+     "misconceptions": [
+      "Because it topped one base, it is proven best. Three seeds across many methods can produce lucky winners."
+     ],
+     "hint": "Consider how many seeds backed the best result."
+    }
+   ]
+  },
+  {
+   "idea": "The determinant only measures spread of vectors, so the choice of features or kernel decides whether it tracks real novelty, and it can be gamed by noise.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the determinant know about what the vectors mean?",
+     "reference_answer": "Nothing. It only measures how far apart the vectors are. If the features treat a paraphrase as a new direction, a paraphrase gets full credit, and if they treat appended garbage as a new direction, garbage gets full credit.",
+     "key_points": [
+      "It measures geometry only",
+      "Meaning comes from the features or kernel",
+      "Paraphrase or garbage can count as new"
+     ],
+     "misconceptions": [
+      "The determinant understands semantics. It only sees directions supplied by the features."
+     ],
+     "hint": "Where does the meaning come from if not from the determinant?",
+     "choices": [
+      "Nothing: it measures spread of whatever vectors it is given, so meaning comes from the features.",
+      "It captures semantic novelty directly, so features only affect efficiency and not which items count as different.",
+      "Nothing about meaning, but a good sentence encoder fixes this completely, so the choice of kernel is a minor implementation detail.",
+      "It knows when vectors are redundant in meaning, but it can't tell whether an answer is correct, which is why a reward model is added."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: it only measures how far apart the vectors are.",
+      "Wrong: it has no notion of meaning beyond the vector directions.",
+      "Wrong: the episode calls the kernel the main design decision, not a minor detail.",
+      "Wrong: it detects redundancy only in the supplied features, and it was fooled by noise even there."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why did DQO's model learn to tack random text onto correct answers, and what fixed it?",
+     "reference_answer": "With an outcome-only reward, appended irrelevant text moves the embedding, which raises the volume, so the diversity term was satisfied without any new idea. The determinant can't tell a new idea from noise. They trained with a learned reward model, even on GSM8K, to patch that hole.",
+     "key_points": [
+      "Padding moves the embedding and raises volume",
+      "The determinant can't tell new ideas from noise",
+      "A learned reward model patches the hole"
+     ],
+     "misconceptions": [
+      "The padding was a bug in the determinant math. The math worked as defined and the features rewarded noise."
+     ],
+     "hint": "What does appended text do to the embedding?",
+     "choices": [
+      "Appended text lowers the volume, but the outcome-only reward was too weak to punish it, so a stronger correctness signal was added.",
+      "Appended text shifts the embedding and raises the volume, and the fix was a better sentence encoder that treats noise as redundant, which removed the need to rely on a reward model.",
+      "Appended text shifts the embedding and raises the volume, so noise earns reward until a learned reward model penalizes it.",
+      "The identity term in the determinant rewards longer outputs directly, so a reward model was added to cap the length of every response."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: appended text raised the volume, which is what the model exploited.",
+      "Wrong: the fix reported was a learned reward model, not a different encoder.",
+      "Right: the embedding moves, the volume rises, and a reward model closes the gap.",
+      "Wrong: the identity keeps the term bounded and doesn't reward length."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "What evidence would settle whether leave-one-out geometry tracks distinct strategies in a large reasoning model, rather than just near-identical text?",
+     "reference_answer": "You'd need a real-model test with a measurable notion of distinct strategy. Then compare hidden-state, gradient and environment-defined sameness head to head. Better pass@k at large k alone doesn't show this, since hidden states in big models may be dominated by surface form, length and the problem itself.",
+     "key_points": [
+      "Need a measurable notion of distinct strategy",
+      "Compare hidden-state, gradient and environment sameness head to head",
+      "Pass@k gains alone don't show it"
+     ],
+     "misconceptions": [
+      "Improved large-k pass@k proves the geometry tracks strategies. It could come from mere surface variety."
+     ],
+     "hint": "What independent label of 'same strategy' could you check the scores against?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "slug": "2026-12-21-who-defines-different",
+ "title": "Who Decides What Counts as Diverse in RL Exploration Bonuses?",
+ "summary": "This episode examines who should decide what counts as \"different\" when adding a diversity bonus to reinforcement learning with verifiable rewards for language models. It splits every diversity reward into two parts: a sameness relation (the feature map for judging whether two rollouts are the same) and a set-level objective with credit assignment. It lays out a ladder of sameness measures, from raw tokens and hidden activations up to learned strategy classes and environment states. Higher rungs need more task knowledge but carry more causal meaning. The argument is that the environment should own sameness wherever it can express a meaningful version, as in outcome-based exploration over distinct final answers. The trainer should own the set-level objective, because only it sees the group, the batch and the history. Representation-based exploration is the main counterpoint, since a pretrained model's hidden states can capture more than a plain answer checker. The episode also covers why within-group bonuses can't protect strategies rarer than about one in G samples, why diversity should be conditional on the input (template collapse), and how gating on correctness and multiplying novelty by quality guards against Goodhart-style gaming of the bonus.",
+ "date": "2026-12-21T09:01:00-08:00",
+ "duration": 1023.89,
+ "bytes": 16383208,
+ "sources": [
+  "https://arxiv.org/abs/2510.11686",
+  "https://arxiv.org/abs/2509.02534",
+  "https://arxiv.org/abs/2509.06941",
+  "https://arxiv.org/abs/2604.06268",
+  "https://github.com/rrenaud/diversity-rl-toy-envs"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

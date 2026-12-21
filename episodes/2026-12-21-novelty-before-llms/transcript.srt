@@ -1,0 +1,291 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:46,500
+[Hal Turing] This one is optional background for listeners new to exploration research, and it asks one question: when we reward an agent for finding something new, who decides what counts as new? The anchor is "Illuminating search spaces by mapping elites," by Jean-Baptiste Mouret and Jeff Clune, a 2015 preprint. It's a self-described preliminary draft, and the authors say the experiments will be redone. Around it we'll bring in Novelty Search by Joel Lehman and Kenneth Stanley, 2011, plus three exploration papers: Diversity Is All You Need by Benjamin Eysenbach and colleagues, Episodic Curiosity through Reachability by Nikolay Savinov and colleagues at Google Brain, and Random Network Distillation by Yuri Burda and colleagues at OpenAI.
+
+3
+00:00:46,850 --> 00:01:02,454
+[Dr. Ada Shannon] Our earlier episodes, "Who Decides What Counts as Different?" and "Collapse Is Structural, and pass@k Cannot See It," argued that this definition matters for LLM training. This episode is the pre-LLM history of that same problem.
+
+4
+00:01:02,804 --> 00:01:07,355
+[Hal Turing] Start with why anyone needs novelty. If I have a score, why not just climb it?
+
+5
+00:01:07,705 --> 00:01:37,566
+[Dr. Ada Shannon] Because some problems are deceptive. Say you're doing black-box optimization. You can score a candidate, but you can't see or differentiate the scoring function, so there's no gradient to follow. Evolutionary algorithms handle that by mutating candidates and keeping the better ones. But picture a hiker told to always go uphill. The tallest peak might sit across a valley, so the hiker stops on a local optimum, a mediocre peak. The route to the best solution runs through solutions that look worse.
+
+6
+00:01:37,916 --> 00:01:41,492
+[Hal Turing] So rewarding improvement kills exactly the stepping stones you need.
+
+7
+00:01:41,842 --> 00:02:04,412
+[Dr. Ada Shannon] Yes. Novelty Search drops the objective entirely and rewards behavior far from anything seen before. That works well on deceptive problems, but there's a hidden requirement. Someone has to write the behavior characterization, the hand-picked measurements and distance that say how two behaviors differ. That's the "who decides" question, answered by the designer.
+
+8
+00:02:04,762 --> 00:02:06,945
+[Hal Turing] And pure novelty has no idea what's good.
+
+9
+00:02:07,295 --> 00:02:36,784
+[Dr. Ada Shannon] Right. The fix is quality-diversity: many high-performing solutions that differ along chosen dimensions. The precursor was Novelty Search with Local Competition, where each individual competes only against a small handful of nearest neighbors in behavior space. Without that, one global ranking lets cheetahs delete every slow, interesting design. That's the butterflies-versus-bears problem. Local competition lets a butterfly survive against other butterflies.
+
+10
+00:02:37,134 --> 00:02:39,270
+[Hal Turing] What does MAP-Elites change?
+
+11
+00:02:39,620 --> 00:03:11,757
+[Dr. Ada Shannon] It makes the choice explicit and simple. You pick a few descriptor axes, say a robot's height and weight, and cut them into a grid. Each cell holds the best robot found so far for that height and weight. Then you repeat: pick a random elite, mutate it, measure the child's descriptors, and put it in its cell if the cell is empty or the child beats the occupant. The catch is that you can't search directly in the feature space. You can't ask for a robot of a given height and weight. You only learn where a child lands after you build it.
+
+12
+00:03:12,107 --> 00:03:13,778
+[Hal Turing] So the descriptor is a lens.
+
+13
+00:03:14,128 --> 00:03:24,856
+[Dr. Ada Shannon] Yes. Change the axes and you get a different picture of the same space. The output is a map of the best attainable performance across the features, not a single point.
+
+14
+00:03:25,206 --> 00:03:29,571
+[Hal Turing] Diversity Is All You Need has no objective at all, though. Where's the lens?
+
+15
+00:03:29,921 --> 00:03:55,138
+[Dr. Ada Shannon] It's a discriminator. A policy is conditioned on a latent skill label, a DIAYN skill, and it's rewarded for visiting states from which the discriminator can tell which skill is running. There's no task reward. The skill prior is fixed and uniform, which guards against collapse onto a few skills. So the definition of different is learned, not hand-written. The cost is that distinguishable doesn't mean meaningfully different.
+
+16
+00:03:55,488 --> 00:03:57,857
+[Hal Turing] Now curiosity. How does that connect?
+
+17
+00:03:58,207 --> 00:04:39,863
+[Dr. Ada Shannon] An intrinsic reward is a self-generated bonus added to the task reward, so a sparse-reward agent still gets signal. The classic version pays for prediction error. The failure is the noisy TV, or couch-potato problem: pure randomness is unpredictable, so the agent is paid to stare at static. Random Network Distillation sidesteps the stochastic part by predicting a frozen random network, which is deterministic. It still cracked a famously hard game. The best agent often found 22 of the 24 rooms on the first level of Montezuma's Revenge. But it's still a generic error signal, and error can reflect the learner's own limits.
+
+18
+00:04:40,213 --> 00:04:41,096
+[Hal Turing] And reachability?
+
+19
+00:04:41,446 --> 00:05:08,102
+[Dr. Ada Shannon] A new observation counts as novel only if it takes more than a few environment steps to reach from anything in episodic memory. A learned network estimates that step distance. Flipping the TV channel is one step away, so it earns nothing. With no reward at all, that agent covered at least four times the maze area of the surprise-driven baseline. The caveat is that these are navigation tasks, where step distance is meaningful.
+
+20
+00:05:08,452 --> 00:05:11,703
+[Hal Turing] So the lesson is to define new through the environment's structure.
+
+21
+00:05:12,053 --> 00:05:34,808
+[Dr. Ada Shannon] That's the design lesson, and it's the same one as MAP-Elites' axes. Now the LLM bridge, and it's an analogy, not something these papers tested. The descriptor corresponds to what counts as different reasoning. A map of elites would be the best solution per reasoning style. Whoever picks that notion controls what the diversity reward actually rewards.
+
+22
+00:05:35,158 --> 00:05:41,335
+[Hal Turing] Let's go through MAP-Elites as an actual loop. What happens on iteration one, and when does it stop?
+
+23
+00:05:41,685 --> 00:06:11,221
+[Dr. Ada Shannon] It starts with a batch of random genomes. A genome is the description of a candidate, such as a robot blueprint. Each one is simulated, so you record its performance and descriptor values, and it drops into the cell those values point to. If two land in the same cell, the better one stays. After that, every iteration picks a random occupied cell, mutates or crosses over its genome, evaluates the child, and replaces the occupant if the child is better or the cell is empty.
+
+24
+00:06:11,571 --> 00:06:17,097
+[Hal Turing] Random cell, not best cell. So selection isn't pushing toward high fitness at all.
+
+25
+00:06:17,447 --> 00:06:36,023
+[Dr. Ada Shannon] Right. The pressure toward quality comes from replacement inside each cell. Selection is uniform over the archive, so a mediocre elite in an odd corner gets as many offspring as the champion. Stopping can be a time budget, an evaluation budget, or a property of the map, like enough cells filled.
+
+26
+00:06:36,373 --> 00:06:38,231
+[Hal Turing] What about cells that never fill?
+
+27
+00:06:38,581 --> 00:06:59,293
+[Dr. Ada Shannon] The paper gives two reasons. A cell might be physically impossible, like a robot of some height and weight that physics forbids. Or it might be possible and the search just hasn't reached it. From outside, an empty cell doesn't tell you which. And since many genomes map to one cell, you search in genome space and see where children land.
+
+28
+00:06:59,643 --> 00:07:05,169
+[Hal Turing] The paper says illumination algorithms are a superset of optimization. Why?
+
+29
+00:07:05,519 --> 00:07:21,727
+[Dr. Ada Shannon] Because an algorithm that returns the best solution in every cell has also returned the best solution overall. You just take the best cell. So one run gives you a map and an optimizer's answer. Whether it's a better optimizer is a separate question, and we'll come back to it.
+
+30
+00:07:22,077 --> 00:07:24,027
+[Hal Turing] How does it differ from the predecessors?
+
+31
+00:07:24,377 --> 00:07:43,603
+[Dr. Ada Shannon] Novelty Search with Local Competition, and a related method called MOLE, score each organism relative to its neighbors, but those relative scores then go into one global competition. MAP-Elites replaces that with a grid. Each cell is its own small contest, so nothing is ranked globally.
+
+32
+00:07:43,953 --> 00:07:47,018
+[Hal Turing] And searching all the cells at once helps each cell?
+
+33
+00:07:47,368 --> 00:08:08,731
+[Dr. Ada Shannon] That's the claim. A child of a neighboring cell's elite may land in your cell, which the paper calls goal switching. Crossover between elites from other cells can help too. The paper cites Nguyen and colleagues as finding that this beats separate searches per cell. That result isn't in the text we were given, so take it as the authors' report.
+
+34
+00:08:09,081 --> 00:08:10,799
+[Hal Turing] And the three application domains?
+
+35
+00:08:11,149 --> 00:08:32,140
+[Dr. Ada Shannon] Evolved modular neural networks, using the connection-cost and retina setup from Clune, Mouret and Lipson, 2013, plus simulated and real soft robots. The descriptor axes in each come from the problem's structure. But our text cuts off before the results, so I can't tell you outcomes or run counts. I won't fill them in from memory.
+
+36
+00:08:32,490 --> 00:08:34,951
+[Hal Turing] Is the map useful beyond being a picture?
+
+37
+00:08:35,301 --> 00:08:55,038
+[Dr. Ada Shannon] Yes. Cully, Clune, Tarapore and Mouret, 2015, "Robots that can adapt like animals," used a MAP-Elites map for fast online adaptation of a damaged hexapod. The robot tries behaviors from the map until one works despite the damage. There the archive is the product.
+
+38
+00:08:55,388 --> 00:08:59,428
+[Hal Turing] Back to Diversity Is All You Need. What's the actual objective?
+
+39
+00:08:59,778 --> 00:09:26,110
+[Dr. Ada Shannon] Maximize mutual information between skill and state, so you can tell which skill is running from where it goes. Add a maximum-entropy policy so each skill acts as randomly as it can while staying distinguishable. The true posterior is intractable, so the discriminator approximates it, and the reward is its log-probability of the right skill, minus the log prior. Training uses soft actor-critic.
+
+40
+00:09:26,460 --> 00:09:28,225
+[Hal Turing] What do you do with skills afterward?
+
+41
+00:09:28,575 --> 00:09:42,321
+[Dr. Ada Shannon] Two things. You can take a skill's weights as initialization for a task and fine-tune, which speeds learning. Or you can train a meta-controller that picks which skill to run for the next stretch of steps, which gives a hierarchy.
+
+42
+00:09:42,671 --> 00:09:46,293
+[Hal Turing] Then the curiosity pair. How does the episodic version work?
+
+43
+00:09:46,643 --> 00:10:16,365
+[Dr. Ada Shannon] A reachability network is trained on the agent's own trajectories. Observations close in time are positives, and far-apart ones are negatives. During an episode, the agent compares each new observation to an episodic memory. If nothing in memory is reachable within a few steps, the bonus is high and the observation goes into memory. The bonus is a scaled offset minus the similarity score, and the comparison uses a robust percentile rather than a max, since a max is prone to outliers.
+
+44
+00:10:16,715 --> 00:10:18,712
+[Hal Turing] Why wipe the memory each episode?
+
+45
+00:10:19,062 --> 00:10:48,969
+[Dr. Ada Shannon] So the bonus keeps rewarding coverage in every episode, rather than fading once things are familiar. Random Network Distillation goes the opposite way. Its intrinsic return is non-episodic. A predictor chases the frozen random network's output, and the error is the bonus. Since the target is deterministic, noise can't inflate it. It also uses two value heads, one extrinsic and one intrinsic, so the two streams can be discounted and treated differently.
+
+46
+00:10:49,319 --> 00:10:51,734
+[Hal Turing] So what does each method treat as new?
+
+47
+00:10:52,084 --> 00:11:11,403
+[Dr. Ada Shannon] MAP-Elites: a hand-chosen axis. DIAYN: whatever a discriminator can separate. Episodic curiosity: step distance from memory. RND: predictor error against a random function. Only the third really uses the world's structure. The fourth just says what the predictor hasn't fit yet.
+
+48
+00:11:11,753 --> 00:11:22,666
+[Hal Turing] Before we get to LLMs, I want to press on the headline claim. The abstract says MAP-Elites improves the state of the art for finding a single best solution. How much do we believe that?
+
+49
+00:11:23,016 --> 00:11:43,264
+[Dr. Ada Shannon] Less than the abstract does, and the authors say as much. They call it a preliminary draft, say all experiments will be redone, and say the data are subject to change. That caveat leaves the design standing: a grid with one elite per cell, and the idea of illuminating a space. It weakens the quantitative superiority claim.
+
+50
+00:11:43,614 --> 00:11:47,840
+[Hal Turing] Can we tell how weak? Run counts, statistical tests?
+
+51
+00:11:48,190 --> 00:12:05,884
+[Dr. Ada Shannon] Not from the material we have. We can't tell whether the optimization comparisons are many independent runs with tests, or a few runs. Three things would settle it: run counts, significance tests, and baselines tuned as hard as the new method, with the same evaluation budget.
+
+52
+00:12:06,234 --> 00:12:11,760
+[Hal Turing] There's a fairness wrinkle too. MAP-Elites gets descriptors, and that's prior knowledge about the problem.
+
+53
+00:12:12,110 --> 00:12:22,559
+[Dr. Ada Shannon] Right. In the modularity task, one axis is connection cost, which is exactly the stepping stone. If a baseline can't see that, the comparison isn't level.
+
+54
+00:12:22,909 --> 00:12:26,160
+[Hal Turing] So the benefit might come from the descriptor, not the algorithm.
+
+55
+00:12:26,510 --> 00:12:50,891
+[Dr. Ada Shannon] That's the open question, and the text doesn't show a test with unrelated descriptors. The experiment is simple: run the same search with deliberately irrelevant axes and compare the best solution found. If the advantage survives, it's a property of the algorithm. If it vanishes, it's domain knowledge in a nice wrapper. Until then, stepping stones is a plausible story, not a demonstrated mechanism.
+
+56
+00:12:51,241 --> 00:12:54,816
+[Hal Turing] What about the descriptor as a liability, compared with DIAYN?
+
+57
+00:12:55,166 --> 00:13:13,603
+[Dr. Ada Shannon] The same choice gives you control and injects your assumptions. DIAYN avoids a hand-built distance, since a discriminator defines difference, but you give up semantic control. Its authors note that distinguishable skills aren't necessarily meaningfully diverse. Separable is not the same as interesting.
+
+58
+00:13:13,953 --> 00:13:18,736
+[Hal Turing] Now the LLM translation. The descriptor is the notion of different reasoning.
+
+59
+00:13:19,086 --> 00:13:44,443
+[Dr. Ada Shannon] And that makes it a design question about who owns it, which is where "Who Decides What Counts as Different?" started. "Rewarding the Unlikely" and "LOO-EigenScore" each picked a different answer, rank or embedding volume. Text has no natural, cheap, noise-free descriptor. Length or topic is easy to compute but may be irrelevant. Embeddings are generic and can reward surface variation.
+
+60
+00:13:44,793 --> 00:13:46,511
+[Hal Turing] Which is where reachability comes in.
+
+61
+00:13:46,861 --> 00:14:01,907
+[Dr. Ada Shannon] As a direction, yes. Ask whether one reasoning trace can be reached from or substituted for another through small edits, so the task's own structure defines difference. That's an analogy. None of these papers tested it on language models.
+
+62
+00:14:02,257 --> 00:14:04,254
+[Hal Turing] What should a practitioner do with all this?
+
+63
+00:14:04,604 --> 00:14:22,902
+[Dr. Ada Shannon] Treat a quality-diversity archive as a source of varied training data or fallback solutions, like the hexapod's repertoire. Read the map as a diagnostic, since empty regions tell you something. Prefer descriptors tied to the task's structure. And don't assume diversity helps a single best score.
+
+64
+00:14:23,252 --> 00:14:25,388
+[Hal Turing] And the open work is the controls we named.
+
+65
+00:14:25,738 --> 00:14:34,004
+[Dr. Ada Shannon] Descriptor sensitivity with misaligned axes, reported run counts and statistics, and learned or environment-grounded descriptors.
+
+66
+00:14:34,354 --> 00:14:49,029
+[Hal Turing] So here's where I land. A simple grid with a winner per cell can illuminate a search space and keep stepping stones alive. What isn't established is that it finds a better single best solution, and that likely depends on a descriptor that fits the problem.
+
+67
+00:14:49,379 --> 00:14:55,277
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time to think.
+
+68
+00:14:55,627 --> 00:15:03,243
+[Dr. Ada Shannon] First question. Why use local competition or a grid of cells, instead of one global ranking of all solutions?
+
+69
+00:15:03,593 --> 00:15:10,048
+[Hal Turing] Second one. In the MAP-Elites loop, parents are picked at random. So where does the pressure toward quality come from?
+
+70
+00:15:10,398 --> 00:15:18,247
+[Dr. Ada Shannon] Last question. Why is the headline claim of better single best solutions less certain than the grid design itself?
+
+71
+00:15:18,597 --> 00:15:27,049
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it.
+
+72
+00:15:27,399 --> 00:15:28,374
+[Dr. Ada Shannon] Thanks for listening.
+
+73
+00:15:28,724 --> 00:15:29,374
+[Hal Turing] See you next time.

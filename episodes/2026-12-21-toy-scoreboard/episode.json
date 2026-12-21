@@ -1,0 +1,14 @@
+{
+ "slug": "2026-12-21-toy-scoreboard",
+ "title": "Plain GRPO Collapses Solution Coverage While pass@k Stays High",
+ "summary": "This episode examines a scoreboard of diversity fixes for RL with verifiable rewards, run on tiny transformers with three seeds per setting. The setting is small-scale, not LLM-scale. The key finding is that plain GRPO can lose most of what a model knows while pass@k barely moves. On the strong graph base, pass@128 stays near 0.98 while distinct correct paths fall about 15%. On 3-SAT, coverage drops from nearly all solutions to about one in ten. The toy environments make this measurable because every task has a solution set small enough to enumerate. They include graph path-finding, 3-SAT, subset sum, Latin squares, 10-queens and Slay the Spire one-turn combat puzzles. The discussion explains why GRPO gives zero gradient on all-correct or all-wrong groups, and why those all-correct groups grow from about a quarter to nearly nine in ten as the policy sharpens. It follows that a bonus rescaling the advantage does nothing, so a useful one has to change the rewards themselves. The episode then covers the hand-built novelty bonus based on edge overlap and the eigen-score family, which needs no hand-written overlap function. Throughout, these fixes are measured against a tuned KL penalty toward the base model, which turns out to be the strongest competitor.",
+ "date": "2026-12-21T09:04:00-08:00",
+ "duration": 1004.79,
+ "bytes": 16077679,
+ "sources": [
+  "https://github.com/rrenaud/diversity-rl-toy-envs"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

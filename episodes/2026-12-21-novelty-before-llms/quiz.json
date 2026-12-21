@@ -1,0 +1,349 @@
+{
+ "title": "Who Decides What Counts as New? Mapping Elites and Exploration",
+ "ideas": [
+  {
+   "idea": "Climbing a score fails on deceptive problems, so methods reward novelty or diversity, and quality-diversity keeps quality by competing only locally.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a deceptive problem, and why does always climbing the score fail on it?",
+     "reference_answer": "A deceptive problem is one where the route to the best solution passes through solutions that score worse. A search that only keeps improvements gets stuck on a mediocre local optimum, like a hiker who only goes uphill and stops on a lesser peak.",
+     "key_points": [
+      "The path to the best solution runs through worse-looking solutions",
+      "Greedy improvement stops at a local optimum",
+      "Rewarding improvement removes the needed stepping stones"
+     ],
+     "misconceptions": [
+      "Deceptive problems are ones with noisy scores. In the episode the issue is the shape of the landscape, not noise.",
+      "Climbing fails because there is no score. The score exists but is misleading."
+     ],
+     "hint": "Think of the hiker who refuses to ever go downhill.",
+     "choices": [
+      "There is no score available at all, so the search has nothing to climb.",
+      "The scoring function is too noisy to rank any two candidates reliably, so improvement steps are essentially random and never accumulate into progress.",
+      "The best solution lies beyond solutions that score worse, so greedy improvement stalls on a local optimum.",
+      "The population becomes too large for mutation to cover, so the best candidates are never selected."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: in black-box optimization you can score candidates, you just can't see or differentiate the function.",
+      "Wrong: the episode's problem is landscape shape, not noise in the score.",
+      "Right: stepping stones that look worse are discarded, so the search stops on a mediocre peak.",
+      "Wrong: population size is not the cause; the cause is that improvement-only selection removes needed stepping stones."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does quality-diversity use local competition or a grid of cells instead of one global ranking of all solutions?",
+     "reference_answer": "With one global ranking, a strong design such as a cheetah would delete every slower but interestingly different design, so the diversity is lost. Letting each solution compete only with neighbors in behavior space, or within its own cell, lets a butterfly survive against other butterflies while quality still matters.",
+     "key_points": [
+      "A global ranking lets strong designs eliminate different weaker ones",
+      "Competition only among similar solutions preserves diversity",
+      "Quality pressure still operates inside each niche"
+     ],
+     "misconceptions": [
+      "Local competition removes any quality pressure. It keeps quality, but only within a niche.",
+      "It is only done to save computation. The reason given is preserving different solutions."
+     ],
+     "hint": "Remember the butterflies-versus-bears problem.",
+     "choices": [
+      "Local competition drops the performance measure entirely so that only distance from past behaviors is rewarded, which is what guarantees every niche is kept and avoids the bias that any quality score introduces.",
+      "Local competition is mainly a speedup, since comparing a few neighbors is cheaper than ranking everyone.",
+      "A global ranking cannot be computed when the descriptor values are continuous.",
+      "A global ranking lets high scorers wipe out different slower designs, while local competition lets each kind survive against its own kind."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: that describes pure Novelty Search, which has no idea what is good; quality-diversity keeps a quality measure.",
+      "Wrong: the episode motivates it by preserving diversity, not by cost.",
+      "Wrong: nothing in the episode says a global ranking is infeasible; it is undesirable.",
+      "Right: the cheetah-deletes-butterfly problem is solved by competing within niches."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "Pure Novelty Search is described as working on deceptive problems but not knowing what is good. Suppose you ran it on a design task and wanted useful results. What would you add, and what hidden design choice would remain?",
+     "reference_answer": "You would add a quality measure with local competition, as in quality-diversity, so novel designs are also high performing within their niche. The hidden choice that remains is the behavior characterization or descriptor, which a designer still has to write and which decides what counts as different.",
+     "key_points": [
+      "Add a performance measure with competition among similar behaviors",
+      "The descriptor or behavior characterization is still hand-chosen",
+      "That choice defines what counts as new"
+     ],
+     "misconceptions": [
+      "Adding a global fitness ranking fixes it. That brings back the cheetah problem.",
+      "Quality-diversity removes the need for a designer to define difference. It still needs a descriptor."
+     ],
+     "hint": "What did the episode say someone still has to write?"
+    }
+   ]
+  },
+  {
+   "idea": "MAP-Elites divides a space defined by chosen descriptor axes into a grid and keeps the best solution per cell, with quality pressure coming from replacement within cells.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does a MAP-Elites map contain, and what are its axes?",
+     "reference_answer": "The designer picks a few descriptor axes, such as a robot's height and weight, and cuts them into a grid. Each cell holds the best solution found so far with those descriptor values, so the output is a map of best attainable performance across features.",
+     "key_points": [
+      "Axes are hand-chosen descriptors",
+      "Each cell stores the best solution so far",
+      "Output is a map, not one point"
+     ],
+     "misconceptions": [
+      "The map stores the whole population's average. It stores one elite per cell.",
+      "You can search directly in descriptor space. You only learn the descriptors after building the child."
+     ],
+     "hint": "Each cell is its own small contest.",
+     "choices": [
+      "A grid over chosen descriptor axes where each cell keeps its best solution so far.",
+      "A set of skills each paired with a prediction error bonus.",
+      "A grid whose axes are learned automatically by a discriminator.",
+      "A single list of the best solutions overall, ranked by score and truncated to a fixed size, with the descriptors used only to break ties between solutions that score identically."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: one elite per cell, with axes chosen by the designer.",
+      "Wrong: that mixes skill learning and curiosity, not the MAP-Elites archive.",
+      "Wrong: a learned discriminator describes DIAYN, not MAP-Elites.",
+      "Wrong: that is a global ranking, which MAP-Elites replaces with per-cell contests."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "In the MAP-Elites loop, parents are picked at random from occupied cells. Where then does the pressure toward high quality come from?",
+     "reference_answer": "It comes from replacement inside each cell: a child takes a cell only if the cell is empty or the child beats the occupant. Because selection is uniform over the archive, a mediocre elite in an odd corner gets as many offspring as the champion, which keeps stepping stones alive.",
+     "key_points": [
+      "Quality pressure comes from within-cell replacement",
+      "Parent selection is uniform over the archive",
+      "Uniform selection keeps odd-corner elites reproducing"
+     ],
+     "misconceptions": [
+      "Parents are chosen by fitness, so the best reproduce most. They are chosen uniformly.",
+      "Quality comes from a global ranking across cells. Nothing is ranked globally."
+     ],
+     "hint": "What happens when a child lands in an already occupied cell?",
+     "choices": [
+      "From the replacement rule: a child takes its cell only if it is empty or the child beats the occupant.",
+      "From the discriminator rewarding states that identify the running skill.",
+      "From a global ranking across all cells that periodically deletes the worst elites, which is what the paper credits for improving performance steadily across the whole map.",
+      "From choosing the highest-fitness cell as parent each iteration, so the champion produces the most offspring."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: each cell is a small contest and selection is uniform.",
+      "Wrong: that is DIAYN, a different method.",
+      "Wrong: MAP-Elites avoids global ranking; each cell is its own contest.",
+      "Wrong: the parent is a random occupied cell, not the best cell."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "A teammate says MAP-Elites found better single best solutions, so the grid algorithm itself must be better. What control would test whether the descriptors, not the algorithm, deserve the credit?",
+     "reference_answer": "Run the same search with deliberately irrelevant descriptor axes and compare the best solution found. If the advantage survives, it is a property of the algorithm. If it vanishes, the benefit was domain knowledge in the descriptors, such as connection cost being a real stepping stone in the modularity task.",
+     "key_points": [
+      "Use misaligned or irrelevant descriptors",
+      "Compare the best solution found under equal budget",
+      "Survival of the advantage points to the algorithm; vanishing points to descriptors"
+     ],
+     "misconceptions": [
+      "Simply running more trials of the same setup settles it. It does not separate descriptor from algorithm.",
+      "Giving baselines the same budget alone is enough. Prior knowledge in the descriptors still differs."
+     ],
+     "hint": "Change what the axes mean while keeping everything else fixed.",
+     "choices": [
+      "Rerun the identical setup many more times; more runs show whether the algorithm is better.",
+      "Add a global ranking to MAP-Elites and see whether it improves.",
+      "Replace the grid with a discriminator and compare skill diversity.",
+      "Rerun with irrelevant descriptor axes; if the advantage persists it belongs to the algorithm."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: more runs help with statistics but keep descriptors confounded with the algorithm.",
+      "Wrong: that changes the algorithm, not the descriptor question.",
+      "Wrong: that compares a different method and does not test descriptor relevance.",
+      "Right: this isolates the descriptor's prior knowledge from the algorithm."
+     ]
+    }
+   ]
+  },
+  {
+   "idea": "Each exploration method answers 'what counts as new?' differently: hand-picked axes, learned discriminators, environment step distance, or predictor error.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is an intrinsic reward, and what is the noisy TV problem?",
+     "reference_answer": "An intrinsic reward is a self-generated bonus added to the task reward so a sparse-reward agent still gets a signal. The noisy TV problem is that if the bonus pays for prediction error, pure randomness is unpredictable, so the agent is paid to stare at static.",
+     "key_points": [
+      "Self-generated bonus for sparse-reward settings",
+      "Prediction-error bonuses reward unpredictability",
+      "Random noise is unpredictable, so the agent gets stuck on it"
+     ],
+     "misconceptions": [
+      "Intrinsic reward replaces the task reward entirely. It is added to it, though some methods use none.",
+      "The noisy TV problem is about slow training. It is about being rewarded for randomness."
+     ],
+     "hint": "What is hardest for a predictor to predict?",
+     "choices": [
+      "A bonus for matching a frozen random network; the noisy TV problem is that this network is deterministic.",
+      "A penalty for revisiting states; the noisy TV problem is that the agent never revisits anything.",
+      "A bonus supplied by a human labeler; the noisy TV problem is that labelers disagree about which observations are novel.",
+      "A bonus the agent generates itself; with prediction-error bonuses, random static pays endlessly."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: RND uses a deterministic target precisely to avoid the noisy TV issue.",
+      "Wrong: the issue is staring at noise, not avoiding revisits.",
+      "Wrong: intrinsic rewards are self-generated, not supplied by labelers.",
+      "Right: unpredictability is rewarded even when it is meaningless."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "How does episodic curiosity through reachability avoid the noisy TV problem, and what does this show about defining 'new'?",
+     "reference_answer": "It counts an observation as novel only if it takes more than a few environment steps to reach from anything in episodic memory, estimated by a learned network. Flipping the TV channel is one step away, so it earns nothing. This defines new through the environment's structure rather than raw prediction error.",
+     "key_points": [
+      "Novel means many steps away from memory",
+      "Channel flipping is one step so it earns nothing",
+      "Definition is grounded in environment structure"
+     ],
+     "misconceptions": [
+      "It predicts the next frame more accurately than baselines. It uses step distance, not prediction.",
+      "It works for any task equally. It was shown on navigation, where step distance is meaningful."
+     ],
+     "hint": "Ask how many steps separate the new observation from memory.",
+     "choices": [
+      "It rewards observations that a frozen random network predicts badly, so deterministic targets prevent noise from inflating the bonus and the agent is not paid for static.",
+      "It rewards observations that take more than a few steps to reach from memory, so randomness one step away earns nothing.",
+      "It rewards states from which a discriminator can tell which skill is running.",
+      "It rewards cells of a grid that are still empty."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that describes Random Network Distillation, a different method.",
+      "Right: step distance ignores cheap randomness and uses the world's structure.",
+      "Wrong: that describes DIAYN.",
+      "Wrong: that describes MAP-Elites archive filling."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The episode suggests a reachability-like idea for LLM reasoning. How would it define 'different' for two reasoning traces, and why is it only an analogy?",
+     "reference_answer": "It would ask whether one trace can be reached from or substituted for another through small edits, so the task's own structure defines difference instead of length, topic, or generic embeddings. It is only an analogy because none of these papers tested it on language models, and text lacks a natural, cheap, noise-free descriptor.",
+     "key_points": [
+      "Different means not reachable by small edits",
+      "Task structure defines difference",
+      "Untested on language models in these papers"
+     ],
+     "misconceptions": [
+      "Embedding distance is the reachability-style answer. Embeddings are generic and can reward surface variation.",
+      "The papers showed it works for LLMs. They did not test it."
+     ],
+     "hint": "How many small edits separate the two traces?",
+     "choices": [
+      "Traces count as different if one cannot be reached from the other by small edits; this is untested on LLMs.",
+      "Traces count as different if a discriminator scores them identically; this is already standard practice.",
+      "Traces count as different if their embeddings are far apart; this was demonstrated on LLMs in the papers.",
+      "Traces count as different if they differ in length or topic; this was demonstrated on LLMs in the papers."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: small-edit reachability, flagged as an analogy.",
+      "Wrong: a discriminator separating traces is the DIAYN style, and 'identical scores' misdescribes it.",
+      "Wrong: embeddings are generic and the episode says nothing was tested on LLMs.",
+      "Wrong: length and topic are easy but may be irrelevant, and nothing was tested."
+     ]
+    }
+   ]
+  },
+  {
+   "idea": "The headline claim that MAP-Elites finds better single best solutions is weaker than the design idea, since the paper is a preliminary draft and descriptor knowledge may explain the gains.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why are illumination algorithms described as a superset of optimization?",
+     "reference_answer": "An algorithm that returns the best solution in every cell has also returned the best solution overall, since you just take the best cell. One run therefore gives both a map and an optimizer's answer, though whether it is a better optimizer is a separate question.",
+     "key_points": [
+      "Best in every cell includes best overall",
+      "One run yields a map and an optimum",
+      "Being better at optimization is a separate claim"
+     ],
+     "misconceptions": [
+      "Being a superset means it always beats optimizers. It only contains the optimizer's output.",
+      "The map replaces the need to evaluate solutions. It still needs evaluation."
+     ],
+     "hint": "Where is the overall best among the cell winners?",
+     "choices": [
+      "The best cell's elite is the overall best, so a full map contains the optimizer's answer.",
+      "It skips evaluation by predicting performance in each cell.",
+      "It replaces the genome with the descriptor values.",
+      "It always finds a higher-scoring best solution than any pure optimizer, since it explores more of the space and therefore must have at least matched whatever a focused search could find."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: take the best cell and you have the optimum.",
+      "Wrong: each child is still evaluated in simulation.",
+      "Wrong: many genomes map to one cell and you search in genome space.",
+      "Wrong: the episode says better optimization is a separate, unproven question."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the episode treat the headline claim of better single best solutions as less certain than the grid-and-elite design?",
+     "reference_answer": "The authors call it a preliminary draft, say experiments will be redone, and the data may change. The available material also shows no run counts, significance tests, or equally tuned baselines with the same budget, so the quantitative superiority claim is weak while the design idea stands.",
+     "key_points": [
+      "Authors call it a preliminary draft with experiments to be redone",
+      "No run counts or significance tests visible",
+      "Design idea stands while the superiority claim weakens"
+     ],
+     "misconceptions": [
+      "The design is shown to be broken. Only the quantitative claim is weakened.",
+      "The claim was refuted by a replication. The episode says only that the evidence is unclear."
+     ],
+     "hint": "What do the authors themselves say about their data?",
+     "choices": [
+      "The grid cannot illuminate a search space, so only the optimization claim could ever be tested.",
+      "A replication study already showed MAP-Elites performs worse than every baseline on the tasks tested, which is why the episode treats the grid design as abandoned.",
+      "The paper is a self-described preliminary draft and the material lacks run counts, tests, and equally tuned baselines.",
+      "The descriptors were learned by a discriminator, which makes comparisons unreliable."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the episode says illumination is established on the problems tested.",
+      "Wrong: no replication is mentioned, and the design is said to stand.",
+      "Right: the caveat weakens the numbers but not the design.",
+      "Wrong: MAP-Elites uses hand-chosen descriptors."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "In the modularity task, one descriptor axis is connection cost. Why might that make a comparison with baselines unfair, and what would you do about it?",
+     "reference_answer": "Connection cost is exactly the stepping stone to modular networks, so giving it to MAP-Elites as a descriptor supplies prior knowledge that baselines cannot see. To level the comparison you would run irrelevant descriptors and compare the best solution found, using the same evaluation budget and equally tuned baselines.",
+     "key_points": [
+      "The axis encodes the stepping stone, which is prior knowledge",
+      "Baselines cannot see that axis",
+      "Test with irrelevant descriptors and matched budgets and tuning"
+     ],
+     "misconceptions": [
+      "Descriptors are free and cost nothing to the comparison. They inject domain knowledge.",
+      "Fairness only requires more runs. Information access also differs."
+     ],
+     "hint": "Who has access to the useful information?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

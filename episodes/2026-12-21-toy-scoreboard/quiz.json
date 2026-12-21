@@ -1,0 +1,301 @@
+{
+ "title": "Coverage, Collapse and the KL Baseline",
+ "ideas": [
+  {
+   "idea": "Pass@k saturates and hides the loss of distinct correct solutions, so on enumerable tasks coverage is the metric that reveals collapse.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does coverage measure, and how is it different from pass@k?",
+     "reference_answer": "Coverage is the fraction of the full solution set the model can still produce. Pass@k only asks whether at least one of k samples is correct. So pass@k can be near one while the model knows only a single solution.",
+     "key_points": [
+      "Coverage is the fraction of all solutions the model can produce",
+      "Pass@k only needs one correct sample among k",
+      "Coverage needs an enumerable solution set"
+     ],
+     "misconceptions": [
+      "Coverage is just pass@k at a larger k. It is not, because pass@k stays saturated once any answer is found.",
+      "Coverage measures how confident the model is in its top answer. It actually counts distinct solutions still reachable."
+     ],
+     "hint": "One metric asks whether you found any answer, the other asks how many answers you still know.",
+     "choices": [
+      "Coverage is the share of training prompts where every rollout in the group is correct, which is a property of the optimizer rather than of what the model knows.",
+      "Coverage is the model's average confidence in its single most likely answer, while pass@k measures accuracy over the whole group.",
+      "Coverage is pass@k computed at a very large k, so the two measure the same thing and differ only in sample budget.",
+      "Coverage is the fraction of the full solution set the model can still produce, while pass@k only asks whether at least one of k samples is correct."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the all-correct group share is a separate statistic about gradient signal, not a measure of which solutions the model knows.",
+      "Wrong: coverage is not about confidence in the top answer. It counts distinct solutions the model can still produce.",
+      "Wrong: pass@k saturates near one even at large k if a single solution is known, so it cannot substitute for coverage.",
+      "Right: coverage counts how many of all the solutions are still producible, while pass@k needs just one hit."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can plain GRPO lose most of what the model knew while pass@k barely moves?",
+     "reference_answer": "Nothing in the objective rewards producing several different correct answers, so probability flows toward the correct modes that are sampled easily and the model sharpens. Pass@k saturates once any correct answer is found with moderate probability, so it looks fine whether the model knows one solution or a thousand. Coverage, which counts distinct solutions, falls.",
+     "key_points": [
+      "The objective does not ask for multiple distinct correct answers",
+      "Probability sharpens onto easily found correct modes",
+      "Pass@k saturates, so it cannot see the loss"
+     ],
+     "misconceptions": [
+      "The model gets worse at solving problems. In these cases it still solves them, it just solves them one way.",
+      "Pass@k is computed incorrectly. It is fine as a metric, but it is blind to missing alternatives."
+     ],
+     "hint": "Think about what the reward distinguishes between, and what pass@k needs in order to be satisfied.",
+     "choices": [
+      "GRPO damages the model's ability to solve the problems, but pass@k is averaged over many prompts, which hides the drop in accuracy on individual ones.",
+      "The model forgets solutions because the group-average baseline subtracts a penalty from every rollout that matches an answer it has seen before, which actively punishes repetition of known solutions.",
+      "The reward only checks correctness, so probability sharpens onto easily found correct answers, and pass@k stays saturated whether one or many solutions remain.",
+      "Pass@k is only reliable at small k, so the collapse is a measurement artifact that disappears once k is raised high enough."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the model still solves the problems, which is why pass@k stays high. What it loses is the number of distinct solutions.",
+      "Wrong: GRPO's baseline does not penalize repeated solutions. The issue is that nothing rewards variety.",
+      "Right: correctness-only reward sharpens onto easy modes, and saturated pass@k cannot register the lost alternatives.",
+      "Wrong: raising k makes pass@k saturate even more, so it does not reveal the collapse. Coverage does."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "You want to check whether your own RLVR task suffers this kind of collapse. What would you need, and why is the graph result alone weaker evidence than the 3-SAT result?",
+     "reference_answer": "You need a slice of the task whose full solution set can be enumerated, so you can count coverage rather than just pass@k. The graph case is partly a ceiling effect since pass@128 was already near 0.98. On 3-SAT coverage collapsed to about one in ten while the model was still solving problems, so it is not just a ceiling story.",
+     "key_points": [
+      "Build or find a slice with an enumerable solution set",
+      "Count coverage, not only pass@k",
+      "Graph pass@k is near ceiling, so there is little room to move",
+      "3-SAT shows collapse while still solving"
+     ],
+     "misconceptions": [
+      "A larger sample budget for pass@k would reveal the collapse. It would saturate further.",
+      "Any benchmark works if you add more seeds. Without enumerable solutions you cannot count what is missing."
+     ],
+     "hint": "What property of the toy environments let the authors see what pass@k could not?"
+    }
+   ]
+  },
+  {
+   "idea": "GRPO gives zero gradient to groups where all rollouts are right or all wrong, and this worsens as the policy sharpens, so a diversity bonus must change the rewards rather than rescale the advantage.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In GRPO, why does a group where every answer is correct produce no learning signal?",
+     "reference_answer": "GRPO scores each answer against the group average, with no value network. If all answers are correct, each equals the average, so every advantage is zero and so is the gradient.",
+     "key_points": [
+      "Each rollout is scored relative to the group mean",
+      "All-correct means every rollout equals the mean",
+      "Advantage and gradient are zero"
+     ],
+     "misconceptions": [
+      "Correct answers are rewarded less once they are common. The issue is that relative scoring cancels out.",
+      "A value network predicts zero for these groups. GRPO has no value network."
+     ],
+     "hint": "Ask what an answer's advantage is when it is identical to the group average.",
+     "choices": [
+      "GRPO deliberately skips prompts that the model has already solved, because the optimizer filters out any group whose answers all match the reference solution.",
+      "The reward is clipped when too many answers are correct, which caps the gradient at zero for that batch to keep updates stable.",
+      "Each answer is scored against the group average, so when all are equal every advantage is zero and so is the gradient.",
+      "A learned value network predicts the reward perfectly for easy prompts, so the critic absorbs the whole signal and nothing is left for the policy."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the groups are not filtered out by design. They simply yield zero advantage.",
+      "Wrong: there is no clipping of this kind. The zero gradient follows directly from the group-relative baseline.",
+      "Right: relative scoring means identical outcomes cancel to zero advantage.",
+      "Wrong: GRPO has no value network. The zero comes from comparing to the group average."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why must a useful diversity bonus change the rewards themselves instead of rescaling the advantage?",
+     "reference_answer": "In an all-correct group the advantage is zero, so multiplying it by any diversity weight still gives zero. As the policy sharpens, the share of all-correct groups climbs from about a quarter to almost nine in ten, so most damage happens where there is no signal. A bonus added to the reward makes identical-looking answers differ.",
+     "key_points": [
+      "Zero times a weight is still zero",
+      "All-correct groups become the majority as the policy sharpens",
+      "The bonus must make rewards differ within the group"
+     ],
+     "misconceptions": [
+      "A larger weight on the advantage would eventually help. Zero scaled by anything stays zero.",
+      "All-correct groups are rare, so they hardly matter. They grow to most of the groups."
+     ],
+     "hint": "What is any number multiplied by a zero advantage?",
+     "choices": [
+      "Because rescaling would make training unstable, whereas adding a bonus to the reward is numerically safer and keeps the update magnitudes within the clipping range of the optimizer.",
+      "Because the advantage is computed after sampling, so a diversity weight cannot be known in time, whereas a reward bonus can be computed beforehand.",
+      "Because all-correct groups are rare early on, so rescaling would affect only a small share of the data and the effect would be too small to measure.",
+      "Because all-correct groups have zero advantage, scaling it gives zero, and these groups become the majority as the policy sharpens, so the bonus must alter the rewards."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the reason is not numerical stability. It is that rescaling zero produces zero.",
+      "Wrong: timing is not the issue. The bonus is computed from the sampled rollouts either way.",
+      "Wrong: all-correct groups grow from about a quarter to almost nine in ten, so they are far from rare.",
+      "Right: zero stays zero under rescaling, and those groups grow to dominate, so only a reward change helps."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose a group of eight rollouts is all wrong. Would a bonus that only rewards correct rollouts for being different help there, and what does that tell you about where the signal can come from?",
+     "reference_answer": "No. The transcript notes that all-fail groups also have zero advantage, and a bonus that only applies to correct rollouts has nothing to attach to. The transcript's bonuses all work on correct rollouts, so they address collapse in the all-correct groups, not the all-fail case.",
+     "key_points": [
+      "All-fail groups also give zero advantage",
+      "The bonuses discussed apply to correct rollouts",
+      "So they target the all-correct case, not all-fail"
+     ],
+     "misconceptions": [
+      "Diversity bonuses fix every zero-gradient group. The ones discussed only score correct rollouts.",
+      "All-fail groups cannot happen once the model is trained."
+     ],
+     "hint": "Check which rollouts the novelty and eigen bonuses actually score."
+    }
+   ]
+  },
+  {
+   "idea": "Generic geometry-based diversity signals, such as a leave-one-out log-determinant over embeddings, matched the environment's own novelty measure, but a distance-from-the-mean signal failed because it asks the wrong question.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the LOO-EigenScore reward for each correct rollout?",
+     "reference_answer": "It embeds each correct rollout and measures how far it sticks out of the span of the other rollouts, using a marginal log-determinant. An exact duplicate scores zero. It does this without anyone writing an overlap function for the task.",
+     "key_points": [
+      "Embeds each correct rollout",
+      "Measures how far it sticks out of the others' span",
+      "Exact duplicate scores zero"
+     ],
+     "misconceptions": [
+      "It rewards the rollout with the highest probability. That is the unlikeliness reward's opposite idea.",
+      "It needs a hand-written overlap function. That is the novelty bonus."
+     ],
+     "hint": "Think of whether a copy of this rollout already exists in the group.",
+     "choices": [
+      "How probable the model already finds each correct rollout, so the most likely answers are given the largest bonus to reinforce them.",
+      "How far each correct rollout sticks out of the span of the other rollouts' embeddings, so an exact duplicate scores zero.",
+      "How much each rollout's edges overlap with the others' edges, using a hand-written Jaccard overlap tailored to the graph task and its notion of sameness.",
+      "How far each rollout's gradient sits from the group's mean gradient, so outliers score highest."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that describes neither the eigen score nor the unlikeliness reward, which scales down the reward of likely answers.",
+      "Right: it is a marginal log-determinant, so duplicates add no volume and score zero.",
+      "Wrong: that is the environment-specific novelty bonus, which is exactly what the eigen score avoids hand-writing.",
+      "Wrong: distance from the mean gradient is the separate method that failed."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why did the gradient-distance method fail even though it uses the same gradients that work inside LOO-EigenScore?",
+     "reference_answer": "The signal was fine; the question it asks was wrong. The log-determinant asks whether there is a copy of a rollout in the group, so duplicates score zero and every distinct answer earns credit. Distance from the mean asks whether a rollout is far from the average, so an outlier with a twin scores high and a distinct answer near the centre scores low.",
+     "key_points": [
+      "The gradients are the same, so the signal is not the problem",
+      "Log-determinant asks if a duplicate exists",
+      "Distance from the mean rewards outliers and punishes central distinct answers"
+     ],
+     "misconceptions": [
+      "Gradients are simply uninformative. They work inside the eigen score.",
+      "Eight samples are proven to give an unstable mean. The notes only guess this."
+     ],
+     "hint": "Compare the two questions: is there a copy of me, versus am I far from average."
+    },
+    {
+     "level": "stretch",
+     "question": "The generic eigen signals matched the hand-built novelty bonus on tiny models. What would you worry about before trusting that on a long-chain-of-thought LLM, and what experiment would address it?",
+     "reference_answer": "In long reasoning traces, hidden states are dominated by surface variation like phrasing, so two traces with the same solution can look far apart, and a policy could inflate embedding volume with junk tokens. Toy tasks have short outputs and exact checkers, so these failures may not show up. A bridge experiment would run the same arms, including a tuned KL frontier, on a pretrained LLM with a small enumerable task such as 3-SAT and count exact coverage.",
+     "key_points": [
+      "Surface variation can dominate embeddings in long traces",
+      "The reward can be gamed by inflating embedding volume",
+      "Toy tasks have short outputs and exact checkers",
+      "Run the same arms on an LLM with an enumerable task and count coverage"
+     ],
+     "misconceptions": [
+      "Matching on toy tasks proves equivalence. It only means no difference was detected with three seeds.",
+      "Final-answer diversity and reasoning diversity are the same in real RLVR. They usually are not."
+     ],
+     "hint": "Consider what dominates a hidden state in a long trace, and what a policy could do once the score is a reward."
+    }
+   ]
+  },
+  {
+   "idea": "A tuned KL penalty toward the base model is the right baseline: it trades pass@1 for coverage along a curve, so a bonus must be judged at matched pass@1, where it helps on some tasks and little on others.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the KL-to-base baseline, and what trade-off does it make?",
+     "reference_answer": "It is plain GRPO plus a penalty for drifting from the supervised base model, with the coefficient tuned per base. More KL keeps more coverage but costs pass@1, so it traces a curve of trade-offs rather than a single point.",
+     "key_points": [
+      "Penalty for drifting from the supervised base",
+      "More KL buys coverage",
+      "More KL costs pass@1"
+     ],
+     "misconceptions": [
+      "KL is a diversity bonus added to the reward for novel answers. It penalizes drift instead.",
+      "KL improves both coverage and pass@1 together."
+     ],
+     "hint": "The penalty discourages moving away from where the model started.",
+     "choices": [
+      "A penalty for drifting from the supervised base model: more KL keeps more coverage but costs pass@1.",
+      "A penalty that discourages the model from repeating any single solution it has seen before, counted across batches, so it directly pushes the model to find new answers.",
+      "A reward transform that optimizes pass@k directly for binary rewards, so more KL lifts pass@k at the cost of coverage.",
+      "A bonus for each correct rollout that differs from others in its group, which increases both coverage and pass@1 as the weight rises."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: it anchors the policy to the base, trading pass@1 for coverage.",
+      "Wrong: that describes the historical-count bonus, not a KL penalty toward the base.",
+      "Wrong: that describes PKPO. KL penalizes drift and does not target pass@k.",
+      "Wrong: KL is not a within-group bonus, and it costs pass@1 rather than raising it."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is a tuned KL penalty the right opponent for a diversity bonus, rather than untreated GRPO?",
+     "reference_answer": "Beating untreated GRPO is easy because it is a weak opponent that collapses. KL trades accuracy for coverage along a curve, so a bonus has to be judged by whether it sits above that curve at the same pass@1. On graphs bonuses add modest coverage beyond it, but on Latin squares, subset sum and the Slay the Spire puzzles they add little.",
+     "key_points": [
+      "Untreated GRPO is a weak opponent",
+      "KL gives a coverage versus pass@1 curve",
+      "Compare at matched pass@1",
+      "Result depends on the task"
+     ],
+     "misconceptions": [
+      "Any bonus that beats GRPO is worth using. It may just reproduce what KL already gives.",
+      "Bonuses beat KL on every task. On several tasks they add little."
+     ],
+     "hint": "More coverage is easy to get if you are willing to give up pass@1."
+    },
+    {
+     "level": "stretch",
+     "question": "A colleague reports that their new diversity bonus raises coverage over plain GRPO and wants to ship it. What further evidence would you ask for, and what would still be unknown even then?",
+     "reference_answer": "Ask for a tuned KL frontier on the same task and compare coverage at matched pass@1, since beating GRPO is easy. Even then, the episode notes stacking is untested, meaning whether bonus plus KL beats KL alone, and that nobody tested whether preserved diversity helps later, such as in a second RL round or search at inference. Collapse is also slowed rather than stopped.",
+     "key_points": [
+      "Compare against tuned KL at matched pass@1",
+      "Check stacking: bonus plus KL versus KL alone",
+      "Whether preserved diversity helps downstream is unmeasured",
+      "Collapse is slowed, not stopped"
+     ],
+     "misconceptions": [
+      "Beating GRPO on coverage is enough evidence. KL may do as well.",
+      "Preserved diversity is already shown to help later stages. It is unmeasured."
+     ],
+     "hint": "Ask what the colleague compared against, and what the diversity is ultimately for."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

@@ -1,0 +1,310 @@
+{
+ "title": "Determinantal Point Processes: Volume, Quality and Diversity",
+ "ideas": [
+  {
+   "idea": "Volume, not span, measures how spread out a set of vectors is, and the determinant of the Gram matrix gives squared volume.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does the determinant of a Gram matrix measure, and how does that differ from asking whether vectors span a space?",
+     "reference_answer": "The Gram matrix is the table of dot products between vectors, and its determinant equals the squared volume of the parallelepiped they form. Span is a yes/no question about which directions are reachable by combinations. Volume is graded: it shrinks smoothly to zero as vectors line up.",
+     "key_points": [
+      "Gram matrix is the table of pairwise dot products",
+      "Its determinant is squared volume",
+      "Span is binary, volume is graded"
+     ],
+     "misconceptions": [
+      "The determinant tells which directions the vectors can reach, which is the same as span.",
+      "The determinant measures only the total length of the vectors."
+     ],
+     "hint": "Think of two arrows in a plane: both perpendicular and nearly parallel pairs span it, but their parallelograms look very different.",
+     "choices": [
+      "Whether any two vectors in the set are exactly parallel, giving one for a set with no parallel pairs and zero otherwise.",
+      "Which directions the vectors can reach by combination, which is the same information span gives, just written as a single number.",
+      "The squared volume the vectors enclose, which shrinks smoothly toward zero as they line up, whereas span only says whether a direction is reachable.",
+      "The sum of the squared lengths of the vectors, so that longer vectors always produce a larger value no matter how they are oriented relative to each other."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: it is not a binary parallel test; it shrinks smoothly as vectors approach parallel.",
+      "Wrong: reachability is span, which cannot distinguish perpendicular from nearly parallel arrows.",
+      "Right: the determinant is squared volume, a graded quantity, while span is yes or no.",
+      "Wrong: lengths are only one factor; orientation changes the volume, and nearly parallel vectors give a sliver."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does a nearly parallel pair of vectors get a low score under log-det even though it spans the plane?",
+     "reference_answer": "The parallelogram area is the product of the two lengths times the sine of the angle between them. As the angle shrinks the area collapses toward zero, so the set looks like a thin sliver. Span ignores this because any non-collinear pair reaches every direction.",
+     "key_points": [
+      "Area includes the sine of the angle",
+      "Nearly parallel gives a thin sliver",
+      "Span only asks reachability"
+     ],
+     "misconceptions": [
+      "Log-det penalizes the pair because it fails to span the plane.",
+      "Log-det penalizes short vectors only, not their angle."
+     ],
+     "hint": "Consider how the area formula depends on the angle between the arrows.",
+     "choices": [
+      "Their lengths are necessarily short, so the determinant is small, and angle contributes nothing once the lengths are fixed in advance.",
+      "They fail to span the plane, because vectors that are close to parallel cannot reach directions away from their shared line.",
+      "Their parallelogram has area proportional to the sine of the angle, so it becomes a thin sliver even though the pair still spans the plane.",
+      "The Gram matrix becomes singular as soon as the angle is below a threshold, which makes the log-det undefined for any set that is nearly redundant."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: angle matters directly through the sine; lengths alone don't set the volume.",
+      "Wrong: they do span the plane unless exactly collinear; the problem is the needed coefficients are absurd.",
+      "Right: area scales with the sine of the angle, so near-parallel pairs have tiny volume while still spanning.",
+      "Wrong: there is no threshold; the value shrinks smoothly and is zero only for exact dependence."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "In a diversity bonus for RL rollouts, three rollouts have embeddings that are nearly parallel and a fourth points in a new direction. How would a volume-based score treat adding the fourth versus adding a fifth near-duplicate of the first three?",
+     "reference_answer": "Adding the fourth multiplies the volume substantially because it has a large component outside the span of the others, which is the Schur-complement idea. A near-duplicate adds almost no new volume, so it earns almost no bonus. A span-based test would treat both as already or newly reachable without that grading.",
+     "key_points": [
+      "New direction adds large volume",
+      "Near-duplicate adds little",
+      "Component outside existing span is what counts"
+     ],
+     "misconceptions": [
+      "Both additions score the same because the set already spans the relevant space.",
+      "The fifth near-duplicate scores highest because more vectors always means more volume."
+     ],
+     "hint": "Ask how much of each new vector lies outside what is already chosen."
+    }
+   ]
+  },
+  {
+   "idea": "A DPP assigns a set a probability proportional to its squared volume, which factors into per-item quality times set-level diversity.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is a determinantal point process, and how is the probability of a set defined?",
+     "reference_answer": "A DPP is a distribution over subsets of items. Each item has a vector, L is the table of dot products, and the probability of a set is proportional to the determinant of L restricted to that set. Dividing by the determinant of L plus the identity normalizes it.",
+     "key_points": [
+      "Distribution over subsets",
+      "Probability proportional to determinant of L on the set",
+      "Normalizer is det(L plus identity)"
+     ],
+     "misconceptions": [
+      "A DPP samples each item independently with its own probability.",
+      "The probability of a set is proportional to the sum of its items' scores."
+     ],
+     "hint": "The probability depends on a determinant of a submatrix.",
+     "choices": [
+      "A distribution over subsets in which a set's probability is proportional to the determinant of the kernel restricted to its items, i.e. its squared volume.",
+      "A distribution over subsets in which each item is included independently according to its own score, with no interaction between the chosen items.",
+      "A distribution over subsets in which a set's probability is proportional to the sum of its members' quality scores, so larger and better sets always win out.",
+      "A distribution over single items in which the chance of picking an item is proportional to the length of its vector, with later picks unaffected by earlier ones."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the set probability follows the determinant of the restricted kernel, which is squared volume.",
+      "Wrong: independent inclusion has no repulsion; a DPP's determinant couples the items.",
+      "Wrong: probability follows a determinant, not a sum, so redundancy lowers it.",
+      "Wrong: a DPP is over subsets and depends on the whole set's geometry, not sequential independent picks."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the DPP probability split into quality times diversity, and why does that let you tune the two separately?",
+     "reference_answer": "Writing each vector as length times a unit direction gives a determinant equal to the product of squared lengths times the determinant of the cosine matrix. The first factor is per-item quality and the second is set-level diversity. So quality can come from something like a relevance score and directions from an embedding.",
+     "key_points": [
+      "Vector = length times unit direction",
+      "Product of squared lengths is quality",
+      "Cosine matrix determinant is diversity"
+     ],
+     "misconceptions": [
+      "Quality and diversity are both set-level properties that cannot be separated.",
+      "Diversity depends on vector lengths as well as directions."
+     ],
+     "hint": "Factor each vector into how long it is and which way it points.",
+     "choices": [
+      "Quality is set by the eigenvalues of the kernel and diversity by its eigenvectors, which can be re-chosen independently of the original item vectors.",
+      "The determinant is the sum of a quality term over items and a diversity term over pairs, so each can be adjusted by editing its own part of the sum.",
+      "The probability is quality when the set is small and diversity when the set is large, so the sample size decides which dial controls the outcome.",
+      "The determinant factors into the product of squared lengths, a per-item quality term, and the determinant of the cosine matrix, a set-level diversity term."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the episode's split is lengths versus cosine directions, not eigenvalues versus eigenvectors.",
+      "Wrong: it is a product, not a sum.",
+      "Wrong: both factors are always present; size does not switch between them.",
+      "Right: lengths give quality and the cosine matrix gives diversity, so they are separate dials."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The careers example used distance from average as quality and returned Dwight Howard's last season. What went wrong, and what would you change in a DPP for choosing diverse training examples?",
+     "reference_answer": "Length from the average reflects how the data were centered and scaled, so extreme means unusual, not good. The fix was to supply an actual quality score such as value over replacement as the length and keep the stats only for direction. Likewise, use a real quality signal like a reward for examples and an embedding only for direction.",
+     "key_points": [
+      "Distance from average is not quality",
+      "Supply a separate quality score as the length",
+      "Use features only for direction"
+     ],
+     "misconceptions": [
+      "Length is always a sound quality measure because longer vectors are better.",
+      "The problem was in the diversity term, not the quality term."
+     ],
+     "hint": "Ask what the length of a z-score vector actually encodes."
+    }
+   ]
+  },
+  {
+   "idea": "DPPs have built-in repulsion, so similar items rarely co-occur, and the kernel's rank caps how large a sample can be.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean that a DPP repels similar items?",
+     "reference_answer": "The probability that two items both appear is the product of their separate chances minus a squared similarity term. Because that term is never negative, two items are never more likely together than independently, and the more alike they are the less likely together. Exact parallels never co-occur.",
+     "key_points": [
+      "Joint chance is product minus K_ij squared",
+      "Subtracted term grows with similarity",
+      "Exact parallels never co-occur"
+     ],
+     "misconceptions": [
+      "Similar items attract and tend to appear together.",
+      "Repulsion applies only to exactly identical items."
+     ],
+     "hint": "Look at what is subtracted from the product of the two separate inclusion chances.",
+     "choices": [
+      "Two items repel when they are complements and attract when they are redundant, so the process can express both kinds of interaction through its kernel.",
+      "Two items are more likely to appear together the more alike they are, because the kernel rewards clusters of related items in a sample.",
+      "Two items are never more likely to appear together than independently, and the more alike they are, the less likely they co-occur.",
+      "Two items repel only when they are exactly identical, while merely similar items are sampled as if they were independent of each other."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: a DPP can only repel; it cannot express attraction between complements.",
+      "Wrong: similarity increases the subtracted term, lowering co-occurrence.",
+      "Right: the subtracted squared term makes joint inclusion no more likely than independence.",
+      "Wrong: repulsion grows smoothly with similarity, not only at exact duplicates."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can a DPP with a rank-eight kernel never return a set of nine items?",
+     "reference_answer": "Any set of more than eight vectors in eight dimensions is linearly dependent, so its volume and hence its probability are zero. Equivalently, the sample size is a sum of independent coin flips, one per eigenvector, so there are only eight possible heads.",
+     "key_points": [
+      "More than r vectors in r dimensions are dependent",
+      "Dependent sets have zero volume",
+      "Size is a sum of r coin flips"
+     ],
+     "misconceptions": [
+      "The cap is just a sampling-algorithm limit that more compute would remove.",
+      "Large sets are allowed but unlikely."
+     ],
+     "hint": "What is the volume of a set of vectors that are linearly dependent?",
+     "choices": [
+      "Nine vectors in eight dimensions are linearly dependent, so their volume and probability are exactly zero.",
+      "The normalizer det(L plus identity) becomes infinite beyond rank items, which forces the distribution to assign those sets zero weight by convention.",
+      "Nine items are possible but extremely unlikely, because each extra item beyond eight multiplies the probability by a very small repulsion factor.",
+      "The exact sampler is too slow beyond eight items, so the implementation stops there even though the distribution itself would allow larger sets."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: dependence forces zero volume, so the set can never be drawn.",
+      "Wrong: the normalizer is finite; the zero comes from vanishing volume.",
+      "Wrong: the probability is exactly zero, not merely small.",
+      "Wrong: this is a property of the distribution, not a speed limit of the sampler."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "You want diverse batches of 20 rollouts from a DPP built on 12-dimensional embeddings. What goes wrong, and what options would you consider?",
+     "reference_answer": "With a rank of at most twelve, any set of twenty has zero volume, so it can never be sampled. You would need a richer kernel with higher rank, such as more features, or accept smaller sets. A k-DPP fixes the size but cannot exceed the rank cap either.",
+     "key_points": [
+      "Rank caps the set size",
+      "Size 20 has zero probability",
+      "Raise the kernel's rank or reduce the batch"
+     ],
+     "misconceptions": [
+      "A k-DPP can force any size regardless of rank.",
+      "Raising the temperature would let larger sets through."
+     ],
+     "hint": "Compare the batch size with the number of dimensions."
+    }
+   ]
+  },
+  {
+   "idea": "Sharpening a DPP can be done two ways: a quality exponent keeps it a DPP, while a temperature on the whole determinant sharpens diversity too and risks collapse.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does a k-DPP do differently from an ordinary DPP?",
+     "reference_answer": "A k-DPP conditions on the set having exactly k items and renormalizes. It uses the same squared-volume rule but with fixed size. This is what most applications want, such as five results or one batch.",
+     "key_points": [
+      "Conditions on exactly k items",
+      "Same volume rule",
+      "Renormalize"
+     ],
+     "misconceptions": [
+      "A k-DPP uses a different, non-volume-based rule.",
+      "A k-DPP removes repulsion."
+     ],
+     "hint": "The name tells you what is fixed.",
+     "choices": [
+      "It adds a penalty on the set size so that sets close to k items are favored, but sets of any other size remain possible.",
+      "It conditions on the set having exactly k items and renormalizes, keeping the same squared-volume rule.",
+      "It samples k items independently and then discards any that are too similar, so the final set can end up smaller than k.",
+      "It replaces the squared-volume rule with a top-k ranking by vector length, so diversity no longer plays any role in what is picked."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: size is fixed, not softly penalized.",
+      "Right: same volume rule, fixed size, renormalized.",
+      "Wrong: size is exactly k, and the sampling is not independent.",
+      "Wrong: it still uses volume and so still repels."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is the quality exponent a safer sharpening knob than a temperature on the whole determinant?",
+     "reference_answer": "The quality exponent raises only vector lengths, so the kernel is still a valid DPP, sampling stays exact, and picks still spread across directions. A temperature raises the whole determinant, sharpening diversity as well, so the distribution piles onto the single largest-volume set. It is no longer a DPP and needs a chain to sample.",
+     "key_points": [
+      "Exponent changes only quality, stays a DPP",
+      "Temperature sharpens quality and diversity together",
+      "Temperature concentrates on one max-volume set"
+     ],
+     "misconceptions": [
+      "Both knobs are equivalent reparameterizations of the same distribution.",
+      "The temperature keeps sampling exact."
+     ],
+     "hint": "Which factors of the determinant does each knob touch?"
+    },
+    {
+     "level": "stretch",
+     "question": "A practitioner tunes a log-det diversity bonus with an ever-lower temperature to push more spread. Based on the episode, what might happen to the policy, and what evidence would show it?",
+     "reference_answer": "Sharpening the whole determinant concentrates mass on one largest-volume set, the same structural move that collapses policies. A too-hard bonus could bring back the collapse it was meant to prevent. Evidence would be the diversity of rollouts shrinking onto a few repeated sets, compared with a version using the quality exponent.",
+     "key_points": [
+      "Temperature piles mass onto one max-volume set",
+      "Mirrors the sharpening behind collapse",
+      "Compare against a quality-exponent variant"
+     ],
+     "misconceptions": [
+      "Lower temperature always yields more diverse samples.",
+      "Collapse can only come from the quality term."
+     ],
+     "hint": "What does a sharpened distribution concentrate on?"
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

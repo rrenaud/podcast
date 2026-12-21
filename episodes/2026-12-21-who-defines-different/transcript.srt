@@ -1,0 +1,267 @@
+1
+00:00:00,500 --> 00:00:48,054
+[Hal Turing] This episode is AI-generated. It's for people training language models with verifiable rewards who want a bonus for diverse answers, and who need to decide what the bonus should count as different. The question is whether the environment or the training algorithm should make that call. We'll work from four papers: Representation-Based Exploration for Language Models, by Jens Tuyls and colleagues at Princeton and Microsoft Research New York City, 2025. Jointly Reinforcing Diversity and Quality in Language Model Generations, called DARLING, by Tianjian Li and colleagues at Meta FAIR with Carnegie Mellon and Johns Hopkins, 2025. Outcome-based Exploration for LLM Reasoning, by Yuda Song, Julia Kempe and Remi Munos at FAIR at Meta, Carnegie Mellon and NYU, 2025. And RAGEN-2: Reasoning Collapse in Agentic RL, by Zihan Wang and colleagues at Northwestern and elsewhere, 2026. We'll also use our own small toy experiments as a direct test.
+
+2
+00:00:48,404 --> 00:01:06,980
+[Dr. Ada Shannon] Our earlier episode, Collapse Is Structural, and pass@k Cannot See It, covered why RL loses diversity in the first place. The LOO-EigenScore episode covered one bonus that fights it. Today I want to ask something more basic about every such bonus: different according to whom?
+
+3
+00:01:07,330 --> 00:01:26,278
+[Hal Turing] Let me set up the vocabulary first. In GRPO, the model samples a group of responses to one prompt. Each sampled response is a rollout. Each rollout gets scored, and its advantage is how much it beat the group average. If every rollout passes, or every one fails, the advantage is zero and there's no gradient.
+
+4
+00:01:26,628 --> 00:01:53,656
+[Dr. Ada Shannon] And in RLVR, the reward comes from an automatic checker, like a math answer match or a unit test. The checker is indifferent to which correct answer you give. So the model drifts toward whichever correct answer is already most likely. Pass@k, the chance that at least one of k samples is right, can look fine while coverage shrinks. Coverage here means how much of the set of distinct valid solutions the model can still produce.
+
+5
+00:01:54,006 --> 00:01:56,374
+[Hal Turing] So where does the question about who decides come in?
+
+6
+00:01:56,724 --> 00:02:25,238
+[Dr. Ada Shannon] Every diversity reward has two separable parts. The first is a sameness relation, or a feature map: are these two rollouts the same strategy, path, proof shape, or answer? The second is a set-level objective plus credit assignment. That means how you turn the sameness structure into a number for the group, and how you hand it back to individual rollouts. Cluster counts, log-determinant volume, leave-one-out marginal gain, counts over history. Those are all part two.
+
+7
+00:02:25,588 --> 00:02:29,489
+[Hal Turing] So diversity isn't a single number until you've picked a space to measure it in.
+
+8
+00:02:29,839 --> 00:02:45,025
+[Dr. Ada Shannon] Right. Give two people the same pile of solved puzzles. One sorts by final answer, the other by how the solving felt. Both count distinct piles, but they've answered different questions. The counting rule is a separate decision from the sorting rule.
+
+9
+00:02:45,375 --> 00:02:47,326
+[Hal Turing] Is there a menu of sorting rules?
+
+10
+00:02:47,676 --> 00:03:11,407
+[Dr. Ada Shannon] Think of a ladder. At the bottom, raw tokens. Then hidden activations, then embeddings of whole responses, then learned strategy classes, and at the top, environment states, like which path through a graph you actually took. Moving up, you lose generality, because each rung needs more task knowledge. You gain causal meaning, because the sameness is closer to what actually matters.
+
+11
+00:03:11,757 --> 00:03:14,264
+[Hal Turing] Then your thesis is to climb as high as you can.
+
+12
+00:03:14,614 --> 00:03:44,986
+[Dr. Ada Shannon] Yes. The environment should own sameness whenever it can express a meaningful version. The trainer owns the set-level objective, because only the trainer sees the group, the batch and the training history. Outcome-based Exploration is the clean case. In math, the set of distinct final answers is small enough to enumerate, the checker says which answers are equivalent, and the algorithm keeps upper-confidence-bound counts, a bonus that shrinks the more often an answer has been seen for that problem.
+
+13
+00:03:45,336 --> 00:03:48,262
+[Hal Turing] But you said the strongest counterpoint comes from the other direction.
+
+14
+00:03:48,612 --> 00:04:19,541
+[Dr. Ada Shannon] Representation-Based Exploration. In plain math RLVR, the environment only knows whether the final answer matches, while the pretrained model's hidden states know much more. They use an elliptical bonus, a novelty score from linear bandits. Each response is a feature vector, and it scores high when the vectors already chosen cover its direction poorly. It's a relative of the log-determinant idea from the LOO-EigenScore episode, so I won't re-derive it.
+
+15
+00:04:19,891 --> 00:04:22,677
+[Hal Turing] DARLING and RAGEN-2 fit somewhere in there too.
+
+16
+00:04:23,027 --> 00:04:53,492
+[Dr. Ada Shannon] DARLING sits in the middle, with a learned classifier deciding what counts as the same. RAGEN-2 asks a different question: diversity of what, given what? It describes template collapse, where reasoning varies within one input but is effectively the same across inputs. Entropy only measures variety within a prompt. Mutual information between input and reasoning measures whether the reasoning reveals which input produced it. The diversity you want is conditional on the input.
+
+17
+00:04:53,842 --> 00:04:57,278
+[Hal Turing] And the intuition for why you need memory, not just a group bonus?
+
+18
+00:04:57,628 --> 00:05:13,325
+[Dr. Ada Shannon] A group of G samples is nearly blind to any mode rarer than about one in G. If a correct strategy turns up once in a thousand samples, a group of eight almost never contains it, so no within-group bonus can protect it. Only counts over history can.
+
+19
+00:05:13,675 --> 00:05:15,811
+[Hal Turing] Last term. Goodhart.
+
+20
+00:05:16,161 --> 00:05:38,452
+[Dr. Ada Shannon] Optimize a proxy hard enough and it stops tracking the goal. If sameness is hidden-state novelty, paraphrases look novel. If it's environment categories, valid-but-weird answers farm the categories. So you gate the bonus on correctness, and you multiply it with quality instead of adding it. A rollout then earns nothing for novelty unless it's right.
+
+21
+00:05:38,802 --> 00:05:45,954
+[Hal Turing] Let's start with the cleanest case of the split. Outcome-based exploration. What does the trainer do beyond what the checker gives it?
+
+22
+00:05:46,304 --> 00:06:12,310
+[Dr. Ada Shannon] The checker is the sameness relation. The trainer then counts how often each answer has been seen for each problem across all of training, and rare answers get a bigger bonus. The environment defines, the algorithm computes. Their motivation is that diversity loss isn't only a test-time problem. Collapse on solved problems bleeds into unsolved ones, so the model has fewer distinct answers even where it never succeeded.
+
+23
+00:06:12,660 --> 00:06:13,961
+[Hal Turing] So the counts fix it?
+
+24
+00:06:14,311 --> 00:06:37,716
+[Dr. Ada Shannon] Not the naive version. The plain count bonus improved training-time exploration but mostly didn't carry over to test performance. It took refinements that use both positive and negative outcomes, plus a batch variant that penalizes repetition among recent samples. So the algorithm half still takes real design work, even when the environment hands you a clean equivalence.
+
+25
+00:06:38,066 --> 00:06:42,478
+[Hal Turing] The obvious limit is that two different reasoning paths to the same answer count as one.
+
+26
+00:06:42,828 --> 00:07:08,138
+[Dr. Ada Shannon] Yes. Answer-level sameness is blind to the path. That's where the counterpoint comes in. Representation-based exploration takes mean-pooled hidden states, scores each response with the elliptical bonus, and selects greedily so each new response is the least covered by the ones already chosen. They validate it first at inference time, picking a diverse subset from a large pool, and then move it into post-training.
+
+27
+00:07:08,488 --> 00:07:10,206
+[Hal Turing] And it works at real scale?
+
+28
+00:07:10,556 --> 00:07:41,253
+[Dr. Ada Shannon] On the hardest math benchmark, the post-trained model reached the pass rate that plain GRPO needed about three times as many samples for. It also avoids the usual drop below the base model at large k. The caveat: at small k on that benchmark it was slightly behind an unlikeliness baseline, and it wasn't compared against an answer-level count bonus on the same tasks. So it shows the model's states carry usable information. It doesn't show they beat a good environment-defined relation.
+
+29
+00:07:41,603 --> 00:07:43,600
+[Hal Turing] DARLING seems to sit between those.
+
+30
+00:07:43,950 --> 00:08:13,300
+[Dr. Ada Shannon] A learned classifier partitions rollouts into semantic equivalence classes. A response's diversity is the share of other responses that are distinct from it, and the reward is quality times that normalized diversity. They multiply rather than add, because the two scales differ and a sum lets one swamp the other. The paper has an ablation on fusion methods, but we'll only claim the reasoning the text gives. The partition is learned, so it isn't the environment's and it isn't raw model geometry.
+
+31
+00:08:13,650 --> 00:08:14,811
+[Hal Turing] And RAGEN-2?
+
+32
+00:08:15,161 --> 00:08:34,062
+[Dr. Ada Shannon] In multi-turn agent RL, entropy can look healthy while the reasoning turns into boilerplate that would fit any input. To catch it, they measure mutual information by scoring each reasoning chain under every prompt in the batch. Under collapse, retrieving the right prompt falls to chance, one over the number of prompts.
+
+33
+00:08:34,412 --> 00:08:35,434
+[Hal Turing] Why does it happen?
+
+34
+00:08:35,784 --> 00:09:00,583
+[Dr. Ada Shannon] Their account is signal-to-noise. When reward barely varies within a prompt, the task gradient is weak and regularization terms dominate. So they filter toward prompts with high reward variance. Mutual information correlated with final performance and entropy didn't. That's a correlation across runs, not proof that raising it causes gains. And it's a diagnostic and filter, not a reward.
+
+35
+00:09:00,933 --> 00:09:04,834
+[Hal Turing] Now our own toy runs. What's the setup, in plain words?
+
+36
+00:09:05,184 --> 00:09:32,351
+[Dr. Ada Shannon] Tiny models on tasks where the full solution set can be enumerated, so diversity is counted exactly. Plain GRPO collapses it. On 3-SAT, coverage went from about nine in ten solutions to about one in ten. All-correct groups grew from roughly a quarter to nearly nine in ten. Those groups have zero advantage, so a bonus that only rescales advantages does nothing. It has to change the rewards.
+
+37
+00:09:32,701 --> 00:09:35,023
+[Hal Turing] And who won, environment or algorithm?
+
+38
+00:09:35,373 --> 00:09:58,871
+[Dr. Ada Shannon] Mostly a draw. The hand-built overlap bonus, environment-defined, and the domain-agnostic LOO-EigenScore performed about the same, whether the embeddings came from frozen base states, current policy states, or gradients. Soft and hard Q-learning kept diversity but lost a lot of pass@1. And a tuned KL penalty was a serious baseline.
+
+39
+00:09:59,221 --> 00:10:06,048
+[Hal Turing] The gradient result puzzled me. Gradients worked inside the leave-one-out bonus, but distance to the group mean failed.
+
+40
+00:10:06,398 --> 00:10:28,039
+[Dr. Ada Shannon] Leave-one-out asks whether there's a copy of me in the group. A duplicate scores zero whatever else is present. Distance to the mean asks whether I'm far from the average. That's a fact about the optimizer's geometry. It doesn't tell you whether two rollouts are the same strategy. Gradient diversity serves the optimizer, not coverage.
+
+41
+00:10:28,389 --> 00:10:34,241
+[Hal Turing] And the memory side? If rare modes need history, did the count bonus over exact solutions help?
+
+42
+00:10:34,591 --> 00:10:46,572
+[Dr. Ada Shannon] It helped, but it gave less than half the gain of the best in-group bonuses on the strong graph base. So memory mattered less than the rare-mode argument predicts. We don't know why from these runs.
+
+43
+00:10:46,922 --> 00:10:57,139
+[Hal Turing] Let me push on the toy result, since it's the part that's ours. The environment's overlap measure and the generic embedding bonus came out about the same. Is that a real answer to who defines sameness?
+
+44
+00:10:57,489 --> 00:11:20,987
+[Dr. Ada Shannon] It's an answer for that testbed, and I'd hold it loosely. The graph model is tiny and has essentially memorized a graph of a couple hundred nodes. Its hidden states are probably close to a bag of the nodes on the path. If so, embedding distance tracks edge overlap by construction, and the match with the hand-built rule isn't a discovery. The embedding is just reading token identity.
+
+45
+00:11:21,337 --> 00:11:25,703
+[Hal Turing] Whereas in long chain-of-thought text, token identity is the wrong thing to read.
+
+46
+00:11:26,053 --> 00:12:02,369
+[Dr. Ada Shannon] Right. Two traces can share almost no words and make the same key move. Two other traces can share nearly every word and differ in the one step that matters. What would settle it is a head-to-head at LLM scale, on a task with enumerable strategies. You'd compare an environment-defined sameness rule against a representation bonus on the same model. Nobody has run that. The representation-exploration paper shows hidden states help in real math, but it doesn't compare against a strategy-level environment rule. And our toy runs never ran the elliptical bonus directly.
+
+47
+00:12:02,719 --> 00:12:08,152
+[Hal Turing] What about the rankings? The bonuses were roughly tied, and a tuned KL penalty held its own.
+
+48
+00:12:08,502 --> 00:12:47,512
+[Dr. Ada Shannon] Those are the most fragile claims. Three seeds means rough error bars. There are many methods, tasks and metrics, so some differences will appear by chance, in either direction. The strong graph base is near ceiling. And the main diversity metric on graphs is close to what the novelty bonus optimizes, so part of its advantage may be matching its own yardstick. The coverage metric is exact, which helps. But the bonuses added coverage on graphs and 10-queens and little on the other tasks. We don't have a diagnostic that predicts which case you're in, so the practical advice shrinks to 'try KL first'.
+
+49
+00:12:47,862 --> 00:12:50,834
+[Hal Turing] And KL's costs grow with model size.
+
+50
+00:12:51,184 --> 00:13:11,153
+[Dr. Ada Shannon] Plausibly, yes. Also, bonuses slow collapse. They don't stop it. The best method kept only a fraction of base coverage after a short run. Whether the ordering survives ten times longer training, or everything just collapses at different speeds, is unknown. Beating plain GRPO is a low bar.
+
+51
+00:13:11,503 --> 00:13:22,091
+[Hal Turing] There's also the all-correct groups point. Real pipelines, like DAPO from Qiying Yu and colleagues in 2025, use dynamic sampling that throws those groups away.
+
+52
+00:13:22,441 --> 00:13:48,912
+[Dr. Ada Shannon] That's a real tension. Our argument was that a bonus must change rewards because rescaling advantages gives nothing on all-correct groups. But if the trainer filters those groups out, the bonus has nothing to act on there, and the interaction with filtering is untested. RAGEN-2's filter by reward variance has the same flavor. It keeps the groups that carry signal, which may be exactly the groups where diversity is least needed.
+
+53
+00:13:49,262 --> 00:13:54,974
+[Hal Turing] Then Goodhart in practice. Gating and multiplying are the fix, but do they cover the real failure?
+
+54
+00:13:55,324 --> 00:14:31,129
+[Dr. Ada Shannon] Mostly, with a hole. Gating stops a wrong answer from earning novelty. It doesn't stop a correct answer padded with detours, or reworded, from earning it. In long chain-of-thought, 'different' includes verbosity and formatting, which are cheaper than a new strategy. Our toy tasks barely allow padding, so they can't show this. The Slay the Spire puzzles handle it by counting only minimal wins, which is the environment defining sameness. That's an example of the environment doing its job, and it also shows the cost: the canonical form encodes a judgment about what matters.
+
+55
+00:14:31,479 --> 00:14:36,402
+[Hal Turing] One more blind spot: what the diverse samples are for. Voting, distillation.
+
+56
+00:14:36,752 --> 00:14:57,418
+[Dr. Ada Shannon] Right, and it's unmeasured. A method that spreads mass across solutions at a large pass@1 cost can be worse if you ship one sample or a majority vote. Also, preserving base modes preserves base errors. With a noisy verifier you'd preserve wrong-but-accepted modes too. Every setting here has an exact checker.
+
+57
+00:14:57,768 --> 00:15:00,368
+[Hal Turing] So what does a practitioner do on Monday?
+
+58
+00:15:00,718 --> 00:15:30,301
+[Dr. Ada Shannon] Split the work as we argued. The environment supplies the correctness mask and whatever semantic projection it can honestly express: answer equivalence, canonical minimal forms, strategy labels where they exist. The trainer supplies coverage geometry, memory across batches, and diagnostics. Use a diagnostic that conditions on the input, like mutual information, not entropy alone. And run a tuned KL baseline before believing any bonus.
+
+59
+00:15:30,651 --> 00:15:32,648
+[Hal Turing] Where does the research go from here?
+
+60
+00:15:32,998 --> 00:16:06,202
+[Dr. Ada Shannon] Four things. First, the head-to-head I described, at LLM scale. Second, checking whether hidden-state or gradient geometry still tracks strategy identity in long reasoning. A cheap ablation is the same leave-one-out structure on random projections or bags of tokens. Third, combining an environment's equivalence classes with trainer-side memory, which is where outcome-based exploration points. Fourth, tracking input-conditional diversity during training, so you see template collapse before it's baked in.
+
+61
+00:16:06,552 --> 00:16:25,407
+[Hal Turing] Quick summary. A diversity reward needs a sameness rule and a set-level objective, and those are separate decisions. The environment should own sameness when it can say something meaningful, and the trainer owns the objective. In our tiny tests, environment sameness and generic model states performed about the same, but that's a small-scale result.
+
+62
+00:16:25,757 --> 00:16:30,772
+[Hal Turing] Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+63
+00:16:31,122 --> 00:16:37,763
+[Dr. Ada Shannon] First question. Why should the environment own the sameness rule, while the trainer owns the set-level objective?
+
+64
+00:16:38,113 --> 00:16:43,500
+[Hal Turing] Next. Why can't a within-group bonus protect a rare correct strategy, and what can?
+
+65
+00:16:43,850 --> 00:16:51,188
+[Dr. Ada Shannon] Last one. Why does mutual information between input and reasoning catch template collapse when entropy doesn't?
+
+66
+00:16:51,538 --> 00:17:01,104
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+67
+00:17:01,454 --> 00:17:03,544
+[Hal Turing] Thanks for listening, everyone. See you next time.

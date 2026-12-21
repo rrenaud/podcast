@@ -1,0 +1,165 @@
+Hal Turing: This episode is AI-generated. Today's material is a set of background notes called "Every diversity method on the toy RLVR environments," from the diversity-rl-toy-envs repository. It's by Rob Neuhaus, no institution given, dated 2026. These are the series' own small experiments, a scoreboard of every diversity fix we tried for reinforcement learning with verifiable rewards.
+
+Dr. Ada Shannon: The headline is that plain GRPO can lose most of what a model knows while its usual score barely moves. And the strongest competitor to all the clever fixes turned out to be a tuned KL penalty, which is about as boring as a baseline gets.
+
+Hal Turing: First, the scope. These are tiny transformers, three seeds per setting. That's not an LLM-scale result, and it stays in the frame for the whole episode.
+
+Dr. Ada Shannon: A lab bench, not a verdict. The notes build on a few papers. "Rewarding the Unlikely: Lifting GRPO Beyond Distribution Sharpening," by He, Fried and Welleck, 2025. A historical-count bonus from Song, Kempe and Munos. "INSIDE: LLMs' Internal States Retain the Power of Hallucination Detection," by Chen and colleagues, 2024, where the eigen score comes from. And Yue and colleagues, "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?" from 2025, which argued that RL with checkable rewards narrows the model at large sample counts.
+
+Hal Turing: Let's define terms. RLVR is RL against a checker, so the reward is just right or wrong. GRPO is the usual optimizer.
+
+Dr. Ada Shannon: GRPO samples a group of answers for one prompt and scores each against the group average. No value network. The consequence: if every answer in the group is right, or every one is wrong, each matches the average. The advantage is zero, and so is the gradient.
+
+Hal Turing: So the group teaches nothing.
+
+Dr. Ada Shannon: Nothing. And nothing in the objective asks for several different correct answers. Probability flows toward whatever gets sampled and rewarded, so the model sharpens onto the correct modes it finds easily.
+
+Hal Turing: And the usual score for this is pass@k, the chance that at least one of k samples is correct.
+
+Dr. Ada Shannon: Right, and it saturates. Once the model hits a correct answer with moderate probability, pass@k is near one whether it knows one solution or a thousand. In real tasks you can't list all the solutions, so you can't see what's missing.
+
+Hal Turing: Which is why the toy environments exist.
+
+Dr. Ada Shannon: Every task has a solution set small enough to enumerate. Graph path-finding on a memorized random graph, where a solution is a path. 3-SAT, subset sum, Latin squares, 10-queens. And Slay the Spire combat puzzles, where you must kill the enemy in one turn. There the canonical solution is a minimal win, meaning no single play can be dropped. Padded wins still get rewarded, but they don't count as new solutions.
+
+Hal Turing: So you can compute coverage exactly.
+
+Dr. Ada Shannon: Coverage is the fraction of the full solution set the model can actually produce. Pass@k asks whether you find any answer. Coverage asks how many of the answers you still know.
+
+Hal Turing: Show me the gap.
+
+Dr. Ada Shannon: On the strong graph base, pass@128 stays near 0.98, while the number of distinct correct paths falls by about fifteen percent. The metric can't see it. On 3-SAT it's starker. The base model covers nearly all the solutions, and after plain GRPO it covers about one in ten.
+
+Hal Turing: Is the graph case partly a ceiling effect? If pass@128 is already at 0.98, there's not much room to move.
+
+Dr. Ada Shannon: Fair, and the notes say so too. But 3-SAT isn't a ceiling story. Coverage collapses there while the model is still solving problems.
+
+Hal Turing: Think of a student who learns one proof per theorem.
+
+Dr. Ada Shannon: Every exam question is answered correctly, so the score is perfect. Ask for a second, different proof and there isn't one.
+
+Hal Turing: You said all-correct groups give zero gradient. Does that get worse over training?
+
+Dr. Ada Shannon: Much worse. As the policy sharpens, the share of groups where every rollout is correct climbs from about a quarter to almost nine in ten. So most of the damage happens exactly where GRPO has no signal. That's what the earlier episode, "Learning From All-Pass and All-Fail Prompts in RLVR," was circling.
+
+Hal Turing: So a diversity bonus that rescales the advantage...
+
+Dr. Ada Shannon: Multiplies zero by something. It does nothing. A useful bonus has to change the rewards themselves, so a group of identical answers stops looking identical.
+
+Hal Turing: You mentioned weak and strong bases. What are those?
+
+Dr. Ada Shannon: The notes train from several supervised base models. Weak ones solve a modest share of problems, and the strong graph base solves most of them. That lets us ask whether a fix only helps from one starting point. The question for the episode is which fix preserves coverage, and whether any of them beats a tuned KL penalty toward the base model. Beating untreated GRPO is easy, because it's a weak opponent.
+
+Hal Turing: Then let's start with the method that has the most hand-built knowledge in it. The novelty bonus. What does it reward?
+
+Dr. Ada Shannon: Each correct rollout gets a bonus of one minus its average overlap with the other correct rollouts in its group. On graphs, overlap is the Jaccard overlap of edges, so two paths sharing most of their edges count as nearly the same. The environment decides what "same" means. It should help because it pays for being different inside the group, even when every answer is right. It worked, and it's the reference the others get measured against.
+
+Hal Turing: Then the eigen family. Same job, but nobody writes the overlap function.
+
+Dr. Ada Shannon: Right. LOO-EigenScore embeds each correct rollout and asks how far it sticks out of the span of the others. The score is a marginal log-determinant, and an exact duplicate scores zero. The embeddings come from three places: the frozen base model's hidden states, the current policy's hidden states, or the unit-normalized gradient of the output head. In INSIDE this score detected hallucination. Here it's a reward.
+
+Hal Turing: And what happened?
+
+Dr. Ada Shannon: All three sources performed about the same, and about the same as the novelty bonus. On the weak graph base they raised coverage and pass@8 at matched accuracy, with no pass@1 cost. Gradients combined with the fake reward, which I'll get to, was the top method on the strong graph base. So the generic geometry matched the environment's own judgement.
+
+Hal Turing: That's the part I'd have bet against. Gradients of one layer know what a path is?
+
+Dr. Ada Shannon: They don't need to. Different solutions push the output head in different directions, and that's enough to tell a duplicate from a distinct answer. The notes do warn that these tiny models may be easier to read than an LLM's. We'll come back to that.
+
+Hal Turing: Next, the one from He, Fried and Welleck. Unlikeliness.
+
+Dr. Ada Shannon: It has no embeddings at all. Rank the correct rollouts by log-probability, scale down the reward of the most likely ones, and rare correct answers win relatively more. It never asks whether two answers are similar, only how probable the model already finds this one. On 3-SAT it reached coverage of 0.34 where plain GRPO had 0.09. That's more than triple.
+
+Hal Turing: So the cheapest method matches the fancy machinery?
+
+Dr. Ada Shannon: On most tasks it matched the best eigen variant, and on 3-SAT it beat them. It was also among the most consistent winners on the Slay the Spire puzzles, alongside the gradient eigen bonus, at a small pass@1 cost. If probability is a decent proxy for sameness, you don't need geometry. Where it isn't, the eigen methods might earn their keep, and these tasks don't test that.
+
+Hal Turing: Now the fake reward, for the all-correct groups.
+
+Dr. Ada Shannon: This one goes straight at the zero-gradient problem. In an all-correct group, give each rollout a positive advantage proportional to how far its gradient sits from the group's mean gradient. Subtracting one rollout's gradient from the mean is exactly what you'd get by pretending that rollout was wrong. It works, but it's the weakest and noisiest of the group, and sometimes no better than GRPO.
+
+Hal Turing: Distance from the group mean is also the thing that fails later, isn't it?
+
+Dr. Ada Shannon: Yes, and I'll tie those together in a moment. First KL to base.
+
+Hal Turing: Go ahead.
+
+Dr. Ada Shannon: Plain GRPO plus a penalty for drifting from the supervised base, coefficient tuned per base. It's the boring fix. More KL buys coverage and costs pass@1, so it traces a curve. It kept turning up as the thing to beat.
+
+Hal Turing: Then historical counts.
+
+Dr. Ada Shannon: A bonus of a constant over the square root of one plus the number of times this exact solution has been seen for this problem. It gives the method memory across batches, so a solution it keeps finding earns less and less. The gain was less than half of the best bonuses on the strong graph base, with a small pass@1 cost.
+
+Hal Turing: And soft and hard Q-learning?
+
+Dr. Ada Shannon: Treat the output logits as Q-values and regress them toward reward plus the next step's max, with a process reward. Hard Q uses the max, soft Q a soft max. They keep diversity, but they're a different training objective, and the price was steep: on the strong graph base, pass@1 dropped by double digits for both. With only a final-answer reward on the tiny puzzles, soft Q collapsed to zero.
+
+Hal Turing: Okay, the failures. Gradient distance.
+
+Dr. Ada Shannon: Score each rollout by the cosine distance of its gradient to the leave-one-out mean gradient, and use that as a weight or a bonus. The effect was roughly zero. These are the same gradients that work inside LOO-EigenScore.
+
+Hal Turing: So the signal isn't the problem. The question is.
+
+Dr. Ada Shannon: Exactly. The log-determinant asks whether there's a copy of me in the group. A duplicate scores zero whatever else is present, and every answer distinct from the rest gets credit. Distance from the mean asks whether I'm far from the average. An outlier scores high even with a twin beside it, and a perfectly distinct answer near the centre scores low. I'd also guess that eight samples don't give a stable mean to be far from, but that's my read, not something the notes tested.
+
+Hal Turing: Does that explain why the fake reward is the weak one?
+
+Dr. Ada Shannon: It's consistent with it, since it uses the same distance-from-mean idea. But the notes don't isolate the cause.
+
+Hal Turing: PKPO and NSR?
+
+Dr. Ada Shannon: PKPO is a reward transform meant to optimize pass@k directly for binary rewards. It had a small positive effect at best. NSR, also called W-REINFORCE, gives a positive weight for correct answers and minus one for wrong answers, with no baseline. It diverged. The notes don't say how hard each was tuned, so I'd call these failures at this scale and with these settings.
+
+Hal Turing: One last pattern. Does any of this depend on the base?
+
+Dr. Ada Shannon: It does. On weak bases the bonuses raised pass@k itself, because they found correct answers the base was missing. On the strong base, they mostly preserved what was already there.
+
+Hal Turing: Now the baseline you said matters most: a tuned KL penalty toward the base model. Why is that the opponent, and not plain GRPO?
+
+Dr. Ada Shannon: Because KL trades accuracy for coverage along a curve. More KL gives more coverage and lower pass@1. So a bonus has to be judged by whether it sits above that curve at the same pass@1.
+
+Hal Turing: And does it?
+
+Dr. Ada Shannon: It depends on the task. On graphs the bonuses add a modest but real amount of coverage beyond the KL frontier at matched pass@1, somewhere between a twentieth and a tenth of the solution set. On 10-queens it's about a tenth. On Latin squares, subset sum and the Slay the Spire puzzles, they add little. On the Slay the Spire puzzles, tuned KL alone matched or beat every bonus on coverage, though it paid more in pass@1.
+
+Hal Turing: So beating GRPO is easy, and beating tuned KL is task-dependent.
+
+Dr. Ada Shannon: Yes. And even the winners only slow collapse. The best method keeps between a third and two-thirds of the base model's coverage on the tiny puzzles. The notes don't show a longer run, so I can't say whether the curves flatten or just bend more slowly.
+
+Hal Turing: Then let's push on external validity. Why should a log-det over eight samples from a tiny transformer say anything about a big reasoning model?
+
+Dr. Ada Shannon: Maybe it shouldn't. The notes themselves say these representations may be easier to read than an LLM's. In a long chain of thought, hidden states are dominated by surface variation: phrasing, formatting, filler. Two traces with the same underlying solution can look far apart in embedding space. And the toy tasks have short outputs, so diversity of final answer and diversity of reasoning are the same thing. In real RLVR they usually aren't.
+
+Hal Turing: What would a bridge experiment look like?
+
+Dr. Ada Shannon: Take a pretrained LLM and a small enumerable task, say 3-SAT with few variables or subset sum. Run the same arms, including a tuned KL frontier, and count exact coverage. That would tell you whether the generic geometry survives contact with a real model.
+
+Hal Turing: There's a second worry about the eigen score. It started as a detector.
+
+Dr. Ada Shannon: Right. In INSIDE it measured how much sampled answers disagree. Once it's a reward, the policy can inflate embedding volume without producing new solutions. Junk tokens that move hidden states would score as novel. The toy tasks have exact checkers and canonical answers, so that failure may not show up here. It wasn't tested, and I'd expect it to matter with a leaky verifier.
+
+Hal Turing: The statistics also deserve a flag. Three seeds.
+
+Dr. Ada Shannon: A win threshold of three standard errors sounds strict, but with three seeds that's about two degrees of freedom, and the t-distribution is very heavy-tailed there. It's a weaker bar than it sounds. So "the domain-agnostic signals matched the hand-built one" means no difference was detected. It isn't demonstrated equivalence. Don't read the ranking among the top methods, eigen variants versus unlikeliness, as settled. Also, distinct paths is close to what the novelty bonus optimizes directly. Coverage and KL from uniform are exact, so those are the fairer yardsticks.
+
+Hal Turing: Does the collapse here mirror the Yue result, or just coexist with it?
+
+Dr. Ada Shannon: Coexist, as far as these experiments show. They reproduce the symptom, narrower coverage under RL, with exact counting. They don't show the same mechanism operates in LLMs.
+
+Hal Turing: What's missing beyond that?
+
+Dr. Ada Shannon: Stacking, for one. Does a bonus plus tuned KL beat KL alone? The notes don't report it. And nobody tests whether preserved diversity actually helps afterwards, say in a second RL round or in search at inference. That's the main reason to care, and it's unmeasured.
+
+Hal Turing: Let me close it out. On small enumerable tasks, plain GRPO loses most of what the model knew while pass@k barely moves. Several diversity signals slow that collapse, and a tuned KL is a strong baseline. The boundary is tiny models, three seeds, and collapse that is slowed, not stopped.
+
+Hal Turing: Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time.
+
+Dr. Ada Shannon: First one. Why can plain GRPO lose most of what the model knew while pass@k barely moves?
+
+Hal Turing: Second. Why must a diversity bonus change the rewards, instead of rescaling the advantage?
+
+Dr. Ada Shannon: Last one. Why is a tuned KL penalty the right opponent for a diversity bonus, instead of plain GRPO?
+
+Hal Turing: We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+Hal Turing: Thanks for listening.

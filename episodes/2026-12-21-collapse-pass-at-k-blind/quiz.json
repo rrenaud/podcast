@@ -1,0 +1,321 @@
+{
+ "title": "What pass@k cannot see: diversity collapse in RL with verifiable rewards",
+ "ideas": [
+  {
+   "idea": "pass@k depends only on the per-sample success probability, so it cannot tell a model with one repeated correct solution from a model with many.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does pass@k measure for a single problem?",
+     "reference_answer": "pass@k is the chance that at least one of k sampled attempts is correct. If one sample succeeds with probability p, it equals one minus (one minus p) to the k.",
+     "key_points": [
+      "At least one of k samples is correct",
+      "Computed from the single-sample success probability p"
+     ],
+     "misconceptions": [
+      "It counts how many different correct solutions appear in k samples. It doesn't; it only asks whether any one is correct.",
+      "It is the average correctness of all k samples. That is closer to pass@1."
+     ],
+     "hint": "Think about the question 'did anything correct show up at all?'",
+     "choices": [
+      "The probability that all k sampled attempts are correct, which rewards models that are reliably right on every try",
+      "The average fraction of the k sampled attempts that are correct, which is just pass@1 repeated",
+      "The number of distinct correct solutions found among the k sampled attempts for the problem",
+      "The probability that at least one of k sampled attempts is correct"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: that describes requiring every sample to be correct, not at least one.",
+      "Wrong: the average per-sample correctness is pass@1; pass@k asks about at least one success.",
+      "Wrong: pass@k never counts distinct solutions, which is exactly its blind spot.",
+      "Right: it asks whether at least one sample succeeds."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why do a model that repeats one proof and a model that has three different proofs look identical under pass@k?",
+     "reference_answer": "The pass@k formula contains only the single-sample success probability p. Both models succeed sixty percent of the time, so they get the same value at every k. The formula never asks whether the successes were the same answer or different ones.",
+     "key_points": [
+      "Formula depends only on p",
+      "Equal p gives equal pass@k at every k",
+      "It ignores whether successes are distinct"
+     ],
+     "misconceptions": [
+      "The metric is just noisy and needs more samples. The blindness is structural, so more samples won't help.",
+      "Large k eventually exposes the diversity. At every k the values are still identical."
+     ],
+     "hint": "Look at what quantities appear in the formula.",
+     "choices": [
+      "With enough samples the repeated proof and the three proofs converge to the same score, though at small k they would differ",
+      "The metric is noisy, so the difference between the two models is real but is swamped by sampling variance",
+      "The metric clusters answers by wording before scoring, and the three proofs happen to cluster together as one approach",
+      "The formula contains only the per-sample success probability, so equal success rates give equal scores at every k"
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: they are identical at every k, not only for large k.",
+      "Wrong: the issue is structural blindness, not noise.",
+      "Wrong: pass@k does no clustering of any kind.",
+      "Right: p alone determines pass@k, so the metric is structurally blind."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "You compare two RL runs and their pass@32 is the same. What would you compute next to decide whether one collapsed, and why?",
+     "reference_answer": "Look inside the correct set: count distinct correct solutions, cluster them by approach, or compute an effective number of modes among correct answers. Also compare against the starting checkpoint. Equal pass@32 can hide very different variety, and these measures are proposed as complements, not validated replacements.",
+     "key_points": [
+      "Count or cluster distinct correct solutions",
+      "Equal pass@k can hide different variety",
+      "Compare against the starting checkpoint",
+      "Diversity metrics are complements, not validated replacements"
+     ],
+     "misconceptions": [
+      "Raise k further. The formula stays blind at any k.",
+      "Just report pass@1. That measures precision, not variety."
+     ],
+     "hint": "The missing information lives inside the set of correct answers."
+    }
+   ]
+  },
+  {
+   "idea": "RL post-training sharpens the model, concentrating mass on few correct solutions, and this shows up in diversity measures while pass@k at moderate k stays flat.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is diversity collapse (sharpening) after RL post-training?",
+     "reference_answer": "After RL, probability piles onto one or a few correct solutions, and the other correct solutions lose probability mass. The model still solves problems but through a narrower set of answers.",
+     "key_points": [
+      "Probability concentrates on a few correct solutions",
+      "Other correct solutions lose mass"
+     ],
+     "misconceptions": [
+      "The model becomes less accurate. Collapse is about variety among correct answers, not correctness.",
+      "The model forgets how to solve problems entirely."
+     ],
+     "hint": "It's about what happens among the correct answers.",
+     "choices": [
+      "Probability piles onto a few correct solutions while other correct ones lose mass",
+      "The model's accuracy falls because RL pushes it toward wrong answers that the verifier fails to catch",
+      "The model starts producing longer and more elaborate solutions as the reward pressure increases during training",
+      "The model forgets the problem types it never saw during RL and fails only on out-of-domain prompts"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: mass concentrates on a few correct solutions.",
+      "Wrong: collapse concerns variety among correct answers, not a loss of correctness.",
+      "Wrong: length isn't what collapse means; the episode even checked that length didn't explain the gap.",
+      "Wrong: collapse is about narrowing within the correct set, not failing on unseen domains."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "In the measurement study, how could GRPO and rejection-sampling fine-tuning look the same at pass@8 and pass@32 yet differ in every seed on diversity?",
+     "reference_answer": "Token entropy, distinct answers and answer entropy rose a little under rejection sampling and fell under GRPO, with no overlap. Pass@k at larger k depends only on success probability, and by eight attempts the two arms were indistinguishable. Only pass@1, a precision measure, separated them.",
+     "key_points": [
+      "Diversity measures moved in opposite directions",
+      "pass@k at larger k only reflects success probability",
+      "Only pass@1 separated the arms"
+     ],
+     "misconceptions": [
+      "The diversity differences were just wording changes. Matched checks showed the gap survived controlling for length and completion count.",
+      "GRPO was strictly worse at accuracy. It was ahead at pass@1."
+     ],
+     "hint": "What does pass@8 ignore that the other instruments see?",
+     "choices": [
+      "The diversity gaps were largely artifacts of wording changes between the two arms; once completion length and the number of completions per prompt were matched, the entropy differences shrank to within seed noise, so pass@k equality reflects equal diversity after all.",
+      "Pass@k at larger k depends only on whether any of k attempts succeeds, so the two arms matched there; the diversity measures (token entropy, distinct answers, answer entropy) separated them in every seed, and only pass@1, a precision measure, told them apart on accuracy.",
+      "Pass@8 and pass@32 are computed from the same pool of sampled completions as the diversity metrics, so equal pass@k forces equal entropy on average; the observed gaps across seeds therefore came from differences in decoding temperature between the two arms rather than from training.",
+      "GRPO was strictly worse than rejection sampling on accuracy at every k, but the deficit shrank as k grew until it fell below measurement noise at pass@8 and pass@32, while diversity metrics stayed separated because they are computed on single samples."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: matched checks showed the diversity gap survived controlling for length and completion count, so it was not a wording artifact.",
+      "Right: at larger k pass@k tracks success probability and saturates, hiding the arms' difference in spread, while the diversity metrics separated in every seed and only pass@1 distinguished accuracy.",
+      "Wrong: equal pass@k does not force equal entropy, since pass@k at large k ignores how probability mass is spread, and the gap was attributed to training (entropy rose under rejection sampling and fell under GRPO), not to decoding temperature.",
+      "Wrong: GRPO was not worse on accuracy; it was ahead at pass@1, and the arms only converged at larger k."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "A team reports that their GRPO run beats a rejection-sampling run on hard math problems. What would you check before concluding GRPO improved the model?",
+     "reference_answer": "Compare both against the untrained starting checkpoint, since on hard problems GRPO's edge was mostly losing less rather than gaining. Also report a diversity-aware measure next to accuracy and match accuracy before comparing diversity. Comparing two trained arms alone can flatter one of them.",
+     "key_points": [
+      "Compare to the starting checkpoint",
+      "GRPO's edge may be a smaller loss",
+      "Report diversity next to accuracy"
+     ],
+     "misconceptions": [
+      "Beating another trained arm proves improvement. Both may have fallen below the start.",
+      "Higher pass@1 is enough evidence of better reasoning."
+     ],
+     "hint": "Where did the untrained model stand on the hard problems?"
+    }
+   ]
+  },
+  {
+   "idea": "RL on verifiable rewards behaves like minimizing reverse KL to the filtered base, which is mode-seeking; the alpha-divergence family dials between that and rejection sampling's mass-covering behavior.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the filtered base that RL is said to target?",
+     "reference_answer": "It is the base model with the wrong answers removed, keeping the correct ones in their original proportions. RL on verifiable rewards behaves like minimizing reverse KL to this target.",
+     "key_points": [
+      "Base model with wrong answers removed",
+      "Correct answers keep original proportions"
+     ],
+     "misconceptions": [
+      "It is a model trained only on the single best solution. It keeps the base's proportions.",
+      "It is the RL-trained model itself."
+     ],
+     "hint": "Think of the base model's distribution restricted to correct answers.",
+     "choices": [
+      "A uniform distribution over every correct solution, regardless of how likely the base model found each one",
+      "The base model fine-tuned on only the single most likely correct solution for each problem it is asked",
+      "The base model with wrong answers removed and the correct ones kept in their original proportions",
+      "The RL-trained model after its probabilities have been renormalized to reward the most probable correct answers"
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: proportions follow the base's likelihoods, not a uniform spread.",
+      "Wrong: it keeps all correct answers in their base proportions, not just one.",
+      "Right: it is the base filtered to correct answers, proportions preserved.",
+      "Wrong: the filtered base is the target, not the trained model."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does minimizing reverse KL lead RL to drop some correct solutions, while rejection sampling tends to keep them?",
+     "reference_answer": "Reverse KL punishes putting mass where the target has none but tolerates leaving a correct mode unlit, so it settles on the tallest hill. Forward KL, which rejection sampling approximates, punishes missing any mode, so it spreads over all of them. The alpha-divergence family slides between the two.",
+     "key_points": [
+      "Reverse KL is mode-seeking",
+      "Tolerates ignoring some correct modes",
+      "Rejection sampling is mass-covering",
+      "Alpha family interpolates"
+     ],
+     "misconceptions": [
+      "Reverse KL penalizes missing modes. That is forward KL.",
+      "RL drops solutions because they are wrong. They were correct."
+     ],
+     "hint": "Recall the flashlight and the bright hills.",
+     "choices": [
+      "Reverse KL punishes missing any mode of the target, so RL concentrates on the highest-reward mode to avoid the penalty. Forward KL, which rejection sampling approximates, tolerates leaving modes unlit and so keeps them only by chance.",
+      "Reverse KL punishes putting mass where the target has none but tolerates leaving a correct mode unlit, so it settles on the tallest hill. Forward KL, which rejection sampling approximates, punishes missing any mode, so it spreads over all of them.",
+      "RL drops some solutions because the policy learns they are incorrect, whereas rejection sampling keeps them because it never checks answers. Reverse KL only determines how fast the policy converges on the remaining solutions.",
+      "Reverse KL punishes putting mass where the target has none but tolerates leaving a correct mode unlit, so it settles on the tallest hill. Rejection sampling avoids this because it approximates reverse KL with a larger sample budget, which spreads mass over every correct solution."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: this swaps the two divergences; missing modes is what forward KL penalizes, not reverse KL.",
+      "Correct: reverse KL is mode-seeking and permits dropping correct modes, while forward KL penalizes missing any mode and so covers them all.",
+      "Wrong: the dropped solutions were correct, and rejection sampling does check answers; the difference comes from the divergence being minimized.",
+      "Wrong: rejection sampling approximates forward KL, not reverse KL, and a larger sample budget is not what preserves the modes."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The Lean results show a frontier between pass@1 and pass@256. What does that imply about choosing a training method, and what would a 'free lunch' claim have to show?",
+     "reference_answer": "Methods trade precision against coverage along a curve, so you choose a point rather than escape the curve. Methods with no KL anchor sit at high precision and reduced coverage; KL-anchored ones keep more coverage. A free-lunch claim would have to improve both precision and coverage beyond the frontier, ideally beyond one model family and benchmark.",
+     "key_points": [
+      "Trade-off between precision and coverage",
+      "No-KL methods favor precision",
+      "Beating the frontier needs gains on both axes"
+     ],
+     "misconceptions": [
+      "Training directly on pass@k improves both. It improved coverage but left precision roughly alone.",
+      "A frontier shows RL is broken."
+     ],
+     "hint": "Think of the dial between the two ends."
+    }
+   ]
+  },
+  {
+   "idea": "Inside the correct set, likely solutions get reinforced more, and whether an entropy bonus helps depends on how many distinct correct solutions a task has.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is solution multiplicity?",
+     "reference_answer": "It is how many distinct correct solutions a task has. Countdown has many correct equations, while MATH-style problems often have essentially one right answer.",
+     "key_points": [
+      "Number of distinct correct solutions",
+      "Varies by task, e.g., Countdown versus MATH"
+     ],
+     "misconceptions": [
+      "It is how many samples are drawn per prompt. That is group size.",
+      "It is how long solutions are."
+     ],
+     "hint": "Compare Countdown with a one-answer math problem.",
+     "choices": [
+      "How many attempts GRPO samples per prompt in each group when computing the advantage",
+      "How many distinct correct solutions a task has",
+      "How often the verifier accepts a solution that is later found to be wrong on audit",
+      "How many different base models were used to initialize the RL runs in the study"
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: that is group size, a training setting.",
+      "Right: it counts distinct correct solutions per task.",
+      "Wrong: that is verifier error, not multiplicity.",
+      "Wrong: it has nothing to do with the number of base models."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is the right sign of an entropy term different on Countdown than on MATH-style problems?",
+     "reference_answer": "Where many different answers are correct, as in Countdown, extra randomness explores correct alternatives, so an entropy bonus helps. Where there is essentially one right answer, extra randomness mostly produces wrong answers, so an entropy penalty helps. The deciding factor is solution multiplicity.",
+     "key_points": [
+      "Many correct answers: bonus helps",
+      "One right answer: randomness yields errors, penalty helps",
+      "Depends on solution multiplicity"
+     ],
+     "misconceptions": [
+      "Entropy bonuses always prevent collapse.",
+      "Entropy penalties always improve accuracy."
+     ],
+     "hint": "Ask what extra randomness produces when only one answer is right.",
+     "choices": [
+      "With many correct answers extra randomness finds correct alternatives, but with one right answer it mostly produces wrong answers",
+      "Entropy only affects wording and so has no effect on correctness on either kind of task, which is why results differ by chance",
+      "An entropy bonus always helps, and the apparent harm on MATH comes from noisy verifiers rather than from the task's structure",
+      "Countdown problems are easier, so the model can afford more randomness, while MATH problems are harder and need stricter control regardless of how many answers exist"
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the sign depends on how many distinct correct solutions exist.",
+      "Wrong: entropy changes what answers are sampled, which affects correctness.",
+      "Wrong: the episode says the sign isn't fixed.",
+      "Wrong: the explanation is multiplicity, not difficulty."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "You are about to train on a new task. How would you decide whether to push entropy up or down, and what does differential smoothing do inside the correct set?",
+     "reference_answer": "First check how many distinct correct solutions the task typically has; many suggests encouraging diversity, one suggests sharpening. Differential smoothing handles the two sides separately: on correct trajectories it subtracts a multiple of the base log-probability so likely answers earn less, countering selection and reinforcement bias, and on incorrect ones it applies a sharpening term aimed at correctness.",
+     "key_points": [
+      "Check solution multiplicity first",
+      "Correct side: reduce reward for already-likely answers",
+      "Incorrect side: separate sharpening term"
+     ],
+     "misconceptions": [
+      "Always add an entropy bonus.",
+      "Smoothing finds solutions the model cannot reach; it only counters forgetting."
+     ],
+     "hint": "Decide based on how many right answers exist before choosing the sign."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}

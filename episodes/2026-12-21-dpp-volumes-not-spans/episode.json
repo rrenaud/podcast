@@ -1,0 +1,16 @@
+{
+ "slug": "2026-12-21-dpp-volumes-not-spans",
+ "title": "Determinantal Point Processes: Why Log-Det Rewards Diversity",
+ "summary": "This episode introduces determinantal point processes (DPPs), the source of the \"log-det\" diversity bonus used in earlier episodes on diverse reinforcement learning. It explains why span alone is a poor measure of diversity: two nearly parallel vectors still span a plane, but the parallelogram they form is a thin sliver. The determinant of the Gram matrix gives the squared volume, which shrinks smoothly toward zero as vectors align. A DPP makes a set's probability proportional to that volume, so near-duplicates almost never appear together. The volume splits into a per-item quality term (vector length) and a set-level diversity term (the determinant of the cosine matrix), which lets the two be tuned separately. The episode also covers the limits of the model. It can only express repulsion, not complementarity. The kernel's rank caps the size of any sample. A k-DPP fixes the set size. A US-states example shows the quality term at work: unusual states like Utah are sampled far more often than average ones like Missouri. The episode draws on Kulesza and Taskar's survey and a fast greedy inference paper for recommendation diversity.",
+ "date": "2026-12-21T09:02:00-08:00",
+ "duration": 921.9,
+ "bytes": 14751495,
+ "sources": [
+  "https://github.com/rrenaud/state-subspaces/blob/dpp-and-nba/dpp.html",
+  "https://arxiv.org/abs/1207.6083",
+  "https://arxiv.org/abs/1709.05135"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

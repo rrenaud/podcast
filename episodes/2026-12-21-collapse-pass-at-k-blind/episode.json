@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-21-collapse-pass-at-k-blind",
+ "title": "What pass@k Cannot Measure: RL Collapses Diverse Correct Solutions",
+ "summary": "This episode examines how reinforcement learning with verifiable rewards narrows the range of correct solutions a reasoning model can produce, and why pass@k can't detect it. Pass@k depends only on the single-sample success rate. A model that repeats one proof therefore scores the same as one with three distinct proofs. The discussion draws on three papers and small experiments with exactly enumerable solution sets. It covers GRPO, rejection-sampling fine-tuning, the KL penalty, and proposed diversity-aware complements to pass@k. In one GSM8K comparison, GRPO and rejection sampling diverge on token entropy, distinct answers and answer entropy in every seed. Pass@8 and pass@32 still can't tell them apart, and GRPO's correct solutions are roughly 11\u201315% less varied in wording even after controlling for length. Listeners who train or evaluate reasoning models will find a concrete argument that a headline metric can hide a real loss. That loss matters for best-of-N sampling, search and later RL stages.",
+ "date": "2026-12-21T09:00:00-08:00",
+ "duration": 939.98,
+ "bytes": 15040723,
+ "sources": [
+  "https://arxiv.org/abs/2610.07405",
+  "https://arxiv.org/abs/2512.05962",
+  "https://arxiv.org/abs/2511.19942",
+  "https://github.com/rrenaud/diversity-rl-toy-envs"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

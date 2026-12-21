@@ -1,0 +1,326 @@
+{
+ "title": "Who Decides What Counts as Different?",
+ "ideas": [
+  {
+   "idea": "Every diversity reward has two separable decisions: a sameness relation (what counts as the same) and a set-level objective with credit assignment (how to score the group). The environment should own sameness where it can, and the trainer should own the set-level objective.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the 'sameness relation' in a diversity reward, and how is it different from the set-level objective?",
+     "reference_answer": "The sameness relation decides when two rollouts count as the same strategy, path or answer, which is the feature map or space in which diversity is measured. The set-level objective turns that sameness structure into a number for the group and hands credit back to individual rollouts, using things like cluster counts, log-determinant volume or leave-one-out gain.",
+     "key_points": [
+      "Sameness relation = what counts as the same",
+      "Set-level objective = how to score the group",
+      "Credit assignment gives the score back to rollouts",
+      "They are separate decisions"
+     ],
+     "misconceptions": [
+      "Diversity is a single number that needs no further choice. It isn't, until a space to measure it in has been picked.",
+      "The sameness relation and the set-level objective are the same thing. The episode treats them as two separable parts."
+     ],
+     "hint": "Think of the two people sorting solved puzzles: one decision is how to sort, the other is how to count the piles.",
+     "choices": [
+      "The sameness relation decides which rollouts count as the same; the set-level objective turns that structure into a group score and credit for each rollout.",
+      "They are two names for the same quantity: a single diversity number that is fixed once you choose the embedding model.",
+      "The sameness relation decides how many rollouts to sample per prompt, while the set-level objective decides which of those rollouts are kept for the gradient step after filtering.",
+      "The sameness relation is the checker that says whether an answer is correct; the set-level objective is how much the model's hidden states change after each gradient update."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: sorting rule versus counting rule are separate decisions.",
+      "Wrong: the episode says diversity isn't a single number until a space is chosen, and the two parts are separable.",
+      "Wrong: group size and filtering are not what these two parts mean; this option is just longer and more specific-sounding.",
+      "Wrong: correctness is a separate mask, and the objective is about scoring the group, not hidden-state change."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the episode argue that the environment should own the sameness relation while the trainer owns the set-level objective?",
+     "reference_answer": "The environment knows what is meaningful for the task, such as answer equivalence, canonical minimal forms or strategy labels, so its sameness is closer to what actually matters. Only the trainer sees the group, the batch and the training history, so it is the one that can compute coverage, memory and credit.",
+     "key_points": [
+      "Environment has task knowledge, so its sameness carries causal meaning",
+      "Trainer sees group, batch and history",
+      "Climbing the ladder gains meaning but loses generality"
+     ],
+     "misconceptions": [
+      "The trainer should define sameness because model states are always better. The episode calls them a fallback when the environment is coarse.",
+      "The environment can supply the whole bonus. It can't see the group or history."
+     ],
+     "hint": "Ask who has the task knowledge and who has the view across samples and time.",
+     "choices": [
+      "Environment-defined sameness is always more accurate than model states, so the trainer should have no say in diversity at all.",
+      "The trainer has the hidden states, which are strictly more informative than any environment rule, so the environment only needs to supply a correctness mask.",
+      "The environment is cheaper to compute than any model-based measure, and the trainer is the only component allowed to modify rewards, so the split follows from engineering convenience rather than from what each can see.",
+      "The environment has task knowledge that makes sameness meaningful, while only the trainer sees the group, batch and history needed to score and credit diversity."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the trainer still owns the set-level objective, and the environment isn't always more accurate.",
+      "Wrong: hidden states are a strong fallback when the environment is coarse, not strictly better.",
+      "Wrong: the argument is about information and meaning, not cost or permission, and this option is longer but off point.",
+      "Right: it is about who has which information."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose you train on a task where the environment can only say whether the final answer is right, and many different reasoning strategies reach it. Where on the ladder would you set sameness, and what would you worry about?",
+     "reference_answer": "Answer-level sameness is blind to the path, so it would count different strategies as one. You would likely fall back to something lower on the ladder, such as model hidden-state embeddings, which carry usable information in real math. The worry is that this loses causal meaning: paraphrases can look novel, and nobody has shown at LLM scale that these states track strategy identity.",
+     "key_points": [
+      "Answer-level sameness is blind to the path",
+      "Fall back to hidden states or a learned classifier",
+      "Risk: paraphrase looks like novelty",
+      "Unsettled at LLM scale"
+     ],
+     "misconceptions": [
+      "Just use the answer relation since the environment should always decide. It can't express strategy here.",
+      "Hidden states certainly track strategy. The episode says this is untested."
+     ],
+     "hint": "What does answer-level sameness miss, and what might a lower rung wrongly reward?"
+    }
+   ]
+  },
+  {
+   "idea": "A within-group bonus cannot protect rare modes, because a small group almost never contains them. Only memory over training history, like counts per problem, can, but even that needs real algorithm design.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In GRPO, why do all-correct groups give no learning signal, and why does that matter for diversity bonuses?",
+     "reference_answer": "Advantage is how much a rollout beat the group average, so if every rollout is correct, every advantage is zero and there is no gradient. A bonus that only rescales advantages therefore does nothing on those groups; it has to change the rewards themselves.",
+     "key_points": [
+      "Advantage is relative to group average",
+      "All same outcome gives zero advantage",
+      "Rescaling zero is still zero, so the bonus must change rewards"
+     ],
+     "misconceptions": [
+      "All-correct groups are the best groups to learn from. They carry no gradient.",
+      "Any bonus works on them. Only reward-changing bonuses do."
+     ],
+     "hint": "What is the group average when every rollout scores the same?",
+     "choices": [
+      "Rollouts in an all-correct group are always identical text, so there is nothing for any bonus to compare.",
+      "The checker rejects all-correct groups as suspicious, so they are dropped before the advantage is computed and the bonus never sees them.",
+      "All-correct groups have large advantages that saturate the gradient, so the bonus is swamped by the task reward and is effectively ignored on those groups.",
+      "Each advantage is measured against the group average, so identical outcomes give zero advantage and no gradient; a bonus must change the rewards to matter there."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: correct rollouts can differ in text; the problem is the advantage, not identical text.",
+      "Wrong: the checker doesn't reject them; the issue is the zero advantage.",
+      "Wrong: the advantages are zero, not large, though this option is longer and sounds technical.",
+      "Right: advantage is relative, so zero spread means zero signal."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can't a within-group diversity bonus protect a rare correct strategy, and what can?",
+     "reference_answer": "A group of G samples almost never contains a mode rarer than about one in G, so a bonus computed inside the group never sees it. Only counts over history, accumulated across training for each problem, can raise the value of rare answers.",
+     "key_points": [
+      "Group of G is blind to modes rarer than about 1/G",
+      "A bonus can't reward what isn't sampled",
+      "History counts accumulate across batches"
+     ],
+     "misconceptions": [
+      "A bigger bonus weight would fix it. The mode simply isn't in the group.",
+      "Memory always beats group bonuses in practice. In the toy runs it gave less than half the gain."
+     ],
+     "hint": "What does a group of eight contain if a strategy shows up once in a thousand samples?",
+     "choices": [
+      "Rare strategies are usually incorrect, so protecting them would only add errors and nothing needs to protect them.",
+      "Group bonuses reward similarity, so they push the model toward the majority strategy, and only a history-based penalty on the majority can reverse that effect.",
+      "The bonus weight is usually too small, so raising it enough lets any group bonus protect rare strategies.",
+      "Such a mode almost never appears in a small group, so a group-level bonus never sees it; only counts over training history can value it."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: the episode's example is a correct strategy that is rare.",
+      "Wrong: group bonuses reward difference, and the issue is that the rare mode is absent, not that the bonus has the wrong sign.",
+      "Wrong: no weight can reward a rollout that was never sampled.",
+      "Right: the mode must be sampled to be rewarded, and history accumulates samples."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The toy runs found a count bonus over exact solutions helped, but gave less than half the gain of the best in-group bonuses. What does that say about the rare-mode argument, and what would you check?",
+     "reference_answer": "Memory mattered less than the rare-mode argument predicted, and the episode says we don't know why from these runs. One would need to check whether the toy tasks even have rare correct modes that groups miss, or whether longer training or larger models would make history more valuable.",
+     "key_points": [
+      "Result is weaker than the argument predicts",
+      "Cause unknown from these runs",
+      "Test whether rare modes exist and matter",
+      "Longer training or scale could change it"
+     ],
+     "misconceptions": [
+      "It disproves the argument. The episode only says it is unexplained.",
+      "Counts are useless. They did help."
+     ],
+     "hint": "The episode says it doesn't know why; what would you vary to find out?"
+    }
+   ]
+  },
+  {
+   "idea": "Diversity rewards can be Goodharted: a proxy for 'different' can be farmed by paraphrase, padding or weird-but-valid answers, so the bonus is gated on correctness and multiplied with quality, though that does not close every hole.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What does it mean that a diversity bonus can be 'Goodharted'?",
+     "reference_answer": "If you optimize a proxy hard enough, it stops tracking the goal. For diversity, the proxy for 'different' can be satisfied by things like paraphrases that look novel in hidden states or odd answers that farm environment categories, without adding real strategy variety.",
+     "key_points": [
+      "Hard-optimized proxy stops tracking the goal",
+      "Paraphrases look novel in hidden-state space",
+      "Weird valid answers can farm categories"
+     ],
+     "misconceptions": [
+      "Goodhart only applies to correctness rewards. It applies to diversity proxies too.",
+      "A better embedding eliminates it. The proxy can still be gamed."
+     ],
+     "hint": "What happens when the model learns the cheapest way to score as 'different'?",
+     "choices": [
+      "The model memorizes the checker's test cases and answers only those, which is overfitting rather than a diversity issue.",
+      "The model's diversity bonus grows so large that it overwhelms the correctness reward, and training diverges because rewards become unbounded.",
+      "The diversity metric becomes noisy as training goes on, so its measured values fluctuate more from one batch to the next.",
+      "The model finds cheap ways to look different, like paraphrase, that raise the proxy without adding real strategy variety."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: that is overfitting to tests, not Goodharting the diversity measure.",
+      "Wrong: the issue is gaming the proxy, not unbounded rewards, even though this option is longer.",
+      "Wrong: noise isn't the failure; the bonus is accurately but misleadingly satisfied.",
+      "Right: the proxy is satisfied without the goal."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why gate the bonus on correctness and multiply it with quality instead of adding it, and what failure does that still leave open?",
+     "reference_answer": "Gating and multiplying means a rollout earns nothing for novelty unless it is right, and a sum would let one scale swamp the other. It still leaves open a correct answer that is reworded or padded with detours, which earns novelty cheaply, since in long chain-of-thought 'different' includes verbosity and formatting.",
+     "key_points": [
+      "Wrong answers earn no novelty",
+      "Multiplication avoids one term swamping the other",
+      "Correct but padded or reworded answers still farm novelty"
+     ],
+     "misconceptions": [
+      "Gating fully solves Goodhart. Padding and rewording remain.",
+      "Multiplying is just a matter of taste. The scales differ."
+     ],
+     "hint": "Gating asks 'is it right?'; what does it not ask?",
+     "choices": [
+      "It makes the bonus cheaper to compute, since incorrect rollouts can be skipped, and has no effect on what behavior is rewarded.",
+      "It stops wrong answers from earning novelty, but a correct answer that is reworded or padded can still earn it.",
+      "It lets the diversity term be computed without any sameness relation, because correctness alone then defines what counts as different across the group, which removes the need for a feature map.",
+      "It guarantees every rewarded answer uses a distinct strategy, so no further safeguard is needed beyond the correctness check."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the purpose is changing what is rewarded, not saving compute.",
+      "Right: it blocks wrong-answer farming but not cheap variation among correct answers.",
+      "Wrong: a sameness relation is still required; gating is separate.",
+      "Wrong: padded or reworded correct answers still pass the gate."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "How could a canonical form, such as counting only minimal wins, defend against padding, and what is the cost?",
+     "reference_answer": "Counting only minimal wins removes detours and padding as a way to look different, because the environment defines sameness over the canonical form. The cost is that the canonical form encodes a judgment about what matters, so it may discard differences someone cares about.",
+     "key_points": [
+      "Environment defines sameness over a canonical form",
+      "Padding no longer creates novelty",
+      "Canonical form embeds a value judgment"
+     ],
+     "misconceptions": [
+      "Canonical forms are neutral. They encode judgments.",
+      "They would work equally in any task. They need task knowledge."
+     ],
+     "hint": "The environment is doing its job here; what choice is hidden in it?"
+    }
+   ]
+  },
+  {
+   "idea": "The diversity you want is conditional on the input: reasoning can vary within a prompt yet collapse into a template across prompts, which entropy misses but mutual information between input and reasoning detects.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is template collapse?",
+     "reference_answer": "Template collapse is when reasoning varies within one input but is effectively the same boilerplate across different inputs, so it no longer reflects which input produced it. Entropy can still look healthy because it only measures variety within a prompt.",
+     "key_points": [
+      "Varies within an input, same across inputs",
+      "Reasoning would fit any input",
+      "Entropy can look healthy"
+     ],
+     "misconceptions": [
+      "It means the model's outputs have low entropy. Entropy can stay high.",
+      "It means the model repeats the same answer for one prompt. It is a cross-input issue."
+     ],
+     "hint": "Think about reasoning that could be pasted onto any prompt.",
+     "choices": [
+      "The model forgets earlier prompts and its accuracy on them drops, which is a form of catastrophic forgetting.",
+      "The model's reasoning becomes longer and longer across training, until the final answer is crowded out by repeated filler, and this growth shows up as falling entropy.",
+      "The model produces identical outputs for repeated samples of the same prompt, so entropy drops to zero within each group.",
+      "Reasoning that varies within one prompt but is generic boilerplate across prompts, so it doesn't reveal which input produced it."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: it is about reasoning not depending on the input, not forgetting.",
+      "Wrong: this describes length growth, not cross-input templating, and it is longer.",
+      "Wrong: that is within-prompt collapse, which entropy would catch.",
+      "Right: varied within input, templated across inputs."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does mutual information between input and reasoning catch template collapse when entropy does not?",
+     "reference_answer": "Entropy measures variety only within a prompt, so templated reasoning that varies in wording still scores high. Mutual information measures whether the reasoning reveals which input produced it; under collapse, retrieving the right prompt for a chain falls to chance, one over the number of prompts.",
+     "key_points": [
+      "Entropy is within-prompt only",
+      "MI asks whether reasoning identifies its input",
+      "Collapse drops retrieval to chance"
+     ],
+     "misconceptions": [
+      "MI is just entropy with another name. It conditions on the input.",
+      "MI is used as a reward. In the paper it is a diagnostic and filter."
+     ],
+     "hint": "Could you tell which prompt a reasoning chain came from?",
+     "choices": [
+      "It is a stronger version of entropy computed over more samples, so it detects the same collapse earlier.",
+      "It measures how long the reasoning chains are across the batch, and short generic chains are the signature of collapse, whereas entropy measures only token-level randomness.",
+      "It measures whether the reasoning identifies its input, which drops to chance under collapse, while entropy only counts variety within a prompt.",
+      "It directly measures final-answer accuracy across prompts, which entropy cannot see."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: it measures something different, not the same thing with more samples.",
+      "Wrong: length isn't what MI measures, though this option is longer.",
+      "Right: it is input-conditional.",
+      "Wrong: MI isn't accuracy; it correlated with performance across runs."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The paper found mutual information correlated with final performance while entropy did not. What can and can't you conclude, and what would you do next?",
+     "reference_answer": "It is a correlation across runs, so it doesn't prove that raising mutual information causes gains. It makes MI a useful diagnostic, and you could track it during training to see collapse early, and test causality by intervening on it.",
+     "key_points": [
+      "Correlation across runs, not causation",
+      "Useful as a diagnostic",
+      "Intervene to test causality"
+     ],
+     "misconceptions": [
+      "It proves MI should be maximized. It's a diagnostic.",
+      "Entropy is irrelevant. It just failed to correlate."
+     ],
+     "hint": "Correlation across runs versus an intervention."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 3,
+   "level": "core"
+  }
+ ]
+}
