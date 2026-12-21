@@ -1,0 +1,330 @@
+{
+ "title": "Polychromic Objectives and the Fair Baseline for Diversity in RLVR",
+ "ideas": [
+  {
+   "idea": "Set RL scores a group of trajectories together, and the polychromic objective (mean reward times diversity) gives every trajectory in the set the same advantage.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What makes an objective 'set RL' rather than ordinary RL with longer notation?",
+     "reference_answer": "Set RL scores a set of trajectories sampled together. The test is whether the set score can be rewritten as an average of per-trajectory scores. If it can, it is ordinary RL. If it can't, as with a count of distinct answers, an attempt's value depends on who else is in the set.",
+     "key_points": [
+      "The objective scores a set sampled together, not one trajectory",
+      "The test is whether it reduces to an average of per-trajectory scores",
+      "An attempt's value depends on the other members of the set"
+     ],
+     "misconceptions": [
+      "Set RL just means sampling several rollouts per prompt and averaging their rewards. That is ordinary RL.",
+      "Set RL means training on several different prompts at once. The set is of trajectories, not prompts."
+     ],
+     "hint": "Ask whether a duplicate of an answer already in the group is worth as much as a new answer.",
+     "choices": [
+      "It uses a set-valued action space, where each step picks a subset of tokens rather than a single token, so the policy outputs a distribution over sets.",
+      "It samples several rollouts per prompt and averages their rewards, which changes the notation but leaves the objective as a sum of per-trajectory terms.",
+      "It trains on a batch of several different prompts at once, so each policy update is computed over a set of prompts instead of one, even though every trajectory still receives its own independent reward.",
+      "It scores a group of trajectories sampled together, with a score that can't be rewritten as an average of per-trajectory scores, so an attempt's value depends on the rest of the set."
+     ],
+     "answer": 3,
+     "choice_feedback": [
+      "Wrong: set RL is about scoring a set of whole trajectories, not about changing the action space to subsets of tokens.",
+      "Wrong: averaging rewards over several rollouts per prompt is a per-trajectory objective, so it is ordinary RL.",
+      "Wrong: the set in set RL is a set of trajectories, not prompts, and independent per-trajectory rewards would make it ordinary RL anyway.",
+      "Right: the set score is not decomposable into per-trajectory averages, as with a count of distinct answers, so each attempt's value depends on who else is in the set."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why does the polychromic objective give every trajectory in a set the same advantage, even a failed one?",
+     "reference_answer": "The advantage is the set's score minus the average score of sets drawn from the same state. The set score is mean reward times diversity, so one number covers the whole set. A failed attempt that took a different route made the set more varied, and the set still contained a success. The failure therefore shares in the push. This is deliberately different from leave-one-out individual credit.",
+     "key_points": [
+      "Advantage is set score minus the average set score from the same state",
+      "The score is a product of mean reward and diversity",
+      "A failed but different attempt contributes to the set's variety",
+      "This avoids individual leave-one-out credit"
+     ],
+     "misconceptions": [
+      "The failure is secretly counted as correct. It isn't, it is credited for the set's variety.",
+      "Each trajectory gets its own marginal contribution. That is the leave-one-out credit the paper avoids."
+     ],
+     "hint": "Think about what the failed attempt did for the set, not for itself.",
+     "choices": [
+      "The advantage is the set's score minus the average score of sets from the same state, so all members share it, including a failure that added variety.",
+      "Each trajectory receives its own marginal contribution, computed by removing it from the set and measuring how far the set score drops, and these happen to come out equal.",
+      "Advantages are normalized across the whole batch of sampled sets, so every trajectory ends up with the same value no matter which set or starting state it came from.",
+      "The failed trajectory is relabeled as correct once its set contains any success, so it earns the same reward as the winners and therefore the same advantage."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: one set-level number, minus the same-state average, is shared by every member, so a diverse failure is pushed up too.",
+      "Wrong: removing each trajectory to measure its marginal contribution is the leave-one-out credit the paper deliberately avoids.",
+      "Wrong: the baseline is the average over sets drawn from the same state, not a normalization over the whole batch.",
+      "Wrong: the failure is not counted as correct. It shares the set's advantage because it contributed variety."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "Suppose a policy already puts most of its probability on one correct answer. Using the product objective, what happens to the pressure to pile more mass onto that answer, and how would a set of four different failures score?",
+     "reference_answer": "Piling more mass onto the one successful answer barely raises the set score, because the diversity factor stops growing. The pressure therefore shifts toward spreading out. A set of four different failures also scores low, because mean reward is near zero. The product needs a set to be both successful and varied.",
+     "key_points": [
+      "Extra mass on one answer adds little because the diversity factor stalls",
+      "Pressure shifts toward spreading out",
+      "Different failures score low since the reward factor is near zero",
+      "Both factors must be high"
+     ],
+     "misconceptions": [
+      "Diversity alone is rewarded, so varied failures would score well. The product makes that wrong.",
+      "Reward alone drives the policy, as in plain RL, so collapse onto one answer is fine."
+     ],
+     "hint": "Consider what each factor of the product does when you add one more copy of the same answer."
+    }
+   ]
+  },
+  {
+   "idea": "A diversity method should be judged against GRPO plus a tuned KL penalty at matched pass@1, not against plain GRPO.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "In this comparison, what does the KL penalty toward the base model do to the policy?",
+     "reference_answer": "It pulls the policy back toward the base model's original spread of answers. That undoes much of the collapse that plain GRPO causes. It acts as a free knob that trades pass@1 for coverage.",
+     "key_points": [
+      "Pulls the policy toward the base model's spread",
+      "Undoes part of the collapse from plain GRPO",
+      "Trades pass@1 for coverage"
+     ],
+     "misconceptions": [
+      "KL is a diversity bonus on distinct answers. It only anchors to the base model.",
+      "KL filters out groups with no learning signal. That is a different technique."
+     ],
+     "hint": "Think about what the base model's distribution looked like before RL sharpened it.",
+     "choices": [
+      "It adds a bonus for each distinct correct answer in a group, so coverage rises with no effect on pass@1 at all.",
+      "It raises the number of rollouts sampled per prompt, so coverage is measured over more samples and the policy appears more diverse than it is.",
+      "It pulls the policy back toward the base model's original spread of answers, undoing part of the collapse at some cost in pass@1.",
+      "It removes groups where every rollout is correct, so every remaining group produces a learning signal and the policy keeps exploring rather than sharpening."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: that describes a duplicate-count diversity bonus, not a KL penalty.",
+      "Wrong: KL does not change how many samples are drawn. It changes the policy.",
+      "Right: it anchors the policy to the base model's spread and trades pass@1 for coverage.",
+      "Wrong: that describes dynamic sampling as in DAPO, a separate fix."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is plain GRPO a strawman baseline, and what is the fair test for a diversity method?",
+     "reference_answer": "Plain GRPO collapses coverage badly, but a tuned KL weight recovers much of it, so beating plain GRPO might only mean doing what a one-line KL change does. The fair baseline is GRPO plus tuned KL. A method counts only if, at its own pass@1, it reaches higher coverage than the KL frontier would at that pass@1.",
+     "key_points": [
+      "Plain GRPO collapses coverage, so it is an easy target",
+      "A tuned KL weight recovers much of the coverage",
+      "Compare at matched pass@1 against the KL frontier",
+      "Gaining coverage by losing pass@1 can be bought with KL alone"
+     ],
+     "misconceptions": [
+      "Beating plain GRPO is enough evidence of a better method.",
+      "Higher coverage on its own proves the method works, even if pass@1 falls along the same trade-off."
+     ],
+     "hint": "Ask what a single hyperparameter turn could already buy.",
+     "choices": [
+      "Beating plain GRPO is enough, because any coverage gain over it shows a better method. The fair test is simply a higher pass@k than the baseline reaches.",
+      "Plain GRPO is a weak baseline because it is trained for fewer steps than the new method, so any method given more compute wins automatically. The fair test is matching total training compute with the baseline.",
+      "Plain GRPO collapses coverage but a tuned KL weight recovers much of it, so the fair test is beating GRPO plus tuned KL at the same pass@1.",
+      "Plain GRPO is noisy across random seeds, so wins over it may be luck. The fair test is averaging more seeds and reporting the variance."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: higher coverage alone is not evidence, because a tuned KL weight reaches it too by trading away pass@1.",
+      "Wrong: the problem is that a one-line KL change recovers much of the lost coverage, not that the baseline gets less compute.",
+      "Right: the method counts only if, at its own pass@1, it reaches higher coverage than the tuned-KL frontier would at that pass@1.",
+      "Wrong: seed noise is a separate concern. The strawman issue is the missing tuned-KL baseline."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "A new bonus raises coverage on a task but lowers pass@1. How would you decide whether it is actually better, and what did the card-game puzzles show?",
+     "reference_answer": "Compare it to the KL frontier at the same pass@1. If turning up KL reaches the same coverage at that pass@1, the method only bought a trade KL gives for free, so it scores zero or below. On the card-game puzzles coverage rose and pass@1 dropped, but KL bought the same trade, so there was no real gain.",
+     "key_points": [
+      "Place the method on the coverage versus pass@1 plane against the KL frontier",
+      "Same coverage reachable by KL means no gain",
+      "Card-game puzzles showed this pattern"
+     ],
+     "misconceptions": [
+      "Any rise in coverage is a win.",
+      "The comparison should be at matched coverage rather than matched pass@1 in the other direction, ignoring the KL curve."
+     ],
+     "hint": "Draw the KL curve and ask whether your point sits above it."
+    }
+   ]
+  },
+  {
+   "idea": "The notes' adaptation adds a duplicate-count bonus on correct answers to GRPO, which helps most in all-correct groups, but it does not test the paper's central idea of reinforcing failed, diverse rollouts.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "Why do groups in which every rollout is correct matter for GRPO?",
+     "reference_answer": "Normal GRPO gives such groups zero advantage, because all rewards are equal, so they teach nothing. The diversity bonus creates differences inside them. A rollout with a duplicate answer gets less than one with a unique answer.",
+     "key_points": [
+      "All-correct groups have zero advantage in plain GRPO",
+      "The bonus creates differences within the group",
+      "Duplicates are scored lower than unique answers"
+     ],
+     "misconceptions": [
+      "All-correct groups already give the strongest learning signal. They give none.",
+      "The bonus only matters in groups with failures."
+     ],
+     "hint": "What does group normalization do when every reward is identical?",
+     "choices": [
+      "They only occur on weak base models, where the bonus helps because the policy is still exploring and has not yet collapsed onto one answer.",
+      "They are filtered out before training in every GRPO variant, which is why the bonus must be applied to groups with failures to have any effect.",
+      "They give zero advantage under plain GRPO because all rewards are equal, so the bonus is what creates differences inside them.",
+      "They give the strongest learning signal because every rollout is a success, so the policy is pushed hardest toward those answers."
+     ],
+     "answer": 2,
+     "choice_feedback": [
+      "Wrong: the notes say weaker bases mostly have groups containing failures, so all-correct groups are more common with stronger bases.",
+      "Wrong: filtering is a separate fix (DAPO's dynamic sampling) that the notes did not compare against.",
+      "Right: equal rewards give no signal, and the bonus breaks the tie.",
+      "Wrong: identical rewards normalize to zero advantage."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why can't the adapted version test the paper's central idea?",
+     "reference_answer": "The paper's distinctive claim is reinforcing a failed but diverse rollout through a shared signal. The adaptation gates diversity on correctness, so a wrong rollout cannot be reinforced for exploring. Marginal credit also resembles the leave-one-out credit the paper avoids. With no consistent winner between set and marginal credit, the shared signal shows no measurable benefit.",
+     "key_points": [
+      "The paper's idea is reinforcing failed but diverse rollouts",
+      "Diversity is gated on correctness in the adaptation",
+      "Marginal credit is close to leave-one-out",
+      "Set versus marginal showed no consistent winner"
+     ],
+     "misconceptions": [
+      "The adaptation is just polychromic PPO at a smaller scale. It differs in credit, gating and vines.",
+      "The set-credit variant reinforces failures meaningfully. Its teammate-based signal mostly cancels in expectation."
+     ],
+     "hint": "Look at what happens to a wrong rollout under the gating.",
+     "choices": [
+      "The adaptation is polychromic PPO at a smaller scale, so a null result there only says the paper's gains need more compute to appear.",
+      "It gates diversity on correctness, so a wrong rollout cannot be reinforced for exploring, and its marginal credit resembles leave-one-out.",
+      "The adaptation uses a different base model from the paper, so its numbers cannot be compared to the paper's reported results.",
+      "The set-credit variant does reinforce failed rollouts meaningfully, but its teammate-based signal mostly cancels in expectation, so the effect washes out and cannot be measured against the baseline."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: the adaptation differs in credit, gating and vines, so it is not a scaled-down copy of the method.",
+      "Right: correctness gating blocks reinforcing a failed but diverse rollout, and marginal credit mimics leave-one-out, so the shared signal is never isolated.",
+      "Wrong: the issue is the changed credit and gating design, not which base model was used.",
+      "Wrong: the gating means failures are not meaningfully reinforced in the first place, so the claim that they are reinforced is incorrect."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "The notes claim the gains come from all-correct groups. What evidence would settle that, and what cheaper alternative targets the same problem?",
+     "reference_answer": "You would need a count of how often all-correct groups occur and an ablation showing the gain vanishes without them. The notes assert the mechanism but show neither. A competing cheap fix is dynamic sampling in DAPO, which filters out zero-advantage groups. It was not compared against.",
+     "key_points": [
+      "Count how often all-correct groups occur",
+      "Ablate the bonus in those groups",
+      "Compare against DAPO dynamic sampling",
+      "The mechanism is plausible but unverified"
+     ],
+     "misconceptions": [
+      "The matched results with older bonuses already prove the mechanism.",
+      "Significance on three seeds settles the mechanism, which it does not."
+     ],
+     "hint": "The same zero-advantage problem has another published fix."
+    }
+   ]
+  },
+  {
+   "idea": "The approach depends on an oracle for 'same answer', and because the same canonical form drives both the bonus and the metric, and the tests were toy-scale, the results don't transfer cleanly to real LLMs.",
+   "ladder": [
+    {
+     "level": "foundation",
+     "question": "What is the canonical form of a solution, and what is it used for here?",
+     "reference_answer": "It is the environment's own standard representation of a solution. Two answers count as the same if they map to the same form. It defines what 'distinct' means for both the diversity bonus and the coverage metric.",
+     "key_points": [
+      "The environment's standard form of a solution",
+      "Defines when two answers are the same",
+      "Used for the bonus and the coverage measure"
+     ],
+     "misconceptions": [
+      "It is a learned similarity score from embeddings. The notes use none.",
+      "It is a measure of answer correctness. Correctness is a separate check."
+     ],
+     "hint": "Who decides what counts as 'same answer' in this setup?",
+     "choices": [
+      "A measure of whether an answer is correct, which the environment uses to gate the diversity bonus so that only valid solutions earn it.",
+      "The environment's own standard representation of a solution, so two answers count as the same if they map to the same form.",
+      "A count of how many rollouts in the group reached the same final reward, regardless of what the answers were or how they were written.",
+      "A learned embedding distance between two answers, which scores how similar they are so that near-duplicates are penalized less than exact copies."
+     ],
+     "answer": 1,
+     "choice_feedback": [
+      "Wrong: correctness is checked separately from sameness.",
+      "Right: the environment owns the definition of the same answer.",
+      "Wrong: sameness depends on the answer's canonical form, not on equal reward.",
+      "Wrong: no embeddings are used. That is the Vendi-style alternative."
+     ]
+    },
+    {
+     "level": "core",
+     "question": "Why is it a concern that the bonus and the evaluation metric use the same canonical form?",
+     "reference_answer": "The method may simply be optimizing the thing it is scored on. No held-out notion of distinct was tested, such as queens solutions up to symmetry. The base models were also trained on uniformly random correct solutions, so coverage starts high and the bonus may only be resisting collapse. Real pretrained LLMs are far from uniform over valid answers.",
+     "key_points": [
+      "The same notion drives training and scoring",
+      "No held-out notion of distinct was tested",
+      "Bases start near uniform, so coverage starts high",
+      "Real LLMs are not uniform over valid answers"
+     ],
+     "misconceptions": [
+      "Matching definitions makes the evaluation fairer. It makes it circular.",
+      "Results on these bases show the method would diversify a real LLM. They don't."
+     ],
+     "hint": "Would the gains survive if 'different' were defined another way?",
+     "choices": [
+      "The method may simply be optimizing the metric it is scored on, no held-out notion of distinct was tested, and the bases start with high coverage.",
+      "The shared form shows the method works on real pretrained LLMs, because those models are already close to uniform over valid answers.",
+      "The shared canonical form means the bonus can be computed only after training ends, so it cannot influence the policy while learning.",
+      "Using one definition for both makes the comparison fairer, since the method is then judged on exactly the notion of diversity it was designed to promote."
+     ],
+     "answer": 0,
+     "choice_feedback": [
+      "Right: the circularity, the lack of a held-out distinctness test such as queens up to symmetry, and the high starting coverage all weaken the claim.",
+      "Wrong: real pretrained LLMs are far from uniform over valid answers, so these results do not show the method would diversify them.",
+      "Wrong: the bonus is applied during training, and the concern is circularity, not timing.",
+      "Wrong: matching definitions makes the evaluation circular rather than fairer, because the method is rewarded for the same thing it is measured on."
+     ]
+    },
+    {
+     "level": "stretch",
+     "question": "You want to use a duplicate-count bonus for math proofs or code, deploying with majority voting. What might break?",
+     "reference_answer": "The bonus needs an oracle saying when two answers are the same, and proofs and code mostly lack one. Similarity-based scores avoid canonical forms but can be gamed by superficial variation. Majority voting also favours a peaked distribution, so a point or two of pass@1 traded for coverage could be a net loss, and neither source reports those metrics.",
+     "key_points": [
+      "No canonical-form oracle for proofs and code",
+      "Similarity scores can be gamed by superficial variation",
+      "Majority vote or best-of-N favour peaked distributions",
+      "Neither source measured those deployment metrics"
+     ],
+     "misconceptions": [
+      "Similarity scores like Vendi solve the oracle problem with no downside.",
+      "Higher coverage always helps at deployment."
+     ],
+     "hint": "Consider what the deployment method rewards versus what the bonus encourages."
+    }
+   ]
+  }
+ ],
+ "spoken_questions": [
+  {
+   "idea": 0,
+   "level": "core"
+  },
+  {
+   "idea": 1,
+   "level": "core"
+  },
+  {
+   "idea": 2,
+   "level": "core"
+  }
+ ]
+}

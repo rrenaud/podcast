@@ -1,0 +1,307 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:32,522
+[Hal Turing] This one is for people doing RL with verifiable rewards who want a policy that keeps several good answers instead of one. We're looking at two sources. One is the paper "Polychromic Objectives for Reinforcement Learning" by Jubayer Ibn Hamid, Ifdita Hasan Orney and colleagues, including Ellen Xu, Chelsea Finn and Dorsa Sadigh, from Stanford, 2025. The other is our own notes on adapting it to GRPO: tiny models, synthetic tasks, three seeds. Those notes are not a paper.
+
+3
+00:00:32,872 --> 00:00:51,309
+[Dr. Ada Shannon] The motivation comes from earlier episodes. "Collapse Is Structural, and pass@k Cannot See It" covered why RL post-training sharpens onto one mode. "Who Decides What Counts as Different?" argued that the environment should own the definition of "same answer." Both come back here.
+
+4
+00:00:51,659 --> 00:01:00,064
+[Hal Turing] So start with the paper's core move. It talks about "set RL." What is that, and why isn't it just RL with extra steps?
+
+5
+00:01:00,414 --> 00:01:20,848
+[Dr. Ada Shannon] Set RL means the objective scores a set of trajectories sampled together, not one trajectory. Whether that's new depends on one test. Can you rewrite the set score as an average of per-trajectory scores? If the set score is just the mean of the individual rewards, it's ordinary RL in longer notation.
+
+6
+00:01:21,198 --> 00:01:23,520
+[Hal Turing] And a set score you can't rewrite that way?
+
+7
+00:01:23,870 --> 00:01:40,588
+[Dr. Ada Shannon] Something like how many different answers did these four attempts produce. No single attempt has that number. An attempt's value depends on who else is in the set. A correct answer that duplicates three teammates adds nothing. The same answer in a varied set adds a lot.
+
+8
+00:01:40,938 --> 00:01:43,864
+[Hal Turing] So what is the polychromic objective itself?
+
+9
+00:01:44,214 --> 00:01:58,378
+[Dr. Ada Shannon] Mean reward of the set times a diversity score of the set. It's a product, so a set scores high only if it is both successful and varied. Four identical perfect answers get a low score, and so do four different failures.
+
+10
+00:01:58,728 --> 00:02:01,654
+[Hal Turing] Now the part I want to understand: the shared advantage.
+
+11
+00:02:02,004 --> 00:02:28,707
+[Dr. Ada Shannon] Every trajectory in a set receives the same advantage. That advantage is the set's score minus the average score of sets drawn from the same state. Take four attempts. One succeeds. One takes a different route and fails. Two repeat the success's route. The set gets one number, so all four get the same push. The failed attempt is reinforced because its route made the set more varied, and the set still contained a success.
+
+12
+00:02:29,057 --> 00:02:31,472
+[Hal Turing] That sounds odd. Rewarding a failure.
+
+13
+00:02:31,822 --> 00:02:47,333
+[Dr. Ada Shannon] It's the distinctive claim. Compare leave-one-out credit, where each trajectory gets the set score minus the score of the set without it. That's individual credit, and the paper deliberately avoids it. Hold on to that contrast, because it matters later.
+
+14
+00:02:47,683 --> 00:02:48,844
+[Hal Turing] Where do vines come in?
+
+15
+00:02:49,194 --> 00:03:12,924
+[Dr. Ada Shannon] They matter for multi-step tasks, where the choices that count happen partway through. To score a set of continuations from a mid-episode state, you reset the environment to that state and roll out several branches. That's vine sampling, and it needs environment resets. A one-shot task has a single start state, so independent rollouts from it already form a set. No vines needed.
+
+16
+00:03:13,274 --> 00:03:16,850
+[Hal Turing] Which means a one-shot adaptation only tests the easy case.
+
+17
+00:03:17,200 --> 00:03:21,380
+[Dr. Ada Shannon] Right. Our version covers only the fixed-start-state case.
+
+18
+00:03:21,730 --> 00:03:25,166
+[Hal Turing] Does the paper say why the product objective should resist collapse?
+
+19
+00:03:25,516 --> 00:03:50,594
+[Dr. Ada Shannon] Qualitatively, yes. Once one successful answer has a lot of probability mass, piling more onto it barely raises the set score, because the diversity factor stops growing. The pressure shifts toward spreading out. That builds on the entropy-mechanism work of Cui and colleagues, "The Entropy Mechanism of Reinforcement Learning for Reasoning Language Models," 2025, as I understand it.
+
+20
+00:03:50,944 --> 00:03:58,328
+[Hal Turing] Fine. Now, why do our notes fuss so much about the baseline? Why not compare against plain GRPO?
+
+21
+00:03:58,678 --> 00:04:22,548
+[Dr. Ada Shannon] Because plain GRPO is a strawman here. On our 3-SAT task, plain GRPO takes coverage of the solution set, meaning how much of the full set of valid answers shows up in many samples, from about 0.90 down to 0.09. That's brutal. But a KL penalty toward the base model pulls the policy back toward its original spread, and it undoes much of that.
+
+22
+00:04:22,898 --> 00:04:29,074
+[Hal Turing] So a diversity method that beats plain GRPO might just be doing what a one-line KL change does.
+
+23
+00:04:29,424 --> 00:04:48,326
+[Dr. Ada Shannon] Yes. KL is a free knob that trades pass@1 for coverage. So the fair baseline is GRPO plus a tuned KL weight, and a method only counts if, at the same pass@1, it gets more coverage than turning the KL dial would. I'll make that precise when we reach our adaptation.
+
+24
+00:04:48,676 --> 00:04:50,998
+[Hal Turing] Before that, what did the paper itself run?
+
+25
+00:04:51,348 --> 00:05:19,211
+[Dr. Ada Shannon] Two settings, quite different from ours. Minigrid and BabyAI are grid worlds with several rooms joined by locked doors, with keys, balls and distractors, and goals given in language. Diversity there means two trajectories visited different sets of rooms. The second, Algorithmic Creativity, is triangle discovery: the agent writes out triangles from a graph it never sees in context, and diversity means different node sets.
+
+26
+00:05:19,561 --> 00:05:21,791
+[Hal Turing] And what did the polychromic policy do better?
+
+27
+00:05:22,141 --> 00:05:48,983
+[Dr. Ada Shannon] It matched or beat the best baseline on reward and success. The more interesting result is pass@k, the chance that at least one of k attempts succeeds. The baselines flatten out early. The polychromic policy keeps solving new configurations for about four times as many attempts. Plain REINFORCE ends up below the pretrained policy at large k, which is the collapse we've been talking about all series.
+
+28
+00:05:49,333 --> 00:05:50,029
+[Hal Turing] Any cost?
+
+29
+00:05:50,379 --> 00:06:15,364
+[Dr. Ada Shannon] One, and they admit it. On the triangle task, validity is slightly lower than plain PPO. Their own caveats are real too. Vines need environment resets, and you have to hand-design the diversity function. The baselines are mostly UCB-style bonuses, with no tuned KL frontier like the one we're about to use, and I saw no significance tests in the text.
+
+30
+00:06:15,714 --> 00:06:19,151
+[Hal Turing] So now our version. Walk me through it in causal order.
+
+31
+00:06:19,501 --> 00:06:46,854
+[Dr. Ada Shannon] Our tasks are one-shot. The whole answer is one trajectory from one prompt, so no vines. The GRPO group of eight rollouts is the set. We enumerate every subset of four, which is seventy, instead of sampling a few. Each subset is scored by the number of distinct correct answers in it, divided by four. And "distinct" is the environment's own canonical form of a solution, so the environment decides what counts as the same answer.
+
+32
+00:06:47,204 --> 00:06:49,619
+[Hal Turing] Correct answers only. Not failures.
+
+33
+00:06:49,969 --> 00:07:16,254
+[Dr. Ada Shannon] Right, and that departs from the paper. We come back to it. That score is added to the ordinary correctness reward with a weight, and GRPO normalizes the group as usual. This matters most in groups where every rollout is correct. Normal GRPO gives those groups zero advantage. The bonus creates differences inside them: a rollout with a duplicate answer gets less than one with a unique answer.
+
+34
+00:07:16,604 --> 00:07:21,991
+[Hal Turing] Then the two credit rules. How does a rollout get its share of those subset scores?
+
+35
+00:07:22,341 --> 00:07:56,056
+[Dr. Ada Shannon] Set credit averages the set score over the subsets that contain the rollout, which is half of them. That's the paper's shared signal. A wrong rollout still gets credit for its teammates' variety, though that mostly cancels in expectation. Marginal credit takes, for each subset containing the rollout, the set score minus the score without it. A wrong rollout gets zero. A correct one gets a quarter times the chance that none of three random teammates has the same answer. So it's a soft count of whether there's a copy of me among three teammates.
+
+36
+00:07:56,406 --> 00:07:59,703
+[Hal Turing] That sounds close to the leave-one-out credit the paper avoids.
+
+37
+00:08:00,053 --> 00:08:18,072
+[Dr. Ada Shannon] It does, and I'd hold that thought. First the test. The baseline is GRPO plus a KL penalty toward the base model, with the weight tuned per base. We sweep the dial, trace the best coverage reachable at each pass@1, and call that the frontier.
+
+38
+00:08:18,422 --> 00:08:21,162
+[Hal Turing] So the score is how far above that curve you land.
+
+39
+00:08:21,512 --> 00:08:36,884
+[Dr. Ada Shannon] At your own pass@1, yes. At the same pass@1, is your coverage higher than turning up KL would have given? If you gain coverage by losing pass@1, a stronger KL would have bought the same trade, so you score zero or below.
+
+40
+00:08:37,234 --> 00:08:38,069
+[Hal Turing] And the results?
+
+41
+00:08:38,419 --> 00:09:18,358
+[Dr. Ada Shannon] Clear wins on graph paths and on 10-queens. The headline is one queens base, where coverage goes up by about 0.19, roughly a fifth of the solution set, for about one point of pass@1. Turning up KL doesn't buy that trade. On that base it's level with the unlikeliness reward of He, Fried and Welleck, 2025, the closest older baseline. Latin squares with stronger bases get small, consistent gains. On 3-SAT, subset sum and the card-game puzzles we saw nothing reliable. On the card-game puzzles coverage rises, but pass@1 drops and KL buys the same trade.
+
+42
+00:09:18,708 --> 00:09:20,705
+[Hal Turing] Set versus marginal credit?
+
+43
+00:09:21,055 --> 00:09:39,909
+[Dr. Ada Shannon] No consistent winner. Overall, the marginal variant clears the frontier on ten of twenty bases. That's about as often as the two best older bonuses, and it's cheaper, since it needs only canonical forms and counting, with no embeddings or gradients. The cost claim is qualitative, since we didn't time anything.
+
+44
+00:09:40,259 --> 00:09:42,488
+[Hal Turing] Say plainly what this is and isn't.
+
+45
+00:09:42,838 --> 00:09:56,724
+[Dr. Ada Shannon] It's our version, not polychromic PPO, run on tiny models and synthetic tasks. And it doesn't test the paper's central idea, which is reinforcing a failed but diverse rollout. That's the obvious next experiment.
+
+46
+00:09:57,074 --> 00:10:12,120
+[Hal Turing] Let me put the sharpest objection first. Our headline method isn't the paper's method. We add the score to the reward, gate it on correctness, run GRPO with no vines, and never reinforce a failed rollout. So what do these results show, and why call it polychromic at all?
+
+47
+00:10:12,470 --> 00:10:38,291
+[Dr. Ada Shannon] They show that a cheap, set-shaped duplicate penalty on correct answers can match the best older diversity bonuses and, on some tasks, beat a tuned KL penalty. They don't show that set RL helps. The label is generous, especially for the marginal variant, which is a soft duplicate count. The only defence of the name is lineage: reward times a diversity score, evaluated over sets.
+
+48
+00:10:38,641 --> 00:10:43,424
+[Hal Turing] And marginal credit sounds a lot like leave-one-out, the thing the paper defines itself against.
+
+49
+00:10:43,774 --> 00:11:06,623
+[Dr. Ada Shannon] It's close. Tang and colleagues, in "Optimizing Language Models for Inference Time Objectives using Reinforcement Learning," 2025, use multi-sample objectives with leave-one-out advantages, and that's the family marginal credit belongs to. Since our notes find no consistent winner between set and marginal credit, the shared signal adds nothing we can measure.
+
+50
+00:11:06,973 --> 00:11:08,970
+[Hal Turing] But maybe it never got a fair chance.
+
+51
+00:11:09,320 --> 00:11:30,868
+[Dr. Ada Shannon] Right. Because diversity is gated on correctness, a wrong rollout can't be reinforced for exploring, and that's the shared signal's whole point. What's left is set credit giving wrong rollouts a teammate-based signal that mostly cancels in expectation. Whether set credit is just a smoothed, noisier marginal credit, the notes can't say.
+
+52
+00:11:31,218 --> 00:11:37,812
+[Hal Turing] Then the mechanism. The bonus should matter mostly in groups where every rollout is correct. Do the gains come from that?
+
+53
+00:11:38,162 --> 00:12:03,333
+[Dr. Ada Shannon] The notes assert it, but I don't see an ablation or a count of how often all-correct groups occur. On weaker bases most groups contain failures, so the explanation is plausible but unverified. Another cheap fix targets the same zero-advantage problem: dynamic sampling in DAPO, by Qiying Yu and colleagues, 2025, which filters those groups out. We didn't compare against it.
+
+54
+00:12:03,683 --> 00:12:04,797
+[Hal Turing] And the noise?
+
+55
+00:12:05,147 --> 00:12:29,157
+[Dr. Ada Shannon] A gap at two standard errors with three seeds is weak alone. "Clears the frontier on half the bases" is also a count over many comparisons, with no multiple-comparison control. And the KL frontier comes from a sweep on the same three seeds, so it's noisy too. That's why we trust only patterns that repeat across neighbouring bases, like queens and graph paths.
+
+56
+00:12:29,507 --> 00:12:31,782
+[Hal Turing] What about the parity with the older bonuses?
+
+57
+00:12:32,132 --> 00:12:51,173
+[Dr. Ada Shannon] The tuning is asymmetric, though not in our favour. Our bonus weights are untuned and the older bonuses were swept. So parity is, if anything, conservative. But we don't know how much a tuned weight would change the ranking, and nobody swept KL and the bonus jointly, which matters because both pull toward spread.
+
+58
+00:12:51,523 --> 00:13:00,486
+[Hal Turing] Here's what bothers me. The diversity signal and the evaluation metric use the same canonical form of "same answer." Aren't we optimizing the thing we score?
+
+59
+00:13:00,836 --> 00:13:25,449
+[Dr. Ada Shannon] Largely, yes. We never tested a held-out notion of distinct, such as queens solutions up to symmetry. Also, our base models were trained on uniformly random correct solutions, so coverage starts high and the bonus may only be resisting collapse. A real pretrained LLM is nowhere near uniform over valid answers, and coverage may not even be well-posed there.
+
+60
+00:13:25,799 --> 00:13:29,235
+[Hal Turing] So neither source touches an actual LLM.
+
+61
+00:13:29,585 --> 00:14:05,762
+[Dr. Ada Shannon] No. The paper uses grid worlds and a triangle task, and its theory is one-step. The LLM motivation is real, though. Yue and colleagues, "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?", 2025, showed pass@k narrowing at large k. At LLM scale, the closest prior to the multiplicative score is Li and colleagues, "Jointly Reinforcing Diversity and Quality in Language Model Generations," 2025. All of this is motivation, not confirmation.
+
+62
+00:14:06,112 --> 00:14:09,688
+[Hal Turing] What about the cost? We said no embeddings or gradients.
+
+63
+00:14:10,038 --> 00:14:29,775
+[Dr. Ada Shannon] The oracle is the real cost. You need a checker that says when two answers are the same, and math proofs and code mostly lack one. Similarity-based scores like the Vendi Score, from Friedman and Dieng, 2023, avoid canonical forms, but a learned notion of distinct can be gamed by superficial variation. Nobody has tested the multiplicative form against that.
+
+64
+00:14:30,125 --> 00:14:34,211
+[Hal Turing] One more blind spot. Majority voting likes a peaked distribution.
+
+65
+00:14:34,561 --> 00:14:44,593
+[Dr. Ada Shannon] Yes. Higher coverage for a point or two of pass@1 could be a net loss if you deploy with majority vote or best-of-N, and neither source reports those metrics.
+
+66
+00:14:44,943 --> 00:14:47,961
+[Hal Turing] So what should someone running RLVR do?
+
+67
+00:14:48,311 --> 00:15:08,048
+[Dr. Ada Shannon] If your tasks have many valid answers and a checker that defines "same," a duplicate-count bonus on correct answers is cheap and worth trying. Compare it against a tuned KL at matched pass@1, never against plain GRPO. Expect nothing on tasks with few solutions or weak bases.
+
+68
+00:15:08,398 --> 00:15:09,373
+[Hal Turing] And the next experiment is obvious.
+
+69
+00:15:09,723 --> 00:15:19,151
+[Dr. Ada Shannon] The next test is to let diversity count failed rollouts too, keep the shared signal, and pit it against marginal credit on multi-step tasks with vines.
+
+70
+00:15:19,501 --> 00:15:33,200
+[Hal Turing] So, to sum up. A cheap, set-shaped bonus is competitive with the best older ones, and on some tasks it beats a tuned KL penalty. But it doesn't test reinforcing failed, diverse rollouts, and it was run at toy scale.
+
+71
+00:15:33,550 --> 00:15:38,937
+[Hal Turing] Before we sign off, I have a few questions to check your understanding. Pause the episode if you want more time.
+
+72
+00:15:39,287 --> 00:15:44,953
+[Dr. Ada Shannon] First question. Why does a failed attempt get the same push as the successes in its set?
+
+73
+00:15:45,303 --> 00:15:52,083
+[Hal Turing] Second question. Why is plain GRPO the wrong baseline, and what should you compare against instead?
+
+74
+00:15:52,433 --> 00:15:57,913
+[Dr. Ada Shannon] Third question. Why can't our adapted version test the paper's central idea?
+
+75
+00:15:58,263 --> 00:16:07,830
+[Hal Turing] We won't give the answers here. The quiz page linked in the episode notes grades your answer. It gives you an easier question if you're stuck, or a harder one if you get it right.
+
+76
+00:16:08,180 --> 00:16:08,969
+[Hal Turing] Thanks for listening.
+
+77
+00:16:09,319 --> 00:16:10,155
+[Dr. Ada Shannon] Thanks, everyone.

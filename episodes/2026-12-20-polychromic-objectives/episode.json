@@ -1,0 +1,14 @@
+{
+ "slug": "2026-12-20-polychromic-objectives",
+ "title": "Polychromic Objectives: Keeping Multiple Good Answers in RL",
+ "summary": "This episode looks at \"Polychromic Objectives for Reinforcement Learning,\" a Stanford paper on RL with verifiable rewards that keeps several good answers instead of collapsing onto one. It explains \"set RL,\" where a set of trajectories is scored together as mean reward times a diversity score. Every trajectory in the set gets the same shared advantage, so a failed attempt can be reinforced if its route made the set more varied. It covers vine sampling, which resets the environment to a mid-episode state and rolls out several branches, and why a one-shot adaptation tests only the easy case. It also explains why plain GRPO is a strawman baseline. On a 3-SAT task it cuts solution coverage from about 0.90 to 0.09, but a tuned KL penalty recovers much of that, so a diversity method has to beat the KL tradeoff at equal pass@1. In the paper's grid-world and triangle-discovery tasks, the polychromic policy matched or beat the baselines and kept solving new configurations for about four times as many attempts at large k. The costs are slightly lower validity than plain PPO, a need for environment resets, and a hand-designed diversity function. This is useful for listeners working on RL post-training who want to know how to avoid mode collapse and how to evaluate a fix fairly.",
+ "date": "2026-12-20T23:50:00-08:00",
+ "duration": 970.51,
+ "bytes": 15529317,
+ "sources": [
+  "https://arxiv.org/abs/2509.25424"
+ ],
+ "tags": [
+  "diverse-rl"
+ ]
+}

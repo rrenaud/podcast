@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Sat, 19 Dec 2026 16:07:04 +0000</lastBuildDate>
+  <lastBuildDate>Mon, 21 Dec 2026 08:08:57 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -14,6 +14,23 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Polychromic Objectives: Keeping Multiple Good Answers in RL</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-20-polychromic-objectives</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-20-polychromic-objectives/</link>
+    <pubDate>Sun, 20 Dec 2026 23:50:00 -0800</pubDate>
+    <description><![CDATA[<p>This episode looks at &quot;Polychromic Objectives for Reinforcement Learning,&quot; a Stanford paper on RL with verifiable rewards that keeps several good answers instead of collapsing onto one. It explains &quot;set RL,&quot; where a set of trajectories is scored together as mean reward times a diversity score. Every trajectory in the set gets the same shared advantage, so a failed attempt can be reinforced if its route made the set more varied. It covers vine sampling, which resets the environment to a mid-episode state and rolls out several branches, and why a one-shot adaptation tests only the easy case. It also explains why plain GRPO is a strawman baseline. On a 3-SAT task it cuts solution coverage from about 0.90 to 0.09, but a tuned KL penalty recovers much of that, so a diversity method has to beat the KL tradeoff at equal pass@1. In the paper&#x27;s grid-world and triangle-discovery tasks, the polychromic policy matched or beat the baselines and kept solving new configurations for about four times as many attempts at large k. The costs are slightly lower validity than plain PPO, a need for environment resets, and a hand-designed diversity function. This is useful for listeners working on RL post-training who want to know how to avoid mode collapse and how to evaluate a fix fairly.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-20-polychromic-objectives/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-20-polychromic-objectives/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2509.25424">https://arxiv.org/abs/2509.25424</a></p>]]></description>
+    <itunes:summary>This episode looks at "Polychromic Objectives for Reinforcement Learning," a Stanford paper on RL with verifiable rewards that keeps several good answers instead of collapsing onto one. It explains "set RL," where a set of trajectories is scored together as mean reward times a diversity score. Every trajectory in the set gets the same shared advantage, so a failed attempt can be reinforced if its route made the set more varied. It covers vine sampling, which resets the environment to a mid-episode state and rolls out several branches, and why a one-shot adaptation tests only the easy case. It also explains why plain GRPO is a strawman baseline. On a 3-SAT task it cuts solution coverage from about 0.90 to 0.09, but a tuned KL penalty recovers much of that, so a diversity method has to beat the KL tradeoff at equal pass@1. In the paper's grid-world and triangle-discovery tasks, the polychromic policy matched or beat the baselines and kept solving new configurations for about four times as many attempts at large k. The costs are slightly lower validity than plain PPO, a need for environment resets, and a hand-designed diversity function. This is useful for listeners working on RL post-training who want to know how to avoid mode collapse and how to evaluate a fix fairly.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-20-polychromic-objectives/#quiz
+
+Sources:
+- https://arxiv.org/abs/2509.25424</itunes:summary>
+    <itunes:duration>0:16:11</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-20-polychromic-objectives/audio.mp3" length="15529317" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-20-polychromic-objectives/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Checking Live Win-Probability Graphs with Belief-Movement Calibration Tests</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-19-is-win-probability-a-martingale</guid>
