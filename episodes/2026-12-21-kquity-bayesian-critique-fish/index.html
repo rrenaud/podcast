@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Great Predictor, Shaky Inference: A Bayesian Critique of KQuity (Kokoro Voices; alt version of same episode)</title>
+<meta name="description" content="This episode reads the KQuity project&#x27;s own write-ups the way a cranky Bayesian blogger would read a paper, in the style of a critical statistics blog rather than quoting anyone. The win-probability m">
+<style>
+:root{--bg:#f7f7f5;--fg:#1b1d22;--muted:#5d6470;--card:#fff;--line:#e3e4e8;
+--accent:#2f6fe4;--accent-fg:#fff;--good:#1d7a46;--bad:#b3261e;--soft:#eef3fd}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121419;
+--fg:#e8eaee;--muted:#9aa3b2;--card:#1b1e25;--line:#2c313b;--accent:#6ea2ff;
+--accent-fg:#0d1118;--good:#5cc98a;--bad:#ff8a80;--soft:#1e2738}}
+:root[data-theme=dark]{--bg:#121419;--fg:#e8eaee;--muted:#9aa3b2;--card:#1b1e25;
+--line:#2c313b;--accent:#6ea2ff;--accent-fg:#0d1118;--good:#5cc98a;--bad:#ff8a80;--soft:#1e2738}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,
+-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--accent)}
+h1{font-size:1.9rem;line-height:1.2;margin:.2em 0 .4em}
+h2{font-size:1.25rem;margin:2em 0 .6em}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+padding:18px 18px 16px;margin:14px 0}
+audio{width:100%;margin:10px 0}
+code{background:var(--soft);padding:2px 6px;border-radius:6px;word-break:break-all}
+button{font:inherit;font-size:.92rem;border:1px solid var(--line);background:var(--card);
+color:var(--fg);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{width:100%;min-height:96px;font:inherit;padding:10px;border-radius:8px;
+border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.levels{display:flex;gap:6px;margin:8px 0 10px}
+.level{font-size:.8rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);
+color:var(--muted)}
+.level.on{background:var(--soft);color:var(--fg);border-color:var(--accent)}
+.idea{font-weight:600}
+.q{font-size:1.08rem;margin:6px 0 10px}
+.check label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.score{font-weight:600;margin-top:8px}
+.hidden{display:none}
+.choice{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px}
+.choice.right{border-color:var(--good);color:var(--good);font-weight:600}
+.choice.wrong{border-color:var(--bad);color:var(--bad)}
+.mcfb{margin-top:8px}
+.ep h3{margin:.1em 0 .2em;font-size:1.15rem}
+</style></head>
+<body><main><p><a href="../../">&larr; Paper Trail</a></p>
+<h1>Great Predictor, Shaky Inference: A Bayesian Critique of KQuity (Kokoro Voices; alt version of same episode)</h1>
+<p class="muted">2026-12-21 &middot; 10 min</p>
+<audio controls preload="none" src="audio.mp3"></audio>
+<p>This episode reads the KQuity project&#x27;s own write-ups the way a cranky Bayesian blogger would read a paper, in the style of a critical statistics blog rather than quoting anyone. The win-probability model itself holds up well. The trouble is the questions it was then used to answer, and the episode walks through nine errors: comparing many variants on a 693-game holdout, where forking paths and exaggerated effect sizes follow; choosing models by accuracy instead of log loss; a 26x multiplier that came from an underfit fixed training schedule; counting rows when the unit of evidence is the game; reading conditional win rates, such as after a lockout, as causal effects; selecting on the outcome when studying berry runners; hard thresholds where a model belongs; stories fitted to noise, such as explaining log loss differences of a few ten-thousandths; and the missing skill prior and multilevel structure. It closes on the verdict: a great predictor with shaky inference, and every one of these questions has a standard model that does it better, which is the next episode. AI-generated alternate version: Fish Audio S2-Pro cloning two Kokoro voices.</p>
+
+<h2>Sources</h2><ul><li><a href="https://github.com/rrenaud/KQuity">https://github.com/rrenaud/KQuity</a></li></ul>
+<p class="muted"><a href="transcript.txt">Transcript</a></p></main></body></html>

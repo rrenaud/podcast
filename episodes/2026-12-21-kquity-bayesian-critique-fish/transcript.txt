@@ -1,0 +1,123 @@
+Host A: Welcome back to the WPA podcast. Today is part one of a two-parter. We are reading the KQuity repo, the win probability model for Killer Queen, the way a cranky Bayesian blogger would read a paper. Think Andrew Gelman's blog. To be clear, this is our take in that style. We are not quoting him.
+
+Host B: And the subject has agreed to be roasted. The whole thing is the project's own writeups, with the numbers attached.
+
+Host A: So here is the one-sentence version. KQuity built a really good win probability model, and then used it to answer questions it was never designed to answer.
+
+Host B: Ouch. Okay, let's earn that. Error number one.
+
+Host A: Error one is the garden of forking paths, grown on six hundred ninety three games. For most of the project, the scoreboard was the late tournament holdout. Six hundred ninety three games. And dozens of experiments got ranked on it. Data sources, training set sizes, scenes, cabinets, session features.
+
+Host B: And one of those rankings said smaller training sets were better.
+
+Host A: Right. The temporal quality study found the top sixty thousand games beat the top one hundred twenty thousand, which beat the top one hundred eighty thousand. About half a millinat per step.
+
+Host B: For listeners, a millinat is a thousandth of a nat of log loss. It's tiny.
+
+Host A: It's tiny. And the project's own later note says the confidence intervals on that holdout are six to ten millinats wide. So you're ranking arms by half a millinat inside a ten millinat fog.
+
+Host B: And then the fresh data came in.
+
+Host A: Then twenty twenty-six happened. Ten thousand fresh tournament games. And the ordering flipped. One hundred eighty thousand beat sixty thousand by one point six millinats.
+
+Host B: The leaf occupancy experiment has the same shape, right?
+
+Host A: Same shape, smaller. A gain of about half to eight tenths of a percentage point on the original split shrank on fresh data, with intervals that covered zero. That's what the Bayesians call a type M error. M for magnitude. When you filter for results that clear the bar, the ones that clear it are the ones noise inflated.
+
+Host B: Error two. This one I actually winced at.
+
+Host A: Choosing accuracy when log loss said no. Ratings experiment one added per player skill ratings. Log loss got worse, by point oh two. Accuracy went up by seven tenths of a point. And the writeup led with, ratings improve accuracy slightly.
+
+Host B: Then experiment four.
+
+Host A: Experiment four called itself a substantial improvement. Accuracy up a point and a half. Log loss? Still worse.
+
+Host B: And the rule here is simple.
+
+Host A: Log loss is the proper scoring rule for a probability model. If log loss gets worse, the probabilities got worse. Accuracy at a fifty percent cutoff throws away almost everything a win probability model is for. And experiment three was just deleted from the log, instead of kept as a negative result.
+
+Host B: Error three is the headline number.
+
+Host A: The twenty six x headline. Experiment nine said a single pregame skill rating was worth twenty six times the training data. It even fit a power law and extrapolated to a million and eight million games.
+
+Host B: Which sounds amazing.
+
+Host A: It sounds amazing. But the baseline curve used a fixed schedule. Tiny models at small data sizes. Fifteen leaves, twenty five trees. The learning curve study later showed that schedule badly underfits. A properly tuned model trained on twenty five hundred games beats the fixed schedule trained on twenty thousand.
+
+Host B: So the curve was steep because the small models were starved, not because data was precious.
+
+Host A: Exactly. And to the project's credit, its own readme now says the multiplier is overstated. The same underfit schedule also sits under the data source scaling report, which concluded that quality filtering matters at small scale but washes out at large scale. That conclusion deserves a recheck for the same reason.
+
+Host B: Error four. Rows are not games.
+
+Host A: Every state in a game shares one label. Who won. A game gives you a hundred to three hundred rows, but roughly one game's worth of evidence about the outcome.
+
+Host B: And the early reports counted rows.
+
+Host A: The symmetry augmentation report scored one point six million holdout rows, and read a gap of point oh oh oh two as essentially tied, with no interval at all. The lockout writeup says tournament and casual differences are well outside the confidence intervals, on a hundred eighty three thousand games.
+
+Host B: Which, at that sample size, is true of basically anything.
+
+Host A: Everything is significant at that size. The real questions are how big, and why. And the later work fixed this. Game level bootstraps, cabinet day bootstraps, paired comparisons. But the early reports set the training recipe.
+
+Host B: Error five. Lockout. This is the one players will care about.
+
+Host A: Lockout is when one team holds all three warrior gates, has two or more warriors, and the other team has none. The writeup says lockout wins seventy four percent of the time. It says lockout partially overrides a skill deficit. And it says each victim queen death costs about forty percent of the remaining win probability.
+
+Host B: And the problem?
+
+Host A: The team that locks out is usually the team that's already winning. And a victim queen with two deaths at the moment of lockout is a marker of a game that was already going badly. Those are conditional averages. To call them effects, you need to compare against the state just before lockout.
+
+Host B: There's a sneakier one in there too.
+
+Host A: Duration. Lockout duration is measured until the victim gets a warrior, or until the game ends. So a lockout that never ends is partly defined by the victim losing. Longer lockouts are more decisive is close to built into the definition.
+
+Host B: Error six. Selecting on the outcome.
+
+Host A: The berry slot study compares runners, drones with four or more deposits, against casual drones with two or fewer. And it finds runners take the unpopular holes more often. Which fits a player who has to finish the board.
+
+Host B: Well, yeah. If you deposit more berries, you have to fill more holes.
+
+Host A: And the late holes are the unpopular ones. So much of that difference is arithmetic. What makes it painful is that the player profiles readme, in the same repo, explicitly warns about selecting on the outcome with a runner label. The lesson was learned in one folder and not applied in the next one.
+
+Host B: Error seven. Thresholds where a model belongs.
+
+Host A: The quality classifier gives every game a continuous score. The pipeline cuts it at a threshold, chosen so ninety nine percent of tournament games pass, and treats one side as all good and the other side as all junk.
+
+Host B: And the positives were logged in games.
+
+Host A: So the classifier really learns, does this look like a game regulars play. That's a proxy for quality, not quality. Then the temporal study found that quality comes in blocks. If a cabinet's last game passed, the next one passes eighty four percent of the time. After a failing game, five percent. Sessions explain seventy four percent of the variance. A per game threshold ignores all of that.
+
+Host B: Error eight. Stories fitted to noise.
+
+Host A: Experiment ten found that telling the rating model the teams are even helped a bit on late tournament games. Three and a half thousandths. And then it offered a mechanism: the base model learns that the team ahead early is the better team.
+
+Host B: On how many games?
+
+Host A: Five hundred twenty five games, one set of seeds. The writeup does flag that. But the story came first. And the data source scaling report explains log loss differences of a few ten thousandths with phrases like more diverse game situations. That's explaining noise.
+
+Host B: And error nine is the big picture.
+
+Host A: Error nine is the model nobody wrote down. The biggest finding in the repo is that one pregame skill number is worth about twenty six millinats on fresh tournament games. For comparison, a tuned model gains only eleven millinats from seventy three times more training data. The win model ran for years without its most important term.
+
+Host B: And the scene ablations.
+
+Host A: Same pattern. Leave one scene out retrained the model three to five times per scene, to discover that one scene, FPKQL, hurt by about four tenths of a millinat. A multilevel model with a varying intercept per scene estimates every scene's deviation, with uncertainty, in a single fit. The repo is full of careful engineering around a model of who plays, where, and at what skill, that was never written down.
+
+Host B: Okay. A fair referee says the good part too.
+
+Host A: And it's not short. First, the project caught its own biggest errors. The fresh holdout overturned smaller is better. The learning curve study retracted the twenty six x. Experiment eight rebuilt experiment seven so that no rating setting peeked at the future. Most projects never run the check that embarrasses them.
+
+Host B: Second?
+
+Host A: The martingale analysis is a genuine model check. A calibrated win probability shouldn't drift on average. KQuity found mean reversion near fifty percent in tournament games, and momentum in casual games. That's a posterior predictive check by another name, and it found something log loss hides.
+
+Host B: Third, the later comparisons are done right.
+
+Host A: Paired per game log loss, game level bootstraps, multiple seeds. That's an estimate of the difference in expected log predictive density, which is exactly what a Bayesian would compare. There's partial pooling in the player profiles and the berry weights. And the failed experiments, bump assists and leaf occupancy, were written up honestly as don't adopt.
+
+Host B: So the verdict.
+
+Host A: Great predictor. Shaky inference. The good news is that every one of these questions has a standard model that does it better.
+
+Host B: Which is next episode. Thanks for listening to the WPA podcast.

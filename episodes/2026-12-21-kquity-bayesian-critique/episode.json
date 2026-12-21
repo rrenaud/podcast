@@ -1,0 +1,14 @@
+{
+ "slug": "2026-12-21-kquity-bayesian-critique",
+ "title": "Great Predictor, Shaky Inference: A Bayesian Critique of KQuity",
+ "summary": "This episode reads the KQuity project's own write-ups the way a cranky Bayesian blogger would read a paper, in the style of a critical statistics blog rather than quoting anyone. The win-probability model itself holds up well. The trouble is the questions it was then used to answer, and the episode walks through nine errors: comparing many variants on a 693-game holdout, where forking paths and exaggerated effect sizes follow; choosing models by accuracy instead of log loss; a 26x multiplier that came from an underfit fixed training schedule; counting rows when the unit of evidence is the game; reading conditional win rates, such as after a lockout, as causal effects; selecting on the outcome when studying berry runners; hard thresholds where a model belongs; stories fitted to noise, such as explaining log loss differences of a few ten-thousandths; and the missing skill prior and multilevel structure. It closes on the verdict: a great predictor with shaky inference, and every one of these questions has a standard model that does it better, which is the next episode. AI-generated, voiced by Ada Shannon and Hal Turing, cloned locally with Fish Audio S2-Pro.",
+ "date": "2026-12-21T12:10:00-08:00",
+ "duration": 622.715646,
+ "bytes": 9964608,
+ "sources": [
+  "https://github.com/rrenaud/KQuity"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

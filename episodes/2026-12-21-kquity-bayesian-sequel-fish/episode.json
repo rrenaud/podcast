@@ -1,0 +1,14 @@
+{
+ "slug": "2026-12-21-kquity-bayesian-sequel-fish",
+ "title": "Better Inference for KQuity, with Everyday Bayesian Models (Kokoro Voices; alt version of same episode)",
+ "summary": "The hopeful sequel to the Bayesian critique of KQuity. For each analysis the first episode faulted, it names a model that people already use every day and shows how it maps onto Killer Queen: election forecasts that combine fundamentals with polls, the Xbox poll and multilevel regression with poststratification, latent class models for diagnostic tests without a gold standard, hidden Markov regimes, county radon levels and the eight schools for partial pooling, baseball win probability added and target trial emulation for causal questions, mixed logit commute choice, batting projections that shrink toward the mean, plus-minus player ratings, BART, and weather forecast reliability diagrams. The tree models stay in production. These models run beside them on a few thousand games per stratum, since a game is one outcome and a well chosen subsample is plenty for a full Bayesian fit. AI-generated alternate version: Fish Audio S2-Pro cloning two Kokoro voices.",
+ "date": "2026-12-21T13:05:00-08:00",
+ "duration": 572.132698,
+ "bytes": 9155022,
+ "sources": [
+  "https://github.com/rrenaud/KQuity"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

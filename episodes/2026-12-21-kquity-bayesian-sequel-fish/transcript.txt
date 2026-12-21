@@ -1,0 +1,105 @@
+Host B: Welcome back to the WPA podcast. Last time we roasted KQuity, the Killer Queen win probability model. Nine errors, with receipts. Today is the hopeful sequel.
+
+Host A: The idea is simple. None of KQuity's questions are exotic. Every one of them has a standard model, and somewhere in the world that model is boring, everyday work. So for each analysis, we'll name the model and the place it's routine.
+
+Host B: Start with the main event. The win probability model itself.
+
+Host A: Win probability is an election forecast. A good election model starts with the fundamentals, things like the economy and incumbency, and then lets the polls move it as they come in. Early in the race, the fundamentals dominate. By election eve, the polls do.
+
+Host B: And the pregame skill rating is the fundamentals.
+
+Host A: Right. And the game state is the polls. KQuity already found that shape without naming it. The rating helps about three and a half hundredths of log loss in the first half of a game, and about one and a half hundredths in the second half. The prior matters most when the board says little.
+
+Host B: So what changes?
+
+Host A: You make it explicit. Each player gets a latent skill, with uncertainty. The team gets a strength prior. The game state is evidence that updates it. Unrated players get the population prior instead of a missing value. And late bracket games, where the two teams are evenly matched, are your swing states. The fundamentals say fifty fifty, so the polls do all the work.
+
+Host B: Next. The training data problem. Most games come from bars, but we care about tournaments.
+
+Host A: The training pool is the Xbox poll. In twenty twelve, researchers polled Xbox users. Young, mostly male, wildly unrepresentative of voters. And after multilevel regression and poststratification, MRP, the forecasts were accurate. The sample was bad. The model fixed it.
+
+Host B: So bar games are the Xbox users.
+
+Host A: And tournament play is the electorate. Instead of throwing away every game below a quality cutoff, you model the outcome with scene, session, skill, and era as covariates, then reweight to the mix you see in tournaments. The temporal study already pointed this way. Keeping a down weighted tail of lower quality games cost nothing on tournament play and helped casual games by one to four millinats.
+
+Host B: And the quality classifier itself?
+
+Host A: Quality is a latent class. Epidemiologists estimate how common a disease is using several imperfect tests, with no gold standard. Each test has an unknown sensitivity and specificity, and a latent class model estimates them all together.
+
+Host B: And our imperfect tests are?
+
+Host A: Login count. The sixty nine gameplay features. Tournament tags. Session context. Each one is a noisy test of one hidden fact. Was this a real game? The model gives each game a probability, and that probability becomes a training weight instead of a hard cutoff.
+
+Host B: You mentioned sessions. Quality comes in blocks.
+
+Host A: Sessions are regimes. If a cabinet's last game passed, the next passes eighty four percent of the time. If it failed, five percent. That is literally a transition matrix. A two state hidden Markov model, the kind economists use for recession regimes, infers which state each cabinet is in from the whole sequence. So a good game in the middle of a junk session gets judged in context.
+
+Host B: Then scenes. Last episode we made fun of the leave one scene out ablations.
+
+Host A: Scenes are counties. The classic multilevel modeling example estimates radon levels in houses, grouped by county. Counties with only a few houses get pulled toward the state average. Well measured counties keep their own estimate.
+
+Host B: So games in cabinets, cabinets in scenes.
+
+Host A: Exactly. One fit, with varying intercepts per scene and cabinet, and varying slopes for things like what a berry lead is worth. It directly answers what the ablations were asking. Does FPKQL play differently? By how much, and in what way?
+
+Host B: Okay, the experiment log. Hundreds of arms, ranked by tiny differences.
+
+Host A: The experiment log is eight schools. Eight schools ran coaching programs for a test. Each had an estimated effect and a standard error. The hierarchical model shrinks each school toward a shared mean, more so the noisier it is.
+
+Host B: And each KQuity arm is a school.
+
+Host A: Each arm is a paired difference with a standard error. Fit them together, report the shrunken effect and the probability it even has the right sign. Effects of a few tenths of a millinat will shrink to about zero before anyone writes a mechanism for them. And keep one holdout that nobody touches until the end.
+
+Host B: Lockout. My favorite.
+
+Host A: Lockout's value is win probability added. Which, on this show, feels right. In baseball, WPA credits a play with the change in win probability, measured from the state right before it. Do the same for lockout. Win probability just after, minus just before, compared with similar game states where lockout didn't happen.
+
+Host B: That's the causal version.
+
+Host A: That's target trial emulation, the standard way medical researchers get treatment effects out of patient records. And the lockout hazard, which peaks around forty eight seconds and then declines, is the textbook frailty pattern from survival analysis. A frailty model separates lockout gets less likely over time from the lockout prone games already got locked out.
+
+Host B: Berries next.
+
+Host A: Berry holes are commute choices. Transportation economists model each trip as a choice among the available options. Car, bus, bike. And tastes vary across travelers. That's a mixed logit.
+
+Host B: And each deposit is a trip.
+
+Host A: Each deposit is a choice among the open holes. A mixed logit with player level preferences, and skill as a covariate, compares strong and weak drones one decision at a time. No runner label defined by deposit counts, so last episode's selection problem disappears. And the last hole wait times fit a hierarchical survival model, holes within maps, with a time trend. The same way hospital length of stay models handle wards within hospitals.
+
+Host B: Player profiles.
+
+Host A: Player profiles are batting averages. The famous example: shrink early season batting averages toward the league mean, and you predict the rest of the season better than the raw averages do. The simplest baseball projection systems do exactly this, weighted by plate appearances.
+
+Host B: And KQuity already does a version.
+
+Host A: One measure at a time, with a gamma Poisson model. The next step is to fit them jointly. A player's kill rate, death rate, and deposit rate are correlated. The same player on Day and on Night is related. Borrowing across measures and maps tightens every interval.
+
+Host B: Formation values. Like, what's a speed warrior pair worth.
+
+Host A: Formation values are plus minus. In basketball, regularized adjusted plus minus regresses the scoring margin on every player on the court at once. The ridge penalty is really a Bayesian prior, and the joint fit separates a player from their teammates.
+
+Host B: And right now KQuity averages.
+
+Host A: It averages outcomes over everything else that happened. Fit both teams' formations and the rest of the state jointly, with shrinkage. Then speed warrior pairs are worth this much stops absorbing teams that build speed warriors were already ahead.
+
+Host B: The what-if features. Combat value, berry regret.
+
+Host A: Counterfactuals get a posterior. Bart, Bayesian additive regression trees, is a standard tool in causal inference benchmarks because it gives you a whole posterior for each counterfactual difference. It keeps the tree flavor, and drops the step function noise that the neighbor amortization trick was built to average away.
+
+Host B: So the break-even number for combat gets an interval.
+
+Host A: And the decision to fight becomes a decision analysis. Same structure as deciding whether to test your house for radon. And berry regret becomes, honestly, the model can't tell these two holes apart, whenever the intervals overlap. That's a better thing to show on a stream overlay.
+
+Host B: Last one. Calibration.
+
+Host A: Calibration is a weather forecast. Forecasters check reliability. Of the days they called seventy percent rain, did it rain on seventy percent? The martingale check is the dynamic version, and it already found real structure. Run it routinely, by map, by scene, by skill gap. Then the model's failures point at the next term to add.
+
+Host B: So if you had to pick an order.
+
+Host A: One. Meta-analyze the experiment log. It's cheap and tells you which past conclusions survive. Two. Fit skill and game state together, with a small interpretable state model. That's the biggest known gain, and the coefficients are something players can argue about. Three. Add scenes and cabinets as varying effects. Four. Replace the quality cutoff with weights. Five. Redo lockout and formations as effects. Six. Move the what-if exports to Bart, so every what-if ships with an interval.
+
+Host B: And the tree models stay in production.
+
+Host A: They stay. These models run beside them on a few thousand games per stratum. A game is one outcome, so a well chosen subsample is plenty for a full Bayesian fit.
+
+Host B: Great predictor, better inference, coming soon. Thanks for listening to the WPA podcast.
