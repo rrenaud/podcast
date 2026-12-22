@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Mon, 21 Dec 2026 21:09:55 +0000</lastBuildDate>
+  <lastBuildDate>Tue, 22 Dec 2026 18:47:06 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -208,9 +208,9 @@ Sources:
 - https://arxiv.org/abs/2509.06941
 - https://arxiv.org/abs/2604.06268
 - https://github.com/rrenaud/diversity-rl-toy-envs</itunes:summary>
-    <itunes:duration>0:17:04</itunes:duration>
+    <itunes:duration>0:17:20</itunes:duration>
     <itunes:explicit>false</itunes:explicit>
-    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/audio.mp3" length="16383208" type="audio/mpeg"/>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/audio.mp3" length="16640253" type="audio/mpeg"/>
     <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-who-defines-different/transcript.srt" type="application/srt" language="en"/>
   </item>
   <item>
