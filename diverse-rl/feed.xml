@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/diverse-rl/feed.xml" rel="self" type="application/rss+xml"/>
   <description>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</description>
   <language>en-us</language>
-  <lastBuildDate>Tue, 22 Dec 2026 18:47:06 +0000</lastBuildDate>
+  <lastBuildDate>Tue, 22 Dec 2026 19:31:04 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>Exploration and diversity in reinforcement learning for language models: why RL with verifiable rewards sharpens a policy until its samples repeat the same mistakes, and what keeps pass@k, majority votes and ensembles of adapters from collapsing. Covers diversity regularizers, LoRA collections, weight-space versus function-space diversity and steering toward different solution strategies, alongside our own small-scale experiments. Each episode ends with a quiz you can grade with an AI tutor.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/diverse-rl/cover-8364f2b273.png"/>
@@ -66,9 +66,9 @@ Sources:
 - https://arxiv.org/abs/2509.04784
 - https://arxiv.org/abs/2510.11686
 - https://github.com/rrenaud/diversity-rl-toy-envs</itunes:summary>
-    <itunes:duration>0:15:38</itunes:duration>
+    <itunes:duration>0:15:33</itunes:duration>
     <itunes:explicit>false</itunes:explicit>
-    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/audio.mp3" length="15003942" type="audio/mpeg"/>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/audio.mp3" length="14927874" type="audio/mpeg"/>
     <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-dpp-one-determinant/transcript.srt" type="application/srt" language="en"/>
   </item>
   <item>
