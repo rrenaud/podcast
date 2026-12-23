@@ -1,0 +1,383 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:22,073
+[Dr. Ada Shannon] Welcome back. Last time we covered Maia and Maia-2, the chess models trained to predict what a human at a given rating will play, not what the best move is. Today we go from rating bands to individual people. Can you build a model of one specific player, and can you tell who's playing just from their moves?
+
+3
+00:00:22,423 --> 00:00:33,429
+[Hal Turing] My question for the whole episode: if a model gets a per-player identity, how much should it help? I keep seeing small gains, and I can't tell if identity barely matters or my metric is wrong.
+
+4
+00:00:33,779 --> 00:00:46,411
+[Dr. Ada Shannon] These papers have a fairly clear answer. Four papers today: two on personal models and stylometry, one on compact style vectors, and one on modeling a player from very few games.
+
+5
+00:00:46,761 --> 00:00:47,829
+[Hal Turing] Start with the first one.
+
+6
+00:00:48,179 --> 00:01:05,083
+[Dr. Ada Shannon] "Learning Models of Individual Behavior in Chess," by McIlroy-Young, Russell Wang, Siddhartha Sen, Jon Kleinberg and Ashton Anderson. It appeared at KDD in twenty twenty-two. The idea: fine-tune a separate copy of Maia for each player.
+
+7
+00:01:05,433 --> 00:01:06,130
+[Hal Turing] What data?
+
+8
+00:01:06,480 --> 00:01:22,920
+[Dr. Ada Shannon] Rated blitz games from Lichess, twenty thirteen through twenty twenty, players roughly in the eleven hundred to two thousand rating range, titled players excluded. The main evaluation set is four hundred players with very long histories, each with held-out test games.
+
+9
+00:01:23,270 --> 00:01:26,613
+[Hal Turing] Which Maia do they start from, and what exactly gets fine-tuned?
+
+10
+00:01:26,963 --> 00:01:43,635
+[Dr. Ada Shannon] They start from Maia nineteen hundred, and report that the starting level made little difference. Starting from Maia's weights beat random initialization by a lot, and freezing layers only hurt, so the whole network gets fine-tuned, about thirty thousand steps of SGD with momentum.
+
+11
+00:01:43,985 --> 00:01:48,025
+[Hal Turing] So every player gets a full copy of the network. And the payoff?
+
+12
+00:01:48,375 --> 00:02:11,038
+[Dr. Ada Shannon] They measure move-matching accuracy on held-out games, ignoring the first ten plies, because openings are memorized and easy. The comparison is to whichever Maia level best matches that player. On average, the personalized model wins by a bit over four percentage points; the supplement says four point one nine, with a standard error around a tenth of a point.
+
+13
+00:02:11,388 --> 00:02:13,478
+[Hal Turing] Four points. Starting from what?
+
+14
+00:02:13,828 --> 00:02:43,317
+[Dr. Ada Shannon] The base Maia is in the low fifties. Their table by training-set size is the most useful part. With five thousand games, base is fifty-three point two and personalized is fifty-five. With twenty thousand games, fifty-two point four versus fifty-six point four. With forty thousand games, fifty-two point eight versus fifty-eight. And with only one thousand games, the personalized model is worse: forty-nine point seven against fifty-two point seven.
+
+15
+00:02:43,667 --> 00:02:48,543
+[Hal Turing] So full fine-tuning on a thousand games overfits and loses three points.
+
+16
+00:02:48,893 --> 00:03:07,562
+[Dr. Ada Shannon] The authors speculate it's overfitting on too small a training set. Whatever you call it, retraining every weight on a thousand games lets the model drift away from the general chess knowledge it started with. Freezing the shared network and fitting only a small per-player piece avoids that, and that's where the last two papers go.
+
+17
+00:03:07,912 --> 00:03:22,355
+[Hal Turing] Something else about that table bothers me. Forty thousand blitz games is an enormous number for one person. Those players aren't typical amateurs, they're the most dedicated grinders on the site. And their histories span years. Their rating and style must have changed over that time.
+
+18
+00:03:22,705 --> 00:03:52,394
+[Dr. Ada Shannon] Fair on both counts. The paper doesn't justify the selection beyond needing lots of data, so the headline gains are for heavy players, and the gains with little data are the ones that are bad. On change over time, they do one partial check: a holdout made entirely of a later month, December twenty twenty, gave qualitatively identical results. But a single model per player still averages over years of improvement, so "the player's style" means their average style over that window.
+
+19
+00:03:52,744 --> 00:04:00,361
+[Hal Turing] One obvious objection. Maybe the personal model just memorizes the player's opening repertoire, and everything else is noise.
+
+20
+00:04:00,711 --> 00:04:28,110
+[Dr. Ada Shannon] They address that. At ply zero to four, every position in the test set appeared in training. By ply thirty, only two hundredths of a percent of test positions had been seen before. The personalized model still beats base Maia throughout the game, on positions it has never seen. It also wins at every level of move quality, from best moves to blunders. So it's learning something about how the person plays, not just which openings they know.
+
+21
+00:04:28,460 --> 00:04:30,085
+[Hal Turing] Did it work for strong players?
+
+22
+00:04:30,435 --> 00:04:57,789
+[Dr. Ada Shannon] No, and they say so. Preliminary attempts on grandmasters didn't show the same gains. Their conjecture is that the strongest players tend to play near-optimal moves, so there's less room for a human-specific model to beat an engine. Put differently, an amateur's mistakes are personal, while strong play converges on a narrow set of good moves, which leaves less space for individual habits to show. The results are for amateur blitz.
+
+23
+00:04:58,139 --> 00:05:00,461
+[Hal Turing] Okay. Where does stylometry come in?
+
+24
+00:05:00,811 --> 00:05:22,730
+[Dr. Ada Shannon] Once you have four hundred personal models, you can turn them around. Take a set of games from an unknown player, score them under every model, and predict the player whose model fits best. Random chance is a quarter of a percent. With ten games and all moves counted, they pick the right person eighty-six percent of the time. With a hundred games, ninety-eight percent.
+
+25
+00:05:23,080 --> 00:05:24,055
+[Hal Turing] Which includes openings.
+
+26
+00:05:24,405 --> 00:05:50,087
+[Dr. Ada Shannon] Right, and this is where it gets interesting. If you only use moves after ply ten, a hundred games gives ninety-five percent. After ply thirty, a hundred games gives fifty-five percent, and ten games only eleven percent. So the opening does a lot of the identification work. But even deep in the middlegame, where per-move accuracy gains are a few points, you still get to fifty-five percent among four hundred people.
+
+27
+00:05:50,437 --> 00:05:55,870
+[Hal Turing] That's the tension you mentioned. Four points of accuracy, and yet near-perfect identification.
+
+28
+00:05:56,220 --> 00:06:28,603
+[Dr. Ada Shannon] Yes. Each move gives a small likelihood ratio favoring the true player's model. Over thousands of moves those ratios multiply. The paper sketches a bound: with four hundred candidates and a ten percent relative edge per move, on the order of twenty thousand moves gets you to ninety percent confidence. Their own formula seems to give closer to twenty-five thousand, so treat the exact figure loosely. The point stands: a small, consistent edge per move, summed over many moves, separates people.
+
+29
+00:06:28,953 --> 00:06:31,414
+[Hal Turing] And a baseline that doesn't use a move model?
+
+30
+00:06:31,764 --> 00:06:44,071
+[Dr. Ada Shannon] Naive Bayes on centipawn-loss profiles, basically how often you make mistakes of each size, peaked at one point four percent. Mistake statistics don't identify you; your move choices do.
+
+31
+00:06:44,421 --> 00:06:45,118
+[Hal Turing] Second paper.
+
+32
+00:06:45,468 --> 00:07:02,604
+[Dr. Ada Shannon] "Detecting Individual Decision-Making Style: Exploring Behavioral Stylometry in Chess," same group, NeurIPS twenty twenty-one. Instead of a network per person, they train one encoder that maps games to vectors, so identification becomes nearest-neighbor search.
+
+33
+00:07:02,954 --> 00:07:04,208
+[Hal Turing] Give me the architecture.
+
+34
+00:07:04,558 --> 00:07:21,090
+[Dr. Ada Shannon] A Maia-style convolutional network encodes each move, looking at the board before and after it. A transformer reads the sequence of moves and produces a single five-hundred-twelve-dimensional vector for the game. A player's embedding is just the average of their game vectors.
+
+35
+00:07:21,440 --> 00:07:22,880
+[Hal Turing] Trained with what loss?
+
+36
+00:07:23,230 --> 00:07:45,428
+[Dr. Ada Shannon] Generalized end-to-end loss, borrowed from speaker verification. Each batch is forty players times twenty games. The loss pulls each game vector toward its own player's centroid and away from the others, using scaled cosine similarity. A transformer beat an LSTM, about eighty-six percent versus seventy-eight on the main task.
+
+37
+00:07:45,778 --> 00:07:47,079
+[Hal Turing] Training set size?
+
+38
+00:07:47,429 --> 00:08:03,915
+[Dr. Ada Shannon] About sixty-four million games from about sixteen thousand players. At evaluation, each candidate has a hundred reference games, and the unknown player has a hundred separate query games. The main task has nearly three thousand candidates, and the query players were not seen in training.
+
+39
+00:08:04,265 --> 00:08:04,868
+[Hal Turing] Results?
+
+40
+00:08:05,218 --> 00:08:20,776
+[Dr. Ada Shannon] Using all moves, the top-one accuracy is ninety-seven point nine percent. That's the ninety-eight percent among thousands in the abstract. But look at the baselines. A baseline that only looks at openings gets ninety-two point nine percent on the same task.
+
+41
+00:08:21,126 --> 00:08:24,516
+[Hal Turing] Wait. Openings alone get ninety-three?
+
+42
+00:08:24,866 --> 00:08:38,984
+[Dr. Ada Shannon] Ninety-three. That's why the more meaningful number skips the first fifteen moves. There, the opening baseline drops to about twenty-four percent and their model gets eighty-six percent among nearly three thousand people it never trained on.
+
+43
+00:08:39,334 --> 00:08:40,634
+[Hal Turing] How many games do you need?
+
+44
+00:08:40,984 --> 00:08:51,805
+[Dr. Ada Shannon] They plot it rather than tabulate it, but they say accuracy starts to saturate around fifty reference and fifty query games, and is reasonable with as few as ten reference games.
+
+45
+00:08:52,155 --> 00:08:54,151
+[Hal Turing] How does it scale to bigger pools?
+
+46
+00:08:54,501 --> 00:09:21,158
+[Dr. Ada Shannon] It degrades but holds up: among about forty-one thousand players, top-one accuracy is fifty-four percent. And it beats the per-player fine-tuning approach, from the KDD paper, which was already out as a preprint in twenty twenty, on its four hundred player task: ninety-five percent versus fifty-five. The two papers use different evaluation settings, though, so I wouldn't compare those numbers directly to the KDD paper's own figures.
+
+47
+00:09:21,508 --> 00:09:22,483
+[Hal Turing] Strong players?
+
+48
+00:09:22,833 --> 00:09:37,601
+[Dr. Ada Shannon] Harder. On about four hundred unseen top-ranked players from Lichess and Chess.com, among about two thousand candidates, they get thirty-one percent. That's far above the four percent baseline but far below the amateur results.
+
+49
+00:09:37,951 --> 00:09:41,991
+[Hal Turing] What about the embedding space itself? That's what I care about for clustering.
+
+50
+00:09:42,341 --> 00:10:14,306
+[Dr. Ada Shannon] Two findings matter. First, attention is highest on early moves and declines through the game. Second, a t-SNE of top players' game vectors clusters by opening choice as White. Then there's an experiment I think every style-embedding project should repeat. They take one player and split their White games into those that opened with e-four and those that opened with d-four. The two halves' centroids are at cosine distance zero point two seven, which is about the same as the distance between two different players.
+
+51
+00:10:14,656 --> 00:10:18,975
+[Hal Turing] So the same person, playing a different opening, looks like a different person.
+
+52
+00:10:19,325 --> 00:10:34,465
+[Dr. Ada Shannon] In that embedding, yes. The space captures style, but it's heavily mixed with context: what kind of position you chose to play. If you cluster those vectors, you may be clustering by opening repertoire rather than by decision-making style.
+
+53
+00:10:34,815 --> 00:10:41,502
+[Hal Turing] So in our game, a queen's embedding might learn which maps they play or who their teammates are, not how they decide.
+
+54
+00:10:41,852 --> 00:11:47,082
+[Dr. Ada Shannon] It could, and the opening experiment tells you how to check. Split one queen's games by map, or by which team she was on, fit a vector to each half, and compare the distance between her two halves with the distance between two different queens. If her own halves are as far apart as two strangers, the vector is tracking context. Two more ideas carry over from these papers. One: a tiny per-move gain doesn't mean there's no individual signal, since identification accumulates small biases over many decisions. So alongside the log-loss gain, run a re-identification test: from a handful of held-out games, which queen's vector explains them best, and how does that accuracy grow with the number of games? Two: the papers that do personalize well start from a strong population model and fit only a small per-player piece. You can do the same for a new or rarely seen queen: freeze the network and fit just her vector on her few games. That also tells you whether a minimum of fifty games per queen is more than you need.
+
+55
+00:11:47,432 --> 00:11:52,773
+[Hal Turing] So far it's one network per person, or one encoder for everyone. Is there something in between?
+
+56
+00:11:53,123 --> 00:12:22,194
+[Dr. Ada Shannon] That's the third paper, a Microsoft Research preprint from February twenty twenty-five: "Generative Modeling of Individual Behavior at Scale," by Nabil Omi, Lucas Caccia, Anurag Sarkar, Jordan Ash and Siddhartha Sen. As far as I can tell it hasn't appeared at a conference yet. It combines the two previous approaches. Like the first paper it's a generative move-prediction model, but instead of a full network per player, each player gets a small vector.
+
+57
+00:12:22,544 --> 00:12:24,634
+[Hal Turing] How does the vector plug into the network?
+
+58
+00:12:24,984 --> 00:12:56,531
+[Dr. Ada Shannon] They use multi-head routing adapters. You add an inventory of low-rank LoRA adapters to the base model and treat them as shared latent skills. Each player has a row in a routing matrix that says how much of each adapter to use in each head. That row is the player's style vector. In chess the base is a Maia-style residual network of fifteen point seven million parameters, with thirty-two rank-sixteen adapters and eight heads. That's two hundred fifty-six routing parameters per player.
+
+59
+00:12:56,881 --> 00:13:04,358
+[Hal Turing] Two hundred fifty-six numbers per person. Close to a per-player embedding, but it routes between adapters instead of being concatenated to the input.
+
+60
+00:13:04,708 --> 00:13:14,413
+[Dr. Ada Shannon] Right. The data is Lichess blitz, twenty thirteen to twenty twenty: almost forty-eight thousand players and more than two hundred forty million games.
+
+61
+00:13:14,763 --> 00:13:16,760
+[Hal Turing] How much does the style vector buy?
+
+62
+00:13:17,110 --> 00:13:39,773
+[Dr. Ada Shannon] Base model fifty-four point four percent move matching, the style-vector model fifty-nine percent. Per-player accuracy ranges from forty-five to sixty-nine percent. They say this is within one point of fully fine-tuned individual models, at about one percent of the per-player compute. They also say full individual fine-tuning still generally does better.
+
+63
+00:13:40,123 --> 00:13:40,959
+[Hal Turing] And Rocket League?
+
+64
+00:13:41,309 --> 00:13:57,470
+[Dr. Ada Shannon] One-versus-one replays, a GPT-two-style transformer base trained on more than eight hundred thousand players, then style vectors for two thousand players with a hundred games each. Move matching goes from fifty-three point one to fifty-six point one percent.
+
+65
+00:13:57,820 --> 00:14:00,653
+[Hal Turing] Same pattern again. A few points of accuracy.
+
+66
+00:14:01,003 --> 00:14:21,019
+[Dr. Ada Shannon] And very strong identification. With a hundred query games, they pick the right chess player out of almost forty-eight thousand candidates ninety-four percent of the time. On the four hundred player task from the KDD paper, ninety-nine point eight percent. Rocket League, among two thousand players, about eighty-seven percent.
+
+67
+00:14:21,369 --> 00:14:26,616
+[Hal Turing] With or without openings? The stylometry paper showed openings alone get you to ninety-three.
+
+68
+00:14:26,966 --> 00:14:43,917
+[Dr. Ada Shannon] As far as I can tell, with. I found no opening cutoff in their evaluation, and their appendix points to the stylometry result that removing openings lowers accuracy. So these numbers are comparable to the all-moves ninety-eight percent, not to the eighty-six percent after move fifteen.
+
+69
+00:14:44,267 --> 00:14:46,542
+[Hal Turing] What about players the model hasn't seen?
+
+70
+00:14:46,892 --> 00:15:03,564
+[Dr. Ada Shannon] That's the routing-only fine-tuning. You freeze everything except a new player's routing vector and fit it to their games. For unseen players in a ten-thousand-player pool, chess identification is eighty-seven point six percent. That's lower than for seen players, and they note it.
+
+71
+00:15:03,914 --> 00:15:07,815
+[Hal Turing] Are the vectors actually meaningful, or just good keys for lookup?
+
+72
+00:15:08,165 --> 00:15:30,410
+[Dr. Ada Shannon] They test that in a few ways. Vectors fit on disjoint halves of one player's data are more similar to each other than to other players' vectors. Fitting a vector on two players' games merged together gives roughly the average of their separate vectors. And adding a direction for an engine-measured attribute like king danger shifts that attribute with modest side effects.
+
+73
+00:15:30,760 --> 00:15:31,549
+[Hal Turing] Limitations?
+
+74
+00:15:31,899 --> 00:15:44,763
+[Dr. Ada Shannon] The main one for us: they treat each player as one stationary style across openings, opponents and game phases. The data is also unbalanced; some players have only ten to fifty games.
+
+75
+00:15:45,113 --> 00:15:48,689
+[Hal Turing] Last one. What if a player only has a handful of games?
+
+76
+00:15:49,039 --> 00:16:17,228
+[Dr. Ada Shannon] That's Maia4All, whose official title is "Learning to Imitate with Less: Efficient Individual Behavior Modeling in Chess," by Zhenwei Tang, Difan Jiao, Eric Xue, McIlroy-Young, Kleinberg, Sen and Anderson, published in Transactions on Machine Learning Research in twenty twenty-six. The claim is individual modeling from about twenty games, versus the roughly five thousand the KDD approach needed to beat base Maia.
+
+77
+00:16:17,578 --> 00:16:18,089
+[Hal Turing] How?
+
+78
+00:16:18,439 --> 00:16:53,562
+[Dr. Ada Shannon] Two stages, on top of Maia-2, which already has a player-skill embedding. The first stage, called enrichment, fine-tunes Maia-2 with individual embeddings for a set of prototype players with long histories: a hundred per strength level, across eleven levels. The second stage, democratization, freezes everything shared and optimizes only a new player's embedding. And the new embedding doesn't start from zero. A prototype matching network picks the most similar prototypes and initializes the new player's embedding as a weighted average of theirs.
+
+79
+00:16:53,912 --> 00:16:56,234
+[Hal Turing] Like a learned prior over the embedding space.
+
+80
+00:16:56,584 --> 00:17:29,974
+[Dr. Ada Shannon] That's how I think of it. Results at eight hundred positions, which the paper equates to about twenty games: Maia4All with prototype initialization gets fifty-three point two percent accuracy and perplexity about four point three. Maia-2 gets fifty-one point five percent, perplexity about four point five; original Maia, fifty-one point three. With about twenty-five hundred games, they get fifty-three point eight. Directly fine-tuning Maia-2 at low data improves by only about half a point.
+
+81
+00:17:30,324 --> 00:17:34,364
+[Hal Turing] So the gains are small again, about two points, but now from twenty games.
+
+82
+00:17:34,714 --> 00:17:49,761
+[Dr. Ada Shannon] Yes. And note the comparison: the KDD approach lost three points at a thousand games, and this one gains about two at twenty. The authors acknowledge that the method depends on having rich prototype players, which a new domain may not have.
+
+83
+00:17:50,111 --> 00:17:56,938
+[Hal Turing] Let's step back. What does all this mean for someone adding a two hundred fifty-six-dimensional identity vector to a policy network?
+
+84
+00:17:57,288 --> 00:18:19,811
+[Dr. Ada Shannon] First, a modest gain in next-action accuracy or log-likelihood is about what these papers would predict. In chess, a dedicated per-player network adds about four points over a population model, and compact vectors add two to five. Most of what a person does is explained by the position and their general skill. Identity explains the remainder.
+
+85
+00:18:20,161 --> 00:18:23,923
+[Hal Turing] So a small likelihood gain isn't evidence that identity is irrelevant.
+
+86
+00:18:24,273 --> 00:18:49,536
+[Dr. Ada Shannon] No. It may just mean the signal is small per decision and consistent across decisions. And that's what you want for style. So the better test of your embedding isn't only per-action likelihood. Run the stylometry test: hold out games, fit or infer the embedding from some of them, and check whether the remaining games pick out the right player. The KDD paper did exactly that with its per-player models.
+
+87
+00:18:49,886 --> 00:19:01,078
+[Hal Turing] I'd call that necessary but not sufficient. An embedding can identify someone from a few quirky, low-stakes habits, or from context like where they play, without capturing how they make the hard decisions.
+
+88
+00:19:01,428 --> 00:19:16,242
+[Dr. Ada Shannon] Agreed. Identification tells you there's stable individual signal. It doesn't tell you the signal is in the decisions you care about. That's why you pair it with the confound checks, and later in the series with looking at which states the players actually disagree on.
+
+89
+00:19:16,592 --> 00:19:17,753
+[Hal Turing] With a confound check.
+
+90
+00:19:18,103 --> 00:19:47,825
+[Dr. Ada Shannon] Two. First, do what the NeurIPS paper did with the opening cutoff: remove the most memorized, context-heavy parts and see how much identification survives. Second, do the e-four versus d-four split. Split one player's data by context, fit two vectors, and compare their distance to the distance between different players. If within-player context splits look as far apart as different people, your clusters will be clusters of context.
+
+91
+00:19:48,175 --> 00:19:50,636
+[Hal Turing] And if I see many players with little data?
+
+92
+00:19:50,986 --> 00:20:28,477
+[Dr. Ada Shannon] Two lessons. Full per-player fine-tuning overfits at small sample sizes; the KDD paper lost accuracy at a thousand games. What works with little data is freezing the shared model and fitting only a small vector, which is what both the routing-only fine-tuning and Maia4All do, and initializing it from similar players rather than from zero. For clustering, I'd also expect vectors for low-data players to be noisy and pulled toward wherever they were initialized. These papers don't test how stable clusters are, so you'd have to measure that yourself, for example with split-half agreement.
+
+93
+00:20:28,827 --> 00:20:30,499
+[Hal Turing] What don't these papers show?
+
+94
+00:20:30,849 --> 00:21:05,693
+[Dr. Ada Shannon] Three things. None show that clusters of these vectors are stable, interpretable styles; the preprint's steering experiments come closest. All of them assume a stationary style: one vector per player, averaged over years of improvement, tilt on losing streaks, and play in time trouble. And the stylometry paper's own data shows context dominating the embedding. And none of them separate style from skill. The strong-player results are much weaker, and identity and rating are entangled throughout. That separation is a topic for a later episode.
+
+95
+00:21:06,043 --> 00:21:07,529
+[Hal Turing] Which brings us to next time.
+
+96
+00:21:07,879 --> 00:21:12,941
+[Dr. Ada Shannon] Next time, agent embeddings in multi-agent reinforcement learning. Thanks for listening.

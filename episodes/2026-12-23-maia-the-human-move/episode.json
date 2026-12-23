@@ -1,0 +1,15 @@
+{
+ "slug": "2026-12-23-maia-the-human-move",
+ "title": "Maia: Modeling the Human Move, Not the Best Move",
+ "summary": "The first episode of a series on modeling how individual players decide. It covers Maia, a chess model trained on millions of Lichess games to predict the move a person at a given rating will actually play, and Maia-2, which folds all rating levels into one skill-aware model. The hosts look at why weakening a chess engine doesn't make it play like a weaker human, why most positions are unique so the model has to generalize instead of memorize, and what move-matching accuracy, perplexity and calibration do and don't measure. They also question Maia-2's assumption that players improve smoothly toward optimal play, and its rough split of gains between architecture and data. The episode closes with what this means for a player-conditioned policy in Killer Queen: condition on skill and on the opponent, and evaluate where identity actually changes decisions.",
+ "date": "2026-12-23T09:46:00-08:00",
+ "duration": 1322.64,
+ "bytes": 21163407,
+ "sources": [
+  "https://arxiv.org/abs/2006.01855",
+  "https://arxiv.org/abs/2409.20553"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

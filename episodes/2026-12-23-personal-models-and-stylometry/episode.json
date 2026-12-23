@@ -1,0 +1,17 @@
+{
+ "slug": "2026-12-23-personal-models-and-stylometry",
+ "title": "Personal Models and Behavioral Stylometry",
+ "summary": "Can you model one specific player, and can you tell who is playing from their moves alone? This episode covers four chess papers: fine-tuning Maia separately for each player, a stylometry encoder that identifies players among thousands, compact per-player style vectors that route between shared adapters, and Maia4All, which models a new player from about twenty games. The central tension is that personalization adds only a few points of per-move accuracy, yet identification can be near-perfect, because small consistent biases add up over many decisions. The hosts examine how much of that comes from openings, why strong players are harder to model, why full fine-tuning fails with little data, and why identification is necessary but not sufficient evidence of style. They end with concrete checks for a per-player embedding: split a player's games by context, re-identify from held-out games, and fit only a small vector for players with few games.",
+ "date": "2026-12-23T09:46:00-08:00",
+ "duration": 1273.29,
+ "bytes": 20373882,
+ "sources": [
+  "https://arxiv.org/abs/2008.10086",
+  "https://arxiv.org/abs/2208.01366",
+  "https://arxiv.org/abs/2502.14998",
+  "https://arxiv.org/abs/2507.21488"
+ ],
+ "tags": [
+  "kq-analytics"
+ ]
+}

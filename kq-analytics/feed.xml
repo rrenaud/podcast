@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/kq-analytics/feed.xml" rel="self" type="application/rss+xml"/>
   <description>Automated game analysis where arcade esports and sports analytics overlap: win-probability models, action valuation, player ratings, and the experiments behind KQuity, an open-source win model for Killer Queen. Each episode puts published sports and esports work next to what actually worked (and failed) on hundreds of thousands of logged games, and ends with a quiz you can grade with an AI tutor.</description>
   <language>en-us</language>
-  <lastBuildDate>Wed, 23 Dec 2026 04:19:23 +0000</lastBuildDate>
+  <lastBuildDate>Wed, 23 Dec 2026 17:46:17 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>Automated game analysis where arcade esports and sports analytics overlap: win-probability models, action valuation, player ratings, and the experiments behind KQuity, an open-source win model for Killer Queen. Each episode puts published sports and esports work next to what actually worked (and failed) on hundreds of thousands of logged games, and ends with a quiz you can grade with an AI tutor.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/kq-analytics/cover-deb6b5a1fe.png"/>
@@ -14,6 +14,44 @@
   <itunes:category text="Technology"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:type>episodic</itunes:type>
+  <item>
+    <title>Maia: Modeling the Human Move, Not the Best Move</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-23-maia-the-human-move</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-23-maia-the-human-move/</link>
+    <pubDate>Wed, 23 Dec 2026 09:46:00 -0800</pubDate>
+    <description><![CDATA[<p>The first episode of a series on modeling how individual players decide. It covers Maia, a chess model trained on millions of Lichess games to predict the move a person at a given rating will actually play, and Maia-2, which folds all rating levels into one skill-aware model. The hosts look at why weakening a chess engine doesn&#x27;t make it play like a weaker human, why most positions are unique so the model has to generalize instead of memorize, and what move-matching accuracy, perplexity and calibration do and don&#x27;t measure. They also question Maia-2&#x27;s assumption that players improve smoothly toward optimal play, and its rough split of gains between architecture and data. The episode closes with what this means for a player-conditioned policy in Killer Queen: condition on skill and on the opponent, and evaluate where identity actually changes decisions.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-23-maia-the-human-move/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-23-maia-the-human-move/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2006.01855">https://arxiv.org/abs/2006.01855</a><br>- <a href="https://arxiv.org/abs/2409.20553">https://arxiv.org/abs/2409.20553</a></p>]]></description>
+    <itunes:summary>The first episode of a series on modeling how individual players decide. It covers Maia, a chess model trained on millions of Lichess games to predict the move a person at a given rating will actually play, and Maia-2, which folds all rating levels into one skill-aware model. The hosts look at why weakening a chess engine doesn't make it play like a weaker human, why most positions are unique so the model has to generalize instead of memorize, and what move-matching accuracy, perplexity and calibration do and don't measure. They also question Maia-2's assumption that players improve smoothly toward optimal play, and its rough split of gains between architecture and data. The episode closes with what this means for a player-conditioned policy in Killer Queen: condition on skill and on the opponent, and evaluate where identity actually changes decisions.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-23-maia-the-human-move/#quiz
+
+Sources:
+- https://arxiv.org/abs/2006.01855
+- https://arxiv.org/abs/2409.20553</itunes:summary>
+    <itunes:duration>0:22:03</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-23-maia-the-human-move/audio.mp3" length="21163407" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-23-maia-the-human-move/transcript.srt" type="application/srt" language="en"/>
+  </item>
+  <item>
+    <title>Personal Models and Behavioral Stylometry</title>
+    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-23-personal-models-and-stylometry</guid>
+    <link>https://rrenaud.github.io/podcast/episodes/2026-12-23-personal-models-and-stylometry/</link>
+    <pubDate>Wed, 23 Dec 2026 09:46:00 -0800</pubDate>
+    <description><![CDATA[<p>Can you model one specific player, and can you tell who is playing from their moves alone? This episode covers four chess papers: fine-tuning Maia separately for each player, a stylometry encoder that identifies players among thousands, compact per-player style vectors that route between shared adapters, and Maia4All, which models a new player from about twenty games. The central tension is that personalization adds only a few points of per-move accuracy, yet identification can be near-perfect, because small consistent biases add up over many decisions. The hosts examine how much of that comes from openings, why strong players are harder to model, why full fine-tuning fails with little data, and why identification is necessary but not sufficient evidence of style. They end with concrete checks for a per-player embedding: split a player&#x27;s games by context, re-identify from held-out games, and fit only a small vector for players with few games.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-23-personal-models-and-stylometry/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-23-personal-models-and-stylometry/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2008.10086">https://arxiv.org/abs/2008.10086</a><br>- <a href="https://arxiv.org/abs/2208.01366">https://arxiv.org/abs/2208.01366</a><br>- <a href="https://arxiv.org/abs/2502.14998">https://arxiv.org/abs/2502.14998</a><br>- <a href="https://arxiv.org/abs/2507.21488">https://arxiv.org/abs/2507.21488</a></p>]]></description>
+    <itunes:summary>Can you model one specific player, and can you tell who is playing from their moves alone? This episode covers four chess papers: fine-tuning Maia separately for each player, a stylometry encoder that identifies players among thousands, compact per-player style vectors that route between shared adapters, and Maia4All, which models a new player from about twenty games. The central tension is that personalization adds only a few points of per-move accuracy, yet identification can be near-perfect, because small consistent biases add up over many decisions. The hosts examine how much of that comes from openings, why strong players are harder to model, why full fine-tuning fails with little data, and why identification is necessary but not sufficient evidence of style. They end with concrete checks for a per-player embedding: split a player's games by context, re-identify from held-out games, and fit only a small vector for players with few games.
+
+Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-23-personal-models-and-stylometry/#quiz
+
+Sources:
+- https://arxiv.org/abs/2008.10086
+- https://arxiv.org/abs/2208.01366
+- https://arxiv.org/abs/2502.14998
+- https://arxiv.org/abs/2507.21488</itunes:summary>
+    <itunes:duration>0:21:13</itunes:duration>
+    <itunes:explicit>false</itunes:explicit>
+    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-23-personal-models-and-stylometry/audio.mp3" length="20373882" type="audio/mpeg"/>
+    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-23-personal-models-and-stylometry/transcript.srt" type="application/srt" language="en"/>
+  </item>
   <item>
     <title>Better Inference for KQuity, with Everyday Bayesian Models</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-kquity-bayesian-sequel</guid>
