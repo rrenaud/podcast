@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/kq-analytics/feed.xml" rel="self" type="application/rss+xml"/>
   <description>Automated game analysis where arcade esports and sports analytics overlap: win-probability models, action valuation, player ratings, and the experiments behind KQuity, an open-source win model for Killer Queen. Each episode puts published sports and esports work next to what actually worked (and failed) on hundreds of thousands of logged games, and ends with a quiz you can grade with an AI tutor.</description>
   <language>en-us</language>
-  <lastBuildDate>Tue, 22 Dec 2026 19:31:04 +0000</lastBuildDate>
+  <lastBuildDate>Wed, 23 Dec 2026 04:19:23 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>Automated game analysis where arcade esports and sports analytics overlap: win-probability models, action valuation, player ratings, and the experiments behind KQuity, an open-source win model for Killer Queen. Each episode puts published sports and esports work next to what actually worked (and failed) on hundreds of thousands of logged games, and ends with a quiz you can grade with an AI tutor.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/kq-analytics/cover-deb6b5a1fe.png"/>
@@ -49,23 +49,6 @@ Sources:
     <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-fish/transcript.srt" type="application/srt" language="en"/>
   </item>
   <item>
-    <title>Better Inference for KQuity, with Everyday Bayesian Models (Dia Voices; alt version of same episode)</title>
-    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-kquity-bayesian-sequel-dia</guid>
-    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-dia/</link>
-    <pubDate>Mon, 21 Dec 2026 13:00:00 -0800</pubDate>
-    <description><![CDATA[<p>The hopeful sequel to the Bayesian critique of KQuity. For each analysis the first episode faulted, it names a model that people already use every day and shows how it maps onto Killer Queen: election forecasts that combine fundamentals with polls, the Xbox poll and multilevel regression with poststratification, latent class models for diagnostic tests without a gold standard, hidden Markov regimes, county radon levels and the eight schools for partial pooling, baseball win probability added and target trial emulation for causal questions, mixed logit commute choice, batting projections that shrink toward the mean, plus-minus player ratings, BART, and weather forecast reliability diagrams. The tree models stay in production. These models run beside them on a few thousand games per stratum, since a game is one outcome and a well chosen subsample is plenty for a full Bayesian fit. AI-generated alternate version: voiced with the Dia 1.6B dialogue model.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-dia/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-dia/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/KQuity">https://github.com/rrenaud/KQuity</a></p>]]></description>
-    <itunes:summary>The hopeful sequel to the Bayesian critique of KQuity. For each analysis the first episode faulted, it names a model that people already use every day and shows how it maps onto Killer Queen: election forecasts that combine fundamentals with polls, the Xbox poll and multilevel regression with poststratification, latent class models for diagnostic tests without a gold standard, hidden Markov regimes, county radon levels and the eight schools for partial pooling, baseball win probability added and target trial emulation for causal questions, mixed logit commute choice, batting projections that shrink toward the mean, plus-minus player ratings, BART, and weather forecast reliability diagrams. The tree models stay in production. These models run beside them on a few thousand games per stratum, since a game is one outcome and a well chosen subsample is plenty for a full Bayesian fit. AI-generated alternate version: voiced with the Dia 1.6B dialogue model.
-
-Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-dia/#quiz
-
-Sources:
-- https://github.com/rrenaud/KQuity</itunes:summary>
-    <itunes:duration>0:08:46</itunes:duration>
-    <itunes:explicit>false</itunes:explicit>
-    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-dia/audio.mp3" length="8412726" type="audio/mpeg"/>
-    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-sequel-dia/transcript.srt" type="application/srt" language="en"/>
-  </item>
-  <item>
     <title>Great Predictor, Shaky Inference: A Bayesian Critique of KQuity</title>
     <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-kquity-bayesian-critique</guid>
     <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique/</link>
@@ -98,23 +81,6 @@ Sources:
     <itunes:explicit>false</itunes:explicit>
     <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-fish/audio.mp3" length="9641944" type="audio/mpeg"/>
     <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-fish/transcript.srt" type="application/srt" language="en"/>
-  </item>
-  <item>
-    <title>Great Predictor, Shaky Inference: A Bayesian Critique of KQuity (Dia Voices; alt version of same episode)</title>
-    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-21-kquity-bayesian-critique-dia</guid>
-    <link>https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-dia/</link>
-    <pubDate>Mon, 21 Dec 2026 12:00:00 -0800</pubDate>
-    <description><![CDATA[<p>This episode reads the KQuity project&#x27;s own write-ups the way a cranky Bayesian blogger would read a paper, in the style of a critical statistics blog rather than quoting anyone. The win-probability model itself holds up well. The trouble is the questions it was then used to answer, and the episode walks through nine errors: comparing many variants on a 693-game holdout, where forking paths and exaggerated effect sizes follow; choosing models by accuracy instead of log loss; a 26x multiplier that came from an underfit fixed training schedule; counting rows when the unit of evidence is the game; reading conditional win rates, such as after a lockout, as causal effects; selecting on the outcome when studying berry runners; hard thresholds where a model belongs; stories fitted to noise, such as explaining log loss differences of a few ten-thousandths; and the missing skill prior and multilevel structure. It closes on the verdict: a great predictor with shaky inference, and every one of these questions has a standard model that does it better, which is the next episode. AI-generated alternate version: voiced with the Dia 1.6B dialogue model.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-dia/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-dia/#quiz</a></p><p>Sources:<br>- <a href="https://github.com/rrenaud/KQuity">https://github.com/rrenaud/KQuity</a></p>]]></description>
-    <itunes:summary>This episode reads the KQuity project's own write-ups the way a cranky Bayesian blogger would read a paper, in the style of a critical statistics blog rather than quoting anyone. The win-probability model itself holds up well. The trouble is the questions it was then used to answer, and the episode walks through nine errors: comparing many variants on a 693-game holdout, where forking paths and exaggerated effect sizes follow; choosing models by accuracy instead of log loss; a 26x multiplier that came from an underfit fixed training schedule; counting rows when the unit of evidence is the game; reading conditional win rates, such as after a lockout, as causal effects; selecting on the outcome when studying berry runners; hard thresholds where a model belongs; stories fitted to noise, such as explaining log loss differences of a few ten-thousandths; and the missing skill prior and multilevel structure. It closes on the verdict: a great predictor with shaky inference, and every one of these questions has a standard model that does it better, which is the next episode. AI-generated alternate version: voiced with the Dia 1.6B dialogue model.
-
-Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-dia/#quiz
-
-Sources:
-- https://github.com/rrenaud/KQuity</itunes:summary>
-    <itunes:duration>0:09:18</itunes:duration>
-    <itunes:explicit>false</itunes:explicit>
-    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-dia/audio.mp3" length="8929742" type="audio/mpeg"/>
-    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-21-kquity-bayesian-critique-dia/transcript.srt" type="application/srt" language="en"/>
   </item>
   <item>
     <title>Checking Live Win-Probability Graphs with Belief-Movement Calibration Tests</title>
