@@ -15,7 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,
 -apple-system,"Segoe UI",sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 16px 80px}
-a{color:var(--accent)}
+a{color:var(--accent);overflow-wrap:anywhere}
 h1{font-size:1.9rem;line-height:1.2;margin:.2em 0 .4em}
 h2{font-size:1.25rem;margin:2em 0 .6em}
 .muted{color:var(--muted)}
@@ -43,6 +43,7 @@ color:var(--muted)}
 .choice.right{border-color:var(--good);color:var(--good);font-weight:600}
 .choice.wrong{border-color:var(--bad);color:var(--bad)}
 .mcfb{margin-top:8px}
+.src{margin:-4px 0 10px;font-size:.92rem}
 .ep h3{margin:.1em 0 .2em;font-size:1.15rem}
 </style></head>
 <body><main><h1>Paper Trail</h1>
@@ -51,8 +52,12 @@ color:var(--muted)}
 <div class="card"><b>Subscribe.</b> In Podcast Addict: <i>+</i> &rarr; <i>RSS feed</i>,
 then paste <code>https://rrenaud.github.io/podcast/feed.xml</code>
 <div class="row"><button onclick="navigator.clipboard.writeText('https://rrenaud.github.io/podcast/feed.xml');this.textContent='Copied'">Copy feed URL</button></div></div>
-<h2>Channels</h2><ul><li><a href="calibration/">Efficient LLM Calibration</a>: Teaching models to know what they know, and to say it cheaply.</li><li><a href="kq-analytics/">Win Probability Added</a>: Killer Queen meets sports analytics, one model at a time.</li><li><a href="diverse-rl/">Diverse RL</a>: Getting reinforcement-learned models to disagree usefully.</li><li><a href="archive/">Paper Trail: Early Archive</a>: Original cuts, before the background material moved to its own episode.</li></ul>
-<h2>Episodes</h2><div class="card ep"><h3><a href="episodes/2026-12-23-maia-the-human-move/">Maia: Modeling the Human Move, Not the Best Move</a></h3>
+<h2>Channels</h2><ul><li><a href="calibration/">Efficient LLM Calibration</a>: Teaching models to know what they know, and to say it cheaply.</li><li><a href="kq-analytics/">Win Probability Added</a>: Killer Queen meets sports analytics, one model at a time.</li><li><a href="diverse-rl/">Diverse RL</a>: Getting reinforcement-learned models to disagree usefully.</li><li><a href="sts-ai/">A History Course on Spire AI</a>: Papers on AI that drafts, gambles and climbs.</li><li><a href="archive/">Paper Trail: Early Archive</a>: Original cuts, before the background material moved to its own episode.</li></ul>
+<h2>Episodes</h2><div class="card ep"><h3><a href="episodes/2026-12-30-inside-apotheosis/">Inside Apotheosis</a></h3>
+<div class="muted">2026-12-30 &middot; 11 min &middot; quiz</div>
+<audio controls preload="none" src="episodes/2026-12-30-inside-apotheosis/audio.mp3"></audio></div><div class="card ep"><h3><a href="episodes/2026-12-30-from-8-to-92/">From 8% to 92%: What Four Papers Really Show</a></h3>
+<div class="muted">2026-12-30 &middot; 11 min &middot; quiz</div>
+<audio controls preload="none" src="episodes/2026-12-30-from-8-to-92/audio.mp3"></audio></div><div class="card ep"><h3><a href="episodes/2026-12-23-maia-the-human-move/">Maia: Modeling the Human Move, Not the Best Move</a></h3>
 <div class="muted">2026-12-23 &middot; 22 min</div>
 <audio controls preload="none" src="episodes/2026-12-23-maia-the-human-move/audio.mp3"></audio></div><div class="card ep"><h3><a href="episodes/2026-12-23-personal-models-and-stylometry/">Personal Models and Behavioral Stylometry</a></h3>
 <div class="muted">2026-12-23 &middot; 21 min</div>

@@ -1,0 +1,21 @@
+{
+ "slug": "2026-12-30-inside-apotheosis",
+ "title": "Inside Apotheosis",
+ "summary": "Apotheosis is the strongest agent we know of for the original Slay the Spire, reporting more than ninety-three percent wins at the highest difficulty without searching during play. This episode walks through how it was trained: copy the game many times, re-roll everything a player can't see, try one move in every copy, and teach the network the result. Hal and Ada trace the idea back to backgammon in 1996, follow the four stages that lifted the win rate, look at an information leak that a user found, and weigh the claim that it beats the best humans. They end with what to take from the recipe, and the kind of plan it can't find. Ends with a three-question quiz.",
+ "date": "2026-12-30T12:01:00-08:00",
+ "duration": 633.35,
+ "bytes": 10134718,
+ "sources": [
+  "https://arxiv.org/abs/1705.08439",
+  "https://arxiv.org/abs/2007.12509",
+  "https://arxiv.org/abs/2501.05407",
+  "https://arxiv.org/abs/2610.12596",
+  "https://epoch.ai/publications/ai-systems-are-improving-rapidly-at-slay-the-spire-and-its-sequel",
+  "https://github.com/StS-Apotheosis/Apotheosis",
+  "https://sts-apotheosis.github.io/report-001.pdf",
+  "https://sts-stats.otonokizaka.moe/app/players/xecnar"
+ ],
+ "tags": [
+  "sts-ai"
+ ]
+}

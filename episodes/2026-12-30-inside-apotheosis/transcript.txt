@@ -1,0 +1,133 @@
+Hal Turing: This episode is AI-generated.
+
+Hal Turing: Today is about the original Slay the Spire, not the sequel. You climb a tower, fighting with a deck of cards that you build as you go. Lose one fight and the run is over. The agent is called Apotheosis. It plays one character, the Ironclad, at the highest difficulty, and a win means killing the last boss, the Heart. Its report claims better than ninety-three wins in a hundred, with no search during play. What recipe gets you there?
+
+Dr. Ada Shannon: One that spends its computing in an unusual place. It plays millions of games, but it also stops at single decisions and asks the same question many times over: if I did this instead, and everything I can't see were shuffled again, how would it turn out?
+
+Hal Turing: Where does this come from?
+
+Dr. Ada Shannon: A technical report by Kevin Li, from December 2026. The trained networks and the code to run them are public. The training code isn't. The report is marked as a draft, and a training plot is still missing. And the win rates come from Li's own reimplementation of the game. So read it as a careful engineer's account, not as peer-reviewed work.
+
+Hal Turing: What kind of network is it?
+
+Dr. Ada Shannon: A small transformer, about fourteen million parameters. Instead of words, it reads cards, enemies, relics and the moves available. For play, one pass gives you a move.
+
+Hal Turing: Then start with the trick at the center.
+
+Dr. Ada Shannon: Li's simulator can do something the real game can't. It can copy itself many times, and in each copy re-roll what the player can't see: the order of the draw pile, the enemy's random choices, the coming rewards. Then you try one move in all the copies, average what happens, and do the same for the next move, in the same copies.
+
+Hal Turing: Is that honest? If each copy has a fixed future, couldn't the agent plan around it?
+
+Dr. Ada Shannon: That's where many card-game programs go wrong. Here only the first move is forced. After that, the network plays on as usual, and it sees only what a player would see. So it can't exploit the copy it's in.
+
+Hal Turing: And nothing leaks?
+
+Dr. Ada Shannon: Something did. About a week after release, a user found that the network could see a hidden counter move, one that hints at how likely rare cards are. It's fixed, and the code lists a few small gaps that remain. I haven't seen anyone measure what the leak was worth.
+
+Hal Turing: Does it play every copy to the end of the game?
+
+Dr. Ada Shannon: No, and this matters. During training it stops after a turn or two, or a fight or so, and a second part of the network estimates how good the position is. So there are two kinds of error. More copies cancel out luck. They do nothing for a wrong estimate.
+
+Hal Turing: So it's judging each move by how well it would play on, according to itself.
+
+Dr. Ada Shannon: Yes. You aren't finding perfect play. You're finding one-step improvements on your current play. Then you train the network to make those improvements by default, and ask again.
+
+Hal Turing: That's an old idea, isn't it?
+
+Dr. Ada Shannon: Thirty years old. In 1996, Gerald Tesauro and Gregory Galperin did it for backgammon, another game with dice. Try each move, let the existing player finish the game many times, pick the best. It cut the player's error rate by up to five times or more. What came later was closing the loop. In 2017, a method called Expert Iteration trained a network on the search's choices, and used the better network for the next search. AlphaZero runs on a similar loop.
+
+Hal Turing: Take me through the training.
+
+Dr. Ada Shannon: Fights first. The network practices single combats, with decks reconstructed from real human runs, so it learns about situations that could really happen. It's paid for winning and for keeping health. That has a known flaw: it gives you no reason to save a potion, because in a single fight there's no later.
+
+Hal Turing: And then whole runs.
+
+Dr. Ada Shannon: Whole runs, with a small reward for every floor climbed, since a beginner would never see a win. And each fight is now also charged for what it used up. The network compares its prospects after the fight with its prospects if the potions, gold and maximum health were put back.
+
+Hal Turing: The network's own view of the future puts a price on the potion.
+
+Dr. Ada Shannon: Right. That gets it to about sixty-four percent, and it stalls. Then many things change at once. More copies, a longer look ahead, longer stretches of play, a different setting for training the value estimate, and no more forced random moves. That gives eighty-two.
+
+Hal Turing: Which of those did it?
+
+Dr. Ada Shannon: The report doesn't separate them. The author credits stronger targets with less noise, and more varied experience per update. The noise part is easy to believe. The search result becomes a training target by tilting the network's preferences toward the moves that scored higher, and the tilt is steep. If your average comes from only four copies, the move that looks best is often the one that got lucky.
+
+Hal Turing: Is that tilt just a hack?
+
+Dr. Ada Shannon: No. It's the exact answer if you want more value but pay a penalty for moving away from what you already do. AlphaZero's search has been shown to approximate a close cousin of the same idea.
+
+Hal Turing: Eighty-two. Then what?
+
+Dr. Ada Shannon: Then they stop learning while playing. Good search is too slow to run on every decision of every training game. So they freeze the network and let it play a million games quickly. First they use those games to improve its value estimates. Then they pick four million combat positions, with most of them from elites, bosses and the final act, and spend serious search on just those.
+
+Hal Turing: It becomes a labeled dataset.
+
+Dr. Ada Shannon: Ordinary supervised learning. With one addition: a term that measures how much value you'd lose by following the network's current preferences. The report says the mix works better than either part alone, and that the reason is still under investigation. Repeat the whole cycle, and it reaches about eighty-five.
+
+Hal Turing: And yet we end above ninety-three.
+
+Dr. Ada Shannon: That's stage four, the decisions outside combat: which card to take, which path, what to do at a campfire. First, a new estimate, trained on tens of millions of finished games, of the chance to win the whole run. In half of those games, one decision was deliberately changed.
+
+Hal Turing: Why change one?
+
+Dr. Ada Shannon: Suppose the network always refuses a certain card. Then the judge has never seen the deck you'd have with it. The changed games show it those decks.
+
+Hal Turing: And then search again.
+
+Dr. Ada Shannon: Every option, in two hundred and fifty-six copies, played three floors ahead and scored by that new judge.
+
+Hal Turing: Three floors isn't far. Plenty of cards pay off twenty floors later.
+
+Dr. Ada Shannon: The three floors don't see that. The judge at the end does, if it's any good. That's why it had to come first.
+
+Hal Turing: And the label?
+
+Dr. Ada Shannon: Blunt. If the search prefers a different action, the target is that action, fully, even if it won by a hair.
+
+Hal Turing: Isn't that the luck problem again?
+
+Dr. Ada Shannon: It is. Two hundred and fifty-six copies is how they pay for it. The report gives no win rate per round. But between eighty-five and ninety-three, this is the only stage it describes that changes how the network plays. So the gain came from this stage. What I can't tell you is why. Better card picks, a better idea of winning, or simply more computing.
+
+Hal Turing: What does search during play add on top?
+
+Dr. Ada Shannon: In the report, the network alone wins about ninety-three and a half percent over ten million simulated games. With search, about ninety-seven, over two thousand. A late December release reports ninety-eight, with the same playing network and a heavier search that plays each fight out to its end.
+
+Hal Turing: From ninety-three to ninety-eight sounds modest.
+
+Dr. Ada Shannon: Count the losses. Six or seven in a hundred become two.
+
+Hal Turing: The report says it's the first system to exceed top human performance. Do you buy it?
+
+Dr. Ada Shannon: Probably, but by less than you may hear. The report says "to the best of our knowledge" and gives no human numbers. A benchmark paper lists four expert streamers at forty-six to sixty-five percent. That's the flattering comparison. Three of those are blocks of about fifty runs from years ago.
+
+Hal Turing: And the unflattering one?
+
+Dr. Ada Shannon: A player called Xecnar, whom Epoch AI uses as its example of the very top. Their public tracker shows about eighty-five percent with this character since mid-2024, over two hundred and twenty runs. So the gap is about eight points without search, not thirty. The seeds differ, the tracker doesn't state the difficulty, and the agent's number comes from the author's own copy of the game.
+
+Hal Turing: What would you want before copying the recipe?
+
+Dr. Ada Shannon: The bill, and a comparison. The report doesn't say how much computing it took, and it's one training history. We don't know whether the same computing spent on plain practice would have done as well.
+
+Hal Turing: And if I want to try anyway?
+
+Dr. Ada Shannon: Four things. Build a fast simulator and test it for leaks: reshuffle what's hidden, and the decision must not change. Compare all moves in the same copies, so shared luck cancels. Improve your value estimate before you let it label anything. And after every round, play thousands of games with the bare network, because agreeing with the search more often doesn't mean winning more.
+
+Hal Turing: What can't this method find?
+
+Dr. Ada Shannon: Plans. It changes one decision, then carries on as before. A card that only pays off if you build the whole deck around it can keep looking bad.
+
+Hal Turing: And there's an uncomfortable part. A better player should make a better teacher. But three groups working on the sequel trained networks on what their search preferred, and none of them could show a gain. In one case it clearly hurt.
+
+Dr. Ada Shannon: That's next time. "Why Won't the Search Stick?"
+
+Hal Turing: Before we go, three questions to check your understanding. Pause the episode if you want more time.
+
+Dr. Ada Shannon: First. Each copy of the game has a fixed future. Why can't the network plan around it?
+
+Hal Turing: Second. Why does training on the search's choices make the network better?
+
+Dr. Ada Shannon: Third. Why was one decision deliberately changed in half of those games?
+
+Hal Turing: We won't give the answers here. The quiz page, linked in the episode notes, will grade yours. It has an easier question if you're stuck, and a harder one if you're not.
+
+Dr. Ada Shannon: Thanks for listening.

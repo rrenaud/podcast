@@ -1,0 +1,267 @@
+1
+00:00:00,500 --> 00:00:02,497
+[Hal Turing] This episode is AI-generated.
+
+2
+00:00:02,847 --> 00:00:27,228
+[Hal Turing] In early November 2026, a paper reported AI agents that win about eight percent of games at the top standard difficulty of Slay the Spire 2. In early December, another reported about ninety-two. It looks like a one-month miracle. But three days before the first paper was posted, another team's agent was already winning three games in four on a livestream. So what do these papers really show?
+
+3
+00:00:27,578 --> 00:00:43,460
+[Dr. Ada Shannon] That the later agents are far stronger, and that the month is mostly an accident of posting dates. These were overlapping projects, on different versions of the game, measured in different ways. One of them gives us a bridge between two of the results. We'll need it.
+
+4
+00:00:43,810 --> 00:00:46,875
+[Hal Turing] Give me the game first, for someone who has never played it.
+
+5
+00:00:47,225 --> 00:01:06,126
+[Dr. Ada Shannon] You climb through three acts, and most stops are card fights. After most fights you may add a card to your deck. So you're building your own set of future moves while you play. At the top standard level, Ascension 10, the run ends with two bosses back to back. Lose any fight and the run is over.
+
+6
+00:01:06,476 --> 00:01:08,102
+[Hal Turing] Why is that hard for a learning system?
+
+7
+00:01:08,452 --> 00:01:18,715
+[Dr. Ada Shannon] The feedback is far away: one win or loss after hundreds of decisions. And the game is random and partly hidden, so a good decision can lose and a bad one can win.
+
+8
+00:01:19,065 --> 00:01:21,201
+[Hal Turing] And what are these agents, technically?
+
+9
+00:01:21,551 --> 00:01:42,496
+[Dr. Ada Shannon] Close relatives. Each takes the cards, enemies and relics as a set of objects, runs them through a small transformer, and scores the moves that are legal right now. Then it plays an enormous number of games and learns from the results. When I say "no search," I mean it picks its move in one pass, without trying moves out first.
+
+10
+00:01:42,846 --> 00:01:43,960
+[Hal Turing] Start with the eight percent.
+
+11
+00:01:44,310 --> 00:02:09,063
+[Dr. Ada Shannon] Xiangqin Chen and Zhengxuan Xie, no search, five characters. On the easiest setting the same agents win about eighty percent. And they have an uncomfortable diagnosis. They took decisions from one character's games at the top difficulty, and told the network it was on the easiest. Its estimate of winning jumped from sixteen percent to eighty. Its chosen action changed about six percent of the time.
+
+12
+00:02:09,413 --> 00:02:14,428
+[Hal Turing] Is six percent low, though? Most plays in a card fight should be the same on any difficulty.
+
+13
+00:02:14,778 --> 00:02:29,407
+[Dr. Ada Shannon] Fair. Over a whole run that's dozens of changed choices, and nobody has shown what the right number is. Their worry is that it trained mostly on easier levels and carried those habits up the hill. The test fits that story. It doesn't prove it.
+
+14
+00:02:29,757 --> 00:02:31,475
+[Hal Turing] Who was winning on the livestream?
+
+15
+00:02:31,825 --> 00:02:58,714
+[Dr. Ada Shannon] AlphaDefect, by Qiyue Chen, Taian Yu and Junpei Komiyama. One network per character, winning between sixty-two and seventy-seven percent without search, and a few points more with it. Over almost nine hundred games of the released game, on stream, the number of wins came out nearly identical to what their lab results predicted. Most of those games used search. So it mainly shows that their lab copy of the game is faithful.
+
+16
+00:02:59,064 --> 00:02:59,575
+[Hal Turing] Third.
+
+17
+00:02:59,925 --> 00:03:19,708
+[Dr. Ada Shannon] SpireZero, from Ding Wang and colleagues. The plain one: no search, no built-in previews of what a card will do. About seventy-three percent over the five original characters. And here's the bridge. They took the same networks back to the older version of the game, the one behind the eight percent. Without retraining, they won sixty.
+
+18
+00:03:20,058 --> 00:03:22,705
+[Hal Turing] Sixty against eight, on the same version.
+
+19
+00:03:23,055 --> 00:03:40,238
+[Dr. Ada Shannon] With different starting seeds and different software around the game. A seed is just the number that fixes a game's shuffles and rewards. So it isn't a controlled match. But "the game got easier" can't explain a gap like that. And SpireZero was playing a version it hadn't been tuned for.
+
+20
+00:03:40,588 --> 00:03:41,981
+[Hal Turing] And the ninety-two?
+
+21
+00:03:42,331 --> 00:03:54,684
+[Dr. Ada Shannon] SpireNet, by Haobo Huang. Six characters, a thousand games each, no search, on a newer version still. On the five characters it shares with SpireZero, it's a bit over ninety-three.
+
+22
+00:03:55,034 --> 00:03:56,892
+[Hal Turing] Is that jump the game getting easier?
+
+23
+00:03:57,242 --> 00:04:09,688
+[Dr. Ada Shannon] Probably not. SpireZero also ran its five agents on that newer version, before any retraining, and they moved by less than a point on average. But nobody has played the two against the same seeds.
+
+24
+00:04:10,038 --> 00:04:11,059
+[Hal Turing] I sense a "but."
+
+25
+00:04:11,409 --> 00:04:35,001
+[Dr. Ada Shannon] A labeled one. Those are development games: fixed seeds that the project watched while it was training. If you pick among many saved versions of a network by looking at the same thousand games, you partly pick luck. A later network for one character won about ninety-five percent on six thousand fresh seeds, which is reassuring for that character. It can't vouch for the other five.
+
+26
+00:04:35,351 --> 00:04:36,744
+[Hal Turing] Has anybody done it properly?
+
+27
+00:04:37,094 --> 00:04:46,568
+[Dr. Ada Shannon] AlphaDefect came close. After making all its choices, it drew new seeds and tested again. Without search, the results stayed within two points.
+
+28
+00:04:46,918 --> 00:04:51,980
+[Hal Turing] Then let me try the headline. In a month, the best win rate went from eight to ninety-two.
+
+29
+00:04:52,330 --> 00:05:18,661
+[Dr. Ada Shannon] No. Eight was never the best. In October, Epoch AI reported a general language model winning about a third of seventy-five games on that same old version. And AlphaDefect's own log shows its first character going from nine percent to about seventy-five in nine days. That's where the drama was. What the four papers support is narrower: eight against sixty on one version, and something clearly higher after that.
+
+30
+00:05:19,011 --> 00:05:20,776
+[Hal Turing] So where do fifty points come from?
+
+31
+00:05:21,126 --> 00:05:38,448
+[Dr. Ada Shannon] Nobody has isolated it. Let me go through the suspects. First, the amount of practice. AlphaDefect trained most characters on about as many decisions as Chen and Xie, one to two billion, and won far more. So practice alone doesn't explain the eight.
+
+32
+00:05:38,798 --> 00:05:39,494
+[Hal Turing] And higher up?
+
+33
+00:05:39,844 --> 00:05:57,538
+[Dr. Ada Shannon] There it may matter a lot. Most of SpireZero's characters were winning around half their games after two billion decisions. They took another two to four billion to get to about seventy. Most of SpireNet's characters grew out of one shared network that had already seen more than ten billion.
+
+34
+00:05:57,888 --> 00:05:59,467
+[Hal Turing] So they didn't start from nothing.
+
+35
+00:05:59,817 --> 00:06:21,040
+[Dr. Ada Shannon] No, and that helps. SpireNet trained two small networks for three hours each on its hardest character. The one starting from scratch won none of two thousand games. The one starting from the shared network won about a quarter. It's one pair of runs, and the shared network brought all its earlier practice with it. But a lot of this game seems to be common to every character.
+
+36
+00:06:21,390 --> 00:06:22,365
+[Hal Turing] Second suspect.
+
+37
+00:06:22,715 --> 00:06:45,889
+[Dr. Ada Shannon] How far each update moves the agent. SpireZero adjusts its learning so that every update changes the agent's behavior by only a tiny amount, about twenty times less than usual. Then they took a strong agent and turned that up. Four times larger cost five points. At the usual size, it fell from seventy-three percent to eleven.
+
+38
+00:06:46,239 --> 00:06:48,375
+[Hal Turing] So small steps are why it's strong?
+
+39
+00:06:48,725 --> 00:07:05,490
+[Dr. Ada Shannon] Careful. It shows that big steps can wreck a strong agent. It doesn't show that small steps lift a weak one. A weak agent makes obvious mistakes, so the signal is clear. A strong agent's results are mostly luck, and big steps follow the luck.
+
+40
+00:07:05,840 --> 00:07:06,351
+[Hal Turing] Third.
+
+41
+00:07:06,701 --> 00:07:26,902
+[Dr. Ada Shannon] How credit travels back. If credit fades with every card you play, a long fight nearly erases the direct signal for the deck choice before it. AlphaDefect and SpireZero both give deck choices a separate, slower clock. SpireNet's released code does the same. Chen and Xie's paper describes just one.
+
+42
+00:07:27,252 --> 00:07:31,617
+[Hal Turing] So all three strong agents share it, and the weak one doesn't. Case closed?
+
+43
+00:07:31,967 --> 00:07:41,673
+[Dr. Ada Shannon] No. They differ in a dozen other ways. I haven't found anyone who switched it off in a strong agent and measured the damage. That's the experiment I'd run.
+
+44
+00:07:42,023 --> 00:07:45,924
+[Hal Turing] Let me ask about luck. How precise is a thousand games?
+
+45
+00:07:46,274 --> 00:08:03,550
+[Dr. Ada Shannon] For one frozen agent winning around seventy percent, about plus or minus three points. And something stranger happens between agents. AlphaDefect compared saved versions from the same training run, moments apart and equally strong. They disagreed on one game in seven.
+
+46
+00:08:03,900 --> 00:08:05,897
+[Hal Turing] Same strength, different wins.
+
+47
+00:08:06,247 --> 00:08:28,909
+[Dr. Ada Shannon] SpireNet shows it too. Its new release won thirty-nine more games than the old one, out of six thousand. But more than six hundred and sixty games flipped, in one direction or the other. Here's a rule of thumb. Take the square root of the flips. That's about twenty-six, and that's the size of plain luck. You'd want at least double. Thirty-nine isn't there.
+
+48
+00:08:29,259 --> 00:08:33,718
+[Hal Turing] So if someone says their update helped because it fixed this particular losing game...
+
+49
+00:08:34,068 --> 00:08:36,390
+[Dr. Ada Shannon] ...ask how many winning games it broke.
+
+50
+00:08:36,740 --> 00:08:39,758
+[Hal Turing] If two versions win different games, can you combine them?
+
+51
+00:08:40,108 --> 00:08:59,567
+[Dr. Ada Shannon] Sometimes. All three strong projects average the weights of recent versions in some form. And for one character, AlphaDefect trained a single network to imitate several of its own earlier versions. It gained a few points, at a stage when almost nothing else worked. For a second character the same trick gave nothing.
+
+52
+00:08:59,917 --> 00:09:01,403
+[Hal Turing] Where are humans in all this?
+
+53
+00:09:01,753 --> 00:09:21,350
+[Dr. Ada Shannon] On a site where players upload their runs, between eleven and twenty percent of games at this level are won, depending on the character. Among people with at least twenty uploads, between one and five percent win eight games in ten. Epoch puts the very best players near ninety-five, but that's an estimate, not a measurement.
+
+54
+00:09:21,700 --> 00:09:24,487
+[Hal Turing] So "superhuman" is not a word we should use.
+
+55
+00:09:24,837 --> 00:09:29,527
+[Dr. Ada Shannon] Better than nearly everyone, yes. Better than the best, not shown.
+
+56
+00:09:29,877 --> 00:09:30,713
+[Hal Turing] What would settle it?
+
+57
+00:09:31,063 --> 00:09:40,444
+[Dr. Ada Shannon] One frozen version, and seeds drawn after everyone has handed in their networks. Every agent plays every seed, and you compare game by game.
+
+58
+00:09:40,794 --> 00:09:42,466
+[Hal Turing] And for someone building one of these?
+
+59
+00:09:42,816 --> 00:09:59,627
+[Dr. Ada Shannon] Three things. If your agent is weak, small steps won't save it: look at what it practices, and what reaches the learner. Once it's strong, measure how far each update moves it, and try averaging before you try a bigger network. And keep one set of seeds that nobody has looked at.
+
+60
+00:09:59,977 --> 00:10:03,878
+[Hal Turing] So the hard part isn't only making it stronger. It's knowing that you did.
+
+61
+00:10:04,228 --> 00:10:17,463
+[Dr. Ada Shannon] Next time, the other game. The strongest agent I know of for the original Slay the Spire reports more than ninety-three percent, and it got there by asking one question millions of times. "Inside Apotheosis."
+
+62
+00:10:17,813 --> 00:10:23,061
+[Hal Turing] Before we go, three questions to check your understanding. Pause the episode if you want more time.
+
+63
+00:10:23,411 --> 00:10:29,355
+[Dr. Ada Shannon] First. SpireZero was tested again on the older version of the game. What did that rule out?
+
+64
+00:10:34,705 --> 00:10:40,557
+[Hal Turing] Second. SpireNet's new release won more games than the old one. Why wasn't that convincing?
+
+65
+00:10:45,907 --> 00:10:51,572
+[Dr. Ada Shannon] Third. Why is it a problem to pick among saved versions using the same thousand games?
+
+66
+00:10:56,922 --> 00:11:05,328
+[Hal Turing] We won't give the answers here. The quiz page, linked in the episode notes, will grade yours. It has an easier question if you're stuck, and a harder one if you're not.
+
+67
+00:11:05,678 --> 00:11:06,653
+[Dr. Ada Shannon] Thanks for listening.

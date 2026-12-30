@@ -40,6 +40,18 @@ channels:
       alongside our own small-scale experiments. Each episode ends with a
       quiz you can grade with an AI tutor.
     tags: [diverse-rl]
+  sts-ai:
+    title: A History Course on Spire AI
+    tagline: Papers on AI that drafts, gambles and climbs.
+    description: >-
+      How machines learn to play Slay the Spire and its sequel, one paper
+      at a time: self-play agents, search under hidden information,
+      drafting a deck long before it pays off, strategies that training
+      never finds, and what happens when a patch changes the rules. Also
+      covers language models as players and ideas worth borrowing from Go,
+      chess and Magic. Each episode ends with a quiz you can grade with an
+      AI tutor.
+    tags: [sts-ai]
   archive:
     title: "Paper Trail: Early Archive"
     tagline: Original cuts, before the background material moved to its own episode.
