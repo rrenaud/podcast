@@ -6,7 +6,7 @@
   <atom:link href="https://rrenaud.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
   <description>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</description>
   <language>en-us</language>
-  <lastBuildDate>Wed, 30 Dec 2026 22:46:12 +0000</lastBuildDate>
+  <lastBuildDate>Thu, 31 Dec 2026 04:08:31 +0000</lastBuildDate>
   <itunes:author>rrenaud</itunes:author>
   <itunes:summary>AI research papers turned into two-host conversations, each ending with a short comprehension quiz you can get graded.</itunes:summary>
   <itunes:image href="https://rrenaud.github.io/podcast/cover-46e6a456c8.png"/>
@@ -37,30 +37,6 @@ Sources:
     <itunes:explicit>false</itunes:explicit>
     <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-30-inside-apotheosis/audio.mp3" length="10134718" type="audio/mpeg"/>
     <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-30-inside-apotheosis/transcript.srt" type="application/srt" language="en"/>
-  </item>
-  <item>
-    <title>From 8% to 92%: What Four Papers Really Show</title>
-    <guid isPermaLink="false">https://rrenaud.github.io/podcast/2026-12-30-from-8-to-92</guid>
-    <link>https://rrenaud.github.io/podcast/episodes/2026-12-30-from-8-to-92/</link>
-    <pubDate>Wed, 30 Dec 2026 12:00:00 -0800</pubDate>
-    <description><![CDATA[<p>Late in 2026, four papers reported AI agents for Slay the Spire 2 winning anywhere from eight to ninety-two percent of games at its top standard difficulty. This episode asks what that range really shows. The papers used different versions of the game, different seeds and different amounts of practice, and eight percent was never the best result around. One experiment does connect two of them: a later agent, taken back to the older version without retraining, still won sixty percent. Hal and Ada go through the suspects for the gap (practice, step size, and how credit reaches deck-building choices), explain why two equally strong agents win different games, and give a rule of thumb for telling a real improvement from luck. Ends with a three-question quiz.</p><p>Comprehension quiz (graded, adapts easier/harder): <a href="https://rrenaud.github.io/podcast/episodes/2026-12-30-from-8-to-92/#quiz">https://rrenaud.github.io/podcast/episodes/2026-12-30-from-8-to-92/#quiz</a></p><p>Sources:<br>- <a href="https://arxiv.org/abs/2611.12088">https://arxiv.org/abs/2611.12088</a><br>- <a href="https://arxiv.org/abs/2611.31076">https://arxiv.org/abs/2611.31076</a><br>- <a href="https://arxiv.org/abs/2611.37737">https://arxiv.org/abs/2611.37737</a><br>- <a href="https://arxiv.org/abs/2612.14299">https://arxiv.org/abs/2612.14299</a><br>- <a href="https://epoch.ai/publications/ai-systems-are-improving-rapidly-at-slay-the-spire-and-its-sequel">https://epoch.ai/publications/ai-systems-are-improving-rapidly-at-slay-the-spire-and-its-sequel</a><br>- <a href="https://github.com/hmty-CHEN/AlphaDefect-Public">https://github.com/hmty-CHEN/AlphaDefect-Public</a><br>- <a href="https://github.com/void-echo/sls2-rl">https://github.com/void-echo/sls2-rl</a><br>- <a href="https://github.com/YuuLuo/spirenet">https://github.com/YuuLuo/spirenet</a></p>]]></description>
-    <itunes:summary>Late in 2026, four papers reported AI agents for Slay the Spire 2 winning anywhere from eight to ninety-two percent of games at its top standard difficulty. This episode asks what that range really shows. The papers used different versions of the game, different seeds and different amounts of practice, and eight percent was never the best result around. One experiment does connect two of them: a later agent, taken back to the older version without retraining, still won sixty percent. Hal and Ada go through the suspects for the gap (practice, step size, and how credit reaches deck-building choices), explain why two equally strong agents win different games, and give a rule of thumb for telling a real improvement from luck. Ends with a three-question quiz.
-
-Comprehension quiz (graded, adapts easier/harder): https://rrenaud.github.io/podcast/episodes/2026-12-30-from-8-to-92/#quiz
-
-Sources:
-- https://arxiv.org/abs/2611.12088
-- https://arxiv.org/abs/2611.31076
-- https://arxiv.org/abs/2611.37737
-- https://arxiv.org/abs/2612.14299
-- https://epoch.ai/publications/ai-systems-are-improving-rapidly-at-slay-the-spire-and-its-sequel
-- https://github.com/hmty-CHEN/AlphaDefect-Public
-- https://github.com/void-echo/sls2-rl
-- https://github.com/YuuLuo/spirenet</itunes:summary>
-    <itunes:duration>0:11:07</itunes:duration>
-    <itunes:explicit>false</itunes:explicit>
-    <enclosure url="https://rrenaud.github.io/podcast/episodes/2026-12-30-from-8-to-92/audio.mp3" length="10673049" type="audio/mpeg"/>
-    <podcast:transcript url="https://rrenaud.github.io/podcast/episodes/2026-12-30-from-8-to-92/transcript.srt" type="application/srt" language="en"/>
   </item>
   <item>
     <title>Maia: Modeling the Human Move, Not the Best Move</title>
